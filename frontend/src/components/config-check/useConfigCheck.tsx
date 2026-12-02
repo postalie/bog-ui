@@ -15,6 +15,7 @@ export type ConfigCheckRunner = <T>(send: ConfigApply<T>) => Promise<Msg<T> | nu
 const SOURCE_COLORS: Record<string, string> = {
   bind: 'orange',
   tls: 'gold',
+  firewall: 'orange',
   xray: 'red',
   build: 'volcano',
   template: 'magenta',

@@ -2952,7 +2952,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "object"
       },
       "source": {
-        "description": "Source is where the check failed: template, build, bind, tls or xray (the core's test run).",
+        "description": "Source is where the check failed: template, build, bind, tls, firewall or xray (its test run).",
         "example": "bind",
         "type": "string"
       }

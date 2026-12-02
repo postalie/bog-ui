@@ -15,7 +15,7 @@ import (
 
 // ConfigProblem is one reason the core would not run a config as it stands.
 type ConfigProblem struct {
-	// Source is where the check failed: template, build, bind, tls or xray (the core's test run).
+	// Source is where the check failed: template, build, bind, tls, firewall or xray (its test run).
 	Source string `json:"source" example:"bind"`
 	// Code names the problem so the panel can explain it; Params fill that explanation.
 	Code    string            `json:"code" example:"port_busy"`
@@ -80,7 +80,9 @@ func checkCoreConfig(config *xray.Config, coreTest bool) []ConfigProblem {
 	conflicts = append(conflicts, unbindableSockets(config, running)...)
 	problems := bindProblems(conflicts)
 	for i := range config.InboundConfigs {
-		problems = append(problems, tlsCertificateProblems(config.InboundConfigs[i].Tag, config.InboundConfigs[i].StreamSettings)...)
+		ib := &config.InboundConfigs[i]
+		problems = append(problems, tlsCertificateProblems(ib.Tag, ib.StreamSettings)...)
+		problems = append(problems, firewallProblems(ib.Tag, ib.Port, configTransports(ib), configListen(ib.Listen))...)
 	}
 	// Without the binary there is nothing to ask; the panel reports that core state elsewhere.
 	if _, err := os.Stat(xray.GetBinaryPath()); !coreTest || err != nil {

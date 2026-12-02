@@ -75,7 +75,7 @@ const configForceParam: EndpointParam = {
   optional: true,
 };
 const configCheckNote =
-  'Before applying, the panel checks the config: the core can load it and its ports are free. A refusal answers success:false with obj.problems ([{source: template | build | bind | xray, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.';
+  'Before applying, the panel checks the config: the core loads it and passes its own test run, its ports are free and open in the ufw firewall, and TLS certificates cover the SNI and have not expired. A refusal answers success:false with obj.problems ([{source: template | build | bind | tls | firewall | xray, code, params, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.';
 
 const inboundBody =
   '{\n  "enable": true,\n  "remark": "VLESS-443",\n  "listen": "",\n  "port": 443,\n  "protocol": "vless",\n  "expiryTime": 0,\n  "total": 0,\n  "settings": {\n    "clients": [{ "id": "...", "email": "user1" }],\n    "decryption": "none"\n  },\n  "streamSettings": {\n    "network": "tcp",\n    "security": "reality",\n    "realitySettings": { "show": false, "dest": "..." }\n  },\n  "sniffing": {\n    "enabled": true,\n    "destOverride": ["http", "tls"]\n  }\n}';

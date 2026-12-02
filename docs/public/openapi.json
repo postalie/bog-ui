@@ -2978,7 +2978,7 @@
             "type": "object"
           },
           "source": {
-            "description": "Source is where the check failed: template, build, bind, tls or xray (the core's test run).",
+            "description": "Source is where the check failed: template, build, bind, tls, firewall or xray (its test run).",
             "example": "bind",
             "type": "string"
           }
@@ -6835,7 +6835,7 @@
         ],
         "summary": "Create a new inbound. Send the full inbound payload (protocol, port, settings, streamSettings, sniffing, remark, expiryTime, total, enable). settings, streamSettings, and sniffing may be sent as nested JSON objects (preferred) or as JSON-encoded strings (legacy). VLESS empty fallback arrays are normalized away; nonempty fallbacks cannot be combined with active server decryption.",
         "operationId": "post_panel_api_inbounds_add",
-        "description": "Before applying, the panel checks the config: the core can load it and its ports are free. A refusal answers success:false with obj.problems ([{source: template | build | bind | xray, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.",
+        "description": "Before applying, the panel checks the config: the core loads it and passes its own test run, its ports are free and open in the ufw firewall, and TLS certificates cover the SNI and have not expired. A refusal answers success:false with obj.problems ([{source: template | build | bind | tls | firewall | xray, code, params, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.",
         "parameters": [
           {
             "name": "force",
@@ -7042,7 +7042,7 @@
         ],
         "summary": "Replace an inbound’s configuration. Body shape mirrors /add, but the inbound keeps its stored client list and enable flag: settings.clients and enable in the body are ignored. Manage clients through the /panel/api/clients endpoints and toggle the inbound with /setEnable. Remove effective fallback rules before enabling VLESS server decryption.",
         "operationId": "post_panel_api_inbounds_update_id",
-        "description": "Before applying, the panel checks the config: the core can load it and its ports are free. A refusal answers success:false with obj.problems ([{source: template | build | bind | xray, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.",
+        "description": "Before applying, the panel checks the config: the core loads it and passes its own test run, its ports are free and open in the ufw firewall, and TLS certificates cover the SNI and have not expired. A refusal answers success:false with obj.problems ([{source: template | build | bind | tls | firewall | xray, code, params, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.",
         "parameters": [
           {
             "name": "id",
@@ -7136,7 +7136,7 @@
         ],
         "summary": "Toggle only the enable flag without serialising the whole settings JSON. Recommended for UI switches on large inbounds.",
         "operationId": "post_panel_api_inbounds_setEnable_id",
-        "description": "Before applying, the panel checks the config: the core can load it and its ports are free. A refusal answers success:false with obj.problems ([{source: template | build | bind | xray, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.",
+        "description": "Before applying, the panel checks the config: the core loads it and passes its own test run, its ports are free and open in the ufw firewall, and TLS certificates cover the SNI and have not expired. A refusal answers success:false with obj.problems ([{source: template | build | bind | tls | firewall | xray, code, params, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down.",
         "parameters": [
           {
             "name": "id",
@@ -16244,7 +16244,7 @@
         ],
         "summary": "Save the Xray JSON config template and optionally the outbound test URL. Both are sent as form fields.",
         "operationId": "post_panel_api_xray_update",
-        "description": "Before applying, the panel checks the config: the core can load it and its ports are free. A refusal answers success:false with obj.problems ([{source: template | build | bind | xray, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down. Checked as the full config the template yields with every enabled inbound, including the core's own test run.",
+        "description": "Before applying, the panel checks the config: the core loads it and passes its own test run, its ports are free and open in the ufw firewall, and TLS certificates cover the SNI and have not expired. A refusal answers success:false with obj.problems ([{source: template | build | bind | tls | firewall | xray, code, params, message}]) and obj.forceable; when forceable, repeat with ?force=true to apply anyway, which may take Xray down. Checked as the full config the template yields with every enabled inbound, including the core's own test run.",
         "parameters": [
           {
             "name": "force",

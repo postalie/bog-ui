@@ -1649,7 +1649,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 		// Checked whether or not the core runs right now: it loads this row on its next start.
 		if inbound.Enable && inbound.NodeID == nil {
 			if runtimeInbound, bErr := s.buildInboundForLocalRuntime(tx, inbound); bErr == nil {
-				if aErr := s.admitLocalInbound(runtimeInbound); aErr != nil {
+				if aErr := s.admitLocalInbound(runtimeInbound, ""); aErr != nil {
 					return aErr
 				}
 			}
@@ -1974,7 +1974,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		candidate := *inbound
 		candidate.Enable = true
 		if runtimeInbound, err := s.buildInboundForLocalRuntime(db, &candidate); err == nil {
-			if err := s.admitLocalInbound(runtimeInbound); err != nil {
+			if err := s.admitLocalInbound(runtimeInbound, inbound.Tag); err != nil {
 				return false, err
 			}
 		}
@@ -2319,7 +2319,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		// oldInbound already holds the edit; checked even while the core is down.
 		if oldInbound.NodeID == nil && inbound.Enable {
 			if runtimeInbound, bErr := s.buildInboundForLocalRuntime(tx, oldInbound); bErr == nil {
-				if aErr := s.admitLocalInbound(runtimeInbound); aErr != nil {
+				if aErr := s.admitLocalInbound(runtimeInbound, tag); aErr != nil {
 					return aErr
 				}
 			}
