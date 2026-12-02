@@ -24,12 +24,13 @@ import {
 
 import { ChoiceSelect } from '@/components/form/ChoiceSelect';
 import { FormField } from '@/components/form/rhf';
-import { JsonEditor, selectTagRender } from '@/components/form';
+import { selectTagRender } from '@/components/form';
 import { usePointerRowReorder } from '@/hooks/usePointerRowReorder';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { SHARE_LINK_PROTOCOLS, useHandoutOutbounds } from '@/api/queries/useOutboundTags';
 import { useSquadMutations } from '@/api/queries/useSquads';
 import {
+  EMPTY_SQUAD_SETTINGS,
   SquadFormSchema,
   type Squad,
   type SquadFormValues,
@@ -78,8 +79,6 @@ interface SquadFormModalProps {
   onClose: () => void;
 }
 
-const JSON_PATCH_EXAMPLE = '{"dns": {"servers": ["1.1.1.1"]}, "routing": {"+rules": [...]}}';
-
 export default function SquadFormModal({ open, squad, onClose }: SquadFormModalProps) {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
@@ -91,7 +90,7 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   const listRef = useRef<HTMLDivElement>(null);
 
   const methods = useForm<SquadFormValues>({
-    defaultValues: { name: '', subFormat: 'links', items: [], jsonPatch: '' },
+    defaultValues: { name: '', subFormat: 'links', items: [], settings: EMPTY_SQUAD_SETTINGS },
   });
   const { control, reset, getValues, setValue, setError } = methods;
   const { fields, append, remove, move } = useFieldArray({ control, name: 'items' });
@@ -106,7 +105,7 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
         name: squad?.name ?? '',
         subFormat: squad?.subFormat ?? 'links',
         items: squad?.items ?? [],
-        jsonPatch: squad?.jsonPatch ?? '',
+        settings: squad?.settings ?? EMPTY_SQUAD_SETTINGS,
       });
     }
   }, [open, squad, reset]);
@@ -200,9 +199,13 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     }
     setSaving(true);
     try {
+      // A links squad cannot carry a client JSON template; the server would refuse it.
       const payload = {
         ...parsed.data,
-        jsonPatch: parsed.data.subFormat === 'json' ? parsed.data.jsonPatch.trim() : '',
+        settings: {
+          ...parsed.data.settings,
+          jsonTemplate: parsed.data.subFormat === 'json' ? parsed.data.settings.jsonTemplate : '',
+        },
       };
       const msg = squad ? await update(squad.id, payload) : await create(payload);
       if (msg?.success) onClose();
@@ -560,26 +563,6 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                 </Button>
               )}
             </div>
-            {subFormat === 'json' && (
-              <Form.Item
-                label={t('pages.squads.jsonPatch')}
-                extra={t('pages.squads.jsonPatchHelp', { ex: JSON_PATCH_EXAMPLE })}
-                className="squad-json-patch"
-              >
-                <Controller
-                  control={control}
-                  name="jsonPatch"
-                  render={({ field }) => (
-                    <JsonEditor
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      minHeight="140px"
-                      maxHeight="360px"
-                    />
-                  )}
-                />
-              </Form.Item>
-            )}
           </Form>
         </FormProvider>
       </Modal>

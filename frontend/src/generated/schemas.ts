@@ -5803,11 +5803,6 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
-      "jsonPatch": {
-        "description": "JsonPatch is merged into every config of a JSON squad's subscription; see sub.mergeJsonPatch.",
-        "example": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
-        "type": "string"
-      },
       "members": {
         "example": 12,
         "type": "integer"
@@ -5815,6 +5810,14 @@ export const SCHEMAS: Record<string, unknown> = {
       "name": {
         "example": "premium",
         "type": "string"
+      },
+      "settings": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SquadSettings"
+          }
+        ],
+        "description": "Settings override the panel-wide subscription settings for this squad's members."
       },
       "subFormat": {
         "description": "SubFormat is what a member's subscription link returns: share links or Xray JSON.",
@@ -5831,11 +5834,28 @@ export const SCHEMAS: Record<string, unknown> = {
       "createdAt",
       "id",
       "items",
-      "jsonPatch",
       "members",
       "name",
+      "settings",
       "subFormat",
       "updatedAt"
+    ],
+    "type": "object"
+  },
+  "SquadHeader": {
+    "properties": {
+      "name": {
+        "example": "X-Plan",
+        "type": "string"
+      },
+      "value": {
+        "example": "family",
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "value"
     ],
     "type": "object"
   },
@@ -5893,6 +5913,55 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "type"
     ],
+    "type": "object"
+  },
+  "SquadSettings": {
+    "description": "SquadSettings are per-squad overrides; an empty field keeps the panel-wide value.",
+    "properties": {
+      "announce": {
+        "example": "Maintenance tonight",
+        "type": "string"
+      },
+      "deviceLimit": {
+        "description": "DeviceLimit applies to members without their own HWID limit; 0 keeps the panel default.",
+        "example": 3,
+        "type": "integer"
+      },
+      "headers": {
+        "description": "Headers are added to every subscription response of a member, replacing same-name ones.",
+        "items": {
+          "$ref": "#/components/schemas/SquadHeader"
+        },
+        "type": "array"
+      },
+      "jsonTemplate": {
+        "description": "JsonTemplate replaces the client JSON template for a JSON squad; keys arrive as \"proxy\".",
+        "type": "string"
+      },
+      "profileUrl": {
+        "example": "https://example.com/profile",
+        "type": "string"
+      },
+      "statusTemplates": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "StatusTemplates replace the panel status configs per status (SquadStatusKeys), one config per line.",
+        "type": "object"
+      },
+      "supportUrl": {
+        "example": "https://t.me/support",
+        "type": "string"
+      },
+      "title": {
+        "example": "Family VPN",
+        "type": "string"
+      },
+      "updateHours": {
+        "example": 12,
+        "type": "integer"
+      }
+    },
     "type": "object"
   },
   "Status": {

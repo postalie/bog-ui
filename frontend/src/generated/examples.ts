@@ -1535,11 +1535,30 @@ export const EXAMPLES: Record<string, unknown> = {
         "type": "inbound"
       }
     ],
-    "jsonPatch": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
     "members": 12,
     "name": "premium",
+    "settings": {
+      "announce": "Maintenance tonight",
+      "deviceLimit": 3,
+      "headers": [
+        {
+          "name": "X-Plan",
+          "value": "family"
+        }
+      ],
+      "jsonTemplate": "",
+      "profileUrl": "https://example.com/profile",
+      "statusTemplates": {},
+      "supportUrl": "https://t.me/support",
+      "title": "Family VPN",
+      "updateHours": 12
+    },
     "subFormat": "json",
     "updatedAt": 1710000000000
+  },
+  "SquadHeader": {
+    "name": "X-Plan",
+    "value": "family"
   },
   "SquadItem": {
     "costs": {},
@@ -1556,6 +1575,22 @@ export const EXAMPLES: Record<string, unknown> = {
     "strategy": "leastPing",
     "target": "",
     "type": "inbound"
+  },
+  "SquadSettings": {
+    "announce": "Maintenance tonight",
+    "deviceLimit": 3,
+    "headers": [
+      {
+        "name": "X-Plan",
+        "value": "family"
+      }
+    ],
+    "jsonTemplate": "",
+    "profileUrl": "https://example.com/profile",
+    "statusTemplates": {},
+    "supportUrl": "https://t.me/support",
+    "title": "Family VPN",
+    "updateHours": 12
   },
   "Status": {
     "amneziawg": null,

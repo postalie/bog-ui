@@ -51,9 +51,17 @@ export default function TopNav() {
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const indicatorAt = useRef<{ left: number; width: number } | null>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const lastOpenKey = useRef<string | null>(null);
   const [headHidden, setHeadHidden] = useState(false);
   const [headFloating, setHeadFloating] = useState(false);
   const currentGroup = activeGroupKey(pathname, hash);
+  const openGroup = NAV_GROUPS.find((group) => group.key === openKey) ?? null;
+  // The last group stays rendered while the panel fades out, so it never empties mid-fade.
+  const [shownKey, setShownKey] = useState<string | null>(null);
+  if (openKey && openKey !== shownKey) setShownKey(openKey);
+  const shownGroup = NAV_GROUPS.find((group) => group.key === (openKey ?? shownKey)) ?? null;
 
   // Brand, search and account slide away while scrolling down and come back on any scroll up.
   useEffect(() => {
@@ -176,12 +184,43 @@ export default function TopNav() {
     return () => observer.disconnect();
   }, [currentGroup, attentionCount]);
 
-  // The phone menu is fixed-position and hangs under the capsule wherever it is pinned.
+  // One shared panel morphs to the hovered group: it slides and resizes while the new
+  // content enters from the side the pointer came from.
   useLayoutEffect(() => {
     const nav = navRef.current;
-    if (nav && openKey) {
-      nav.style.setProperty('--bog-menu-top', `${nav.getBoundingClientRect().bottom}px`);
+    const menu = menuRef.current;
+    const pane = paneRef.current;
+    if (!nav || !menu) return;
+    if (!openKey || !pane) {
+      lastOpenKey.current = null;
+      return;
     }
+    nav.style.setProperty('--bog-menu-top', `${nav.getBoundingClientRect().bottom}px`);
+    const slot = nav.querySelector<HTMLElement>(`[data-group="${openKey}"]`);
+    const width = pane.offsetWidth;
+    const center = slot ? slot.offsetLeft + slot.offsetWidth / 2 : nav.clientWidth / 2;
+    const from = lastOpenKey.current;
+    menu.classList.toggle('is-snapping', !from);
+    menu.style.setProperty('--bog-menu-x', `${center - width / 2}px`);
+    menu.style.setProperty('--bog-menu-w', `${width}px`);
+    menu.style.setProperty('--bog-menu-h', `${pane.offsetHeight}px`);
+    if (
+      from &&
+      from !== openKey &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const order = NAV_GROUPS.map((group) => group.key);
+      const direction = order.indexOf(openKey) > order.indexOf(from) ? 1 : -1;
+      pane.animate(
+        [
+          { opacity: 0, transform: `translateX(${direction * 46}px)`, filter: 'blur(6px)' },
+          { opacity: 1, transform: 'none', filter: 'blur(0)' },
+        ],
+        { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    }
+    lastOpenKey.current = openKey;
+    if (!from) window.requestAnimationFrame(() => menu.classList.remove('is-snapping'));
   }, [openKey]);
 
   const go = useCallback(
@@ -197,7 +236,7 @@ export default function TopNav() {
       event.preventDefault();
       setOpenKey(group.key);
       window.requestAnimationFrame(() => {
-        navRef.current?.querySelector<HTMLAnchorElement>(`#bog-menu-${group.key} a`)?.focus();
+        menuRef.current?.querySelector<HTMLAnchorElement>('a')?.focus();
       });
     }
   };
@@ -308,7 +347,7 @@ export default function TopNav() {
                   type="button"
                   className={`bog-pill-btn${isCurrent ? ' is-current' : ''}${isOpen ? ' is-open' : ''}`}
                   aria-expanded={isOpen}
-                  aria-controls={`bog-menu-${group.key}`}
+                  aria-controls="bog-menu"
                   onClick={() => setOpenKey(isOpen ? null : group.key)}
                   onKeyDown={(event) => onGroupKey(event, group)}
                 >
@@ -322,13 +361,24 @@ export default function TopNav() {
                     </span>
                   )}
                 </button>
-                <div
-                  id={`bog-menu-${group.key}`}
-                  className={`bog-menu${isOpen ? ' is-open' : ''}`}
-                  role="menu"
-                  hidden={!isOpen}
-                >
-                  {group.items.map((item) => {
+              </div>
+            );
+          })}
+          <div
+            id="bog-menu"
+            ref={menuRef}
+            className={`bog-menu${openGroup ? ' is-open' : ''}`}
+            role="menu"
+            tabIndex={-1}
+            aria-hidden={!openGroup}
+            inert={!openGroup}
+            onMouseEnter={cancelClose}
+            onMouseLeave={scheduleClose}
+          >
+            <div className="bog-menu-clip">
+              {shownGroup && (
+                <div key={shownGroup.key} ref={paneRef} className="bog-menu-pane">
+                  {shownGroup.items.map((item) => {
                     const active = isItemActive(item, pathname, hash);
                     const sections = item.sections;
                     return (
@@ -372,9 +422,9 @@ export default function TopNav() {
                     );
                   })}
                 </div>
-              </div>
-            );
-          })}
+              )}
+            </div>
+          </div>
         </nav>
       </div>
     </>

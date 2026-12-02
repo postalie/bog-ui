@@ -1407,13 +1407,19 @@ export const SquadSchema = z.object({
   createdAt: z.number().int(),
   id: z.number().int(),
   items: z.array(z.lazy(() => SquadItemSchema)),
-  jsonPatch: z.string(),
   members: z.number().int(),
   name: z.string(),
+  settings: z.lazy(() => SquadSettingsSchema),
   subFormat: z.string(),
   updatedAt: z.number().int(),
 });
 export type Squad = z.infer<typeof SquadSchema>;
+
+export const SquadHeaderSchema = z.object({
+  name: z.string(),
+  value: z.string(),
+});
+export type SquadHeader = z.infer<typeof SquadHeaderSchema>;
 
 export const SquadItemSchema = z.object({
   costs: z.record(z.number().int(), z.number()).optional(),
@@ -1427,6 +1433,19 @@ export const SquadItemSchema = z.object({
   type: z.string(),
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
+
+export const SquadSettingsSchema = z.object({
+  announce: z.string().optional(),
+  deviceLimit: z.number().int().optional(),
+  headers: z.array(z.lazy(() => SquadHeaderSchema)).optional(),
+  jsonTemplate: z.string().optional(),
+  profileUrl: z.string().optional(),
+  statusTemplates: z.record(z.string(), z.string()).optional(),
+  supportUrl: z.string().optional(),
+  title: z.string().optional(),
+  updateHours: z.number().int().optional(),
+});
+export type SquadSettings = z.infer<typeof SquadSettingsSchema>;
 
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),

@@ -1,10 +1,13 @@
 package sub
 
 import (
+	"cmp"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -21,10 +24,13 @@ type subPlaceholderData struct {
 }
 
 type renderedSubMetadata struct {
-	Title      string
-	SupportURL string
-	ProfileURL string
-	Announce   string
+	Title          string
+	SupportURL     string
+	ProfileURL     string
+	Announce       string
+	UpdateInterval string
+	// Headers are the member's squad headers, set after the panel's own.
+	Headers []model.SquadHeader
 }
 
 func renderSubPlaceholders(value string, data subPlaceholderData) string {
@@ -85,9 +91,22 @@ func (a *SUBController) metadataForSubRequest(getSubReq func() *SubService, subI
 	case service.SubProfileModeCustom:
 		profileURL = strings.TrimSpace(a.subProfileUrl)
 	}
+	title, supportURL, announce, updateInterval := a.subTitle, a.subSupportUrl, a.subAnnounce, a.updateInterval
+	var headers []model.SquadHeader
+	if squad := loadSquadBySubID(subID); squad != nil {
+		st := squad.Settings
+		title = cmp.Or(st.Title, title)
+		supportURL = cmp.Or(st.SupportURL, supportURL)
+		profileURL = cmp.Or(st.ProfileURL, profileURL)
+		announce = cmp.Or(st.Announce, announce)
+		if st.UpdateHours > 0 {
+			updateInterval = strconv.Itoa(st.UpdateHours)
+		}
+		headers = st.Headers
+	}
 	var context remarkContext
 	var hasContext bool
-	if subMetadataUsesPlaceholders(a.subTitle, a.subSupportUrl, profileURL, a.subAnnounce) {
+	if subMetadataUsesPlaceholders(title, supportURL, profileURL, announce) {
 		var err error
 		subReq := getSubReq()
 		context, hasContext, err = subReq.subscriptionTemplateContextBySubID(subID)
@@ -99,10 +118,12 @@ func (a *SUBController) metadataForSubRequest(getSubReq func() *SubService, subI
 	profileURL = renderSubPlaceholders(profileURL, subPlaceholderData{SubID: subID, Context: context, HasCtx: hasContext, Escape: true})
 	data := subPlaceholderData{SubID: subID, Context: context, HasCtx: hasContext}
 	return renderedSubMetadata{
-		Title:      renderSubPlaceholders(a.subTitle, data),
-		SupportURL: renderSubPlaceholders(a.subSupportUrl, subPlaceholderData{SubID: subID, Context: context, HasCtx: hasContext, Escape: true}),
-		ProfileURL: profileURL,
-		Announce:   renderSubPlaceholders(a.subAnnounce, data),
+		Title:          renderSubPlaceholders(title, data),
+		SupportURL:     renderSubPlaceholders(supportURL, subPlaceholderData{SubID: subID, Context: context, HasCtx: hasContext, Escape: true}),
+		ProfileURL:     profileURL,
+		Announce:       renderSubPlaceholders(announce, data),
+		UpdateInterval: updateInterval,
+		Headers:        headers,
 	}
 }
 
@@ -119,4 +140,11 @@ func (s *SubService) subscriptionTemplateContextBySubID(subID string) (remarkCon
 		return remarkContext{}, false, err
 	}
 	return remarkContext{client: *rec.ToClient()}, true, nil
+}
+
+// applySquadHeaders sets a squad's own response headers, replacing same-name panel headers.
+func applySquadHeaders(c *gin.Context, headers []model.SquadHeader) {
+	for _, h := range headers {
+		c.Header(h.Name, h.Value)
+	}
 }

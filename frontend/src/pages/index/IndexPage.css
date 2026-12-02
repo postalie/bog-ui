@@ -209,6 +209,13 @@ body.light .pulse-hero.tone-ok::before {
   inset: 0;
   width: 100%;
   height: 100%;
+  cursor: grab;
+  /* Horizontal drags spin the globe; vertical swipes still scroll the page on phones. */
+  touch-action: pan-y;
+}
+
+.pulse-globe.is-dragging {
+  cursor: grabbing;
 }
 
 .pulse-live-stats {

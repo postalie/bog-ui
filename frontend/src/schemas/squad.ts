@@ -53,6 +53,37 @@ export const SquadItemSchema = z.discriminatedUnion('type', [
   SquadBalancerItemSchema,
 ]);
 export type SquadItem = z.infer<typeof SquadItemSchema>;
+
+export const SQUAD_STATUS_KEYS = [
+  'expired',
+  'depleted',
+  'disabled',
+  'deviceLimit',
+  'deviceBlocked',
+  'hwidRequired',
+] as const;
+export type SquadStatusKey = (typeof SQUAD_STATUS_KEYS)[number];
+
+// Per-squad overrides of the panel-wide subscription settings; empty means "as everyone".
+export const SquadSettingsSchema = z.object({
+  title: z.string().default(''),
+  supportUrl: z.string().default(''),
+  profileUrl: z.string().default(''),
+  announce: z.string().default(''),
+  updateHours: z.number().int().min(0).max(8760).default(0),
+  headers: z
+    .array(z.object({ name: z.string(), value: z.string() }))
+    .nullish()
+    .transform((v) => v ?? []),
+  statusTemplates: z
+    .record(z.string(), z.string())
+    .nullish()
+    .transform((v) => v ?? {}),
+  deviceLimit: z.number().int().min(0).max(1000).default(0),
+  jsonTemplate: z.string().default(''),
+});
+export type SquadSettings = z.infer<typeof SquadSettingsSchema>;
+export const EMPTY_SQUAD_SETTINGS: SquadSettings = SquadSettingsSchema.parse({});
 export type SquadBalancerItem = z.infer<typeof SquadBalancerItemSchema>;
 
 export const SquadSchema = z.object({
@@ -63,10 +94,7 @@ export const SquadSchema = z.object({
     .array(SquadItemSchema)
     .nullish()
     .transform((v) => v ?? []),
-  jsonPatch: z
-    .string()
-    .nullish()
-    .transform((v) => v ?? ''),
+  settings: SquadSettingsSchema.nullish().transform((v) => v ?? EMPTY_SQUAD_SETTINGS),
   members: z.number(),
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
@@ -95,7 +123,10 @@ export const SquadFormSchema = z
         (items) => items.some((item) => item.type === 'inbound' || item.type === 'external'),
         'pages.squads.errNoKeys',
       ),
-    jsonPatch: z.string().refine(isJsonObjectOrEmpty, 'pages.squads.errJsonPatch'),
+    settings: SquadSettingsSchema.refine((settings) => isJsonObjectOrEmpty(settings.jsonTemplate), {
+      message: 'pages.squads.errJsonTemplate',
+      path: ['jsonTemplate'],
+    }),
   })
   .refine(
     (squad) =>

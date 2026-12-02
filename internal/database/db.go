@@ -157,6 +157,16 @@ func dropRemovedFeatureTables() error {
 	return nil
 }
 
+// dropSquadJsonPatchColumn removes the short-lived squads.json_patch column; per-squad JSON now
+// lives in the settings column as a full client template.
+func dropSquadJsonPatchColumn() error {
+	migrator := db.Migrator()
+	if !migrator.HasTable(&model.Squad{}) || !migrator.HasColumn(&model.Squad{}, "json_patch") {
+		return nil
+	}
+	return migrator.DropColumn(&model.Squad{}, "json_patch")
+}
+
 // migrateSquadBalancerFormat moves squads saved before sub_format existed onto JSON when
 // they carry balancers: the new column defaults to links, where a balancer cannot live.
 func migrateSquadBalancerFormat() error {
@@ -245,6 +255,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateSquadBalancerFormat(); err != nil {
+		return err
+	}
+	if err := dropSquadJsonPatchColumn(); err != nil {
 		return err
 	}
 	if err := migrateInboundPreserveClientTrafficColumn(db); err != nil {

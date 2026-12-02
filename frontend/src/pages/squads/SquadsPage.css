@@ -300,3 +300,242 @@
     flex-direction: column;
   }
 }
+
+.squad-card-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.squad-card-link:hover {
+  color: var(--bog-accent-2);
+}
+
+/* Squad page: one card per area, collapsed unless the squad overrides it. */
+.squad-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 96px;
+}
+
+.squad-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bog-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.squad-back:hover {
+  color: var(--bog-text);
+}
+
+.squad-detail-name {
+  margin: 4px 0 0;
+  font-size: clamp(30px, 4vw, 44px);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.squad-detail-members {
+  margin-top: -8px;
+  color: var(--bog-muted);
+  font-weight: 650;
+}
+
+.squad-hero {
+  padding: 22px 24px;
+  border: 1px solid var(--bog-line);
+  border-radius: var(--bog-radius);
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--bog-accent-soft), transparent 60%), var(--bog-surface);
+}
+
+.squad-hero-title {
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-style: italic;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+}
+
+.squad-hero-body {
+  margin-top: 6px;
+  color: var(--bog-text-2);
+  font-weight: 550;
+}
+
+.squad-section {
+  border: 1px solid var(--bog-line);
+  border-radius: var(--bog-radius);
+  background: var(--bog-surface);
+  overflow: hidden;
+}
+
+.squad-section.is-danger {
+  border-color: color-mix(in srgb, var(--bog-danger) 35%, transparent);
+}
+
+.squad-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 22px;
+  border: 0;
+  background: none;
+  color: var(--bog-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.squad-section-head.is-static {
+  cursor: default;
+}
+
+.squad-section-title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.squad-section.is-danger .squad-section-title {
+  color: var(--bog-danger);
+}
+
+.squad-section-summary {
+  color: var(--bog-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.squad-section-summary.is-custom {
+  color: var(--bog-accent-2);
+}
+
+.squad-section-chevron {
+  color: var(--bog-muted);
+  transition: transform 0.25s ease;
+}
+
+.squad-section.is-open .squad-section-chevron {
+  transform: rotate(180deg);
+}
+
+.squad-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 22px 22px;
+}
+
+.squad-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.squad-fields.is-two {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.squad-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--bog-line);
+  border-radius: 16px;
+  background: var(--bog-surface-2);
+}
+
+.squad-field-narrow {
+  max-width: 320px;
+}
+
+.squad-field-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.squad-field-everyone {
+  color: var(--bog-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.squad-help {
+  margin: 0;
+  color: var(--bog-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.squad-subhead {
+  margin-top: 6px;
+  font-weight: 800;
+}
+
+.squad-header-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 8px;
+}
+
+.squad-json-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.squad-json-editor {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.squad-savebar {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 20px;
+  border: 1px solid var(--bog-line);
+  border-radius: 999px;
+  background: var(--bog-glass);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+  font-weight: 700;
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+}
+
+.squad-savebar.is-visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}

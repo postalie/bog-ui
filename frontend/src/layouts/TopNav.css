@@ -180,9 +180,10 @@
 .bog-menu {
   position: absolute;
   top: calc(100% + 12px);
-  left: 50%;
-  min-width: 340px;
-  padding: 8px;
+  left: 0;
+  z-index: 2;
+  width: var(--bog-menu-w, 340px);
+  height: var(--bog-menu-h, auto);
   /* Frosted glass: blur and tint keep page text behind it unreadable. */
   background: var(--bog-glass);
   backdrop-filter: blur(28px) saturate(170%);
@@ -192,17 +193,49 @@
     0 36px 80px -24px rgba(0, 0, 0, 0.85),
     0 12px 28px -16px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transform: translate(-50%, -6px) scale(0.98);
+  transform: translateX(var(--bog-menu-x, 0)) translateY(-6px) scale(0.98);
   transform-origin: top center;
   opacity: 0;
+  visibility: hidden;
   transition:
     opacity 0.2s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    visibility 0s linear 0.2s,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bog-menu.is-open {
   opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+  visibility: visible;
+  transform: translateX(var(--bog-menu-x, 0));
+  transition:
+    opacity 0.2s ease,
+    visibility 0s,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A fresh open appears in place; only moves between groups morph. */
+.bog-menu.is-snapping {
+  transition:
+    opacity 0.2s ease,
+    visibility 0s;
+}
+
+.bog-menu-clip {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.bog-menu-pane {
+  width: max-content;
+  min-width: 340px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 8px;
 }
 
 /* Glints: a white hairline that lights up on the top-left and bottom-right corners only. */
@@ -210,6 +243,7 @@
   content: '';
   position: absolute;
   inset: -1px;
+  z-index: 1;
   padding: 1px;
   border-radius: inherit;
   background:
@@ -454,14 +488,24 @@
     top: calc(var(--bog-menu-top, 118px) + 8px);
     left: 12px;
     right: 12px;
-    min-width: 0;
-    max-height: calc(100dvh - var(--bog-menu-top, 118px) - 20px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    width: auto;
+    height: auto;
     transform: translateY(-6px) scale(0.98);
   }
 
   .bog-menu.is-open {
     transform: none;
+  }
+
+  .bog-menu-clip {
+    max-height: calc(100dvh - var(--bog-menu-top, 118px) - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .bog-menu-pane {
+    width: auto;
+    min-width: 0;
+    max-width: none;
   }
 }

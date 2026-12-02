@@ -39,12 +39,16 @@ func (a *SUBController) writeHwidRejection(c *gin.Context, result service.HwidGa
 		writeSubError(c, err)
 		return
 	}
-	template, fallback := limitTmpl, "Device limit reached"
+	template, fallback, key := limitTmpl, "Device limit reached", "deviceLimit"
 	switch {
 	case result.Blocked:
-		template, fallback = blockedTmpl, "Device blocked"
+		template, fallback, key = blockedTmpl, "Device blocked", "deviceBlocked"
 	case result.NotSupported:
-		template, fallback = requiredTmpl, "HWID required"
+		template, fallback, key = requiredTmpl, "HWID required", "hwidRequired"
+	}
+	squad := loadSquadBySubID(c.Param("subid"))
+	if squad != nil && squad.Settings.StatusTemplates[key] != "" {
+		template = squad.Settings.StatusTemplates[key]
 	}
 	configs := parseStatusConfigs(template, a.subService.statusContext(c.Param("subid")), fallback)
 	if len(configs) == 0 {
@@ -84,6 +88,9 @@ func (a *SUBController) writeHwidRejection(c *gin.Context, result service.HwidGa
 	}
 	remark := configs[0].remark
 	c.Header("Profile-Update-Interval", a.updateInterval)
+	if squad != nil {
+		applySquadHeaders(c, squad.Settings.Headers)
+	}
 	// Rejection headers can make apps discard a successful replacement response.
 	applyHwidHeaders(c, service.HwidGateResult{Active: result.Active})
 	c.Header("Announce", "base64:"+base64.StdEncoding.EncodeToString([]byte(remark)))

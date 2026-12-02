@@ -3170,6 +3170,13 @@ export const sections: readonly Section[] = [
     endpoints: [
       {
         method: 'GET',
+        path: '/panel/api/squads/clientTemplate',
+        summary:
+          'The panel-wide client JSON template (routing profile and DNS override applied) as a string; a squad jsonTemplate starts from it.',
+        response: '{\n  "success": true,\n  "obj": "{\\n  \\"dns\\": { ... }\\n}"\n}',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/squads',
         summary: 'List squads by name, each with its member count.',
         responseSchema: 'Squad',
@@ -3210,10 +3217,10 @@ export const sections: readonly Section[] = [
             desc: 'Keys and balancers in subscription order. Key: type "inbound", inboundId. Balancer: type "balancer", remark, strategy, inboundIds, costs (leastLoad only).',
           },
           {
-            name: 'jsonPatch',
+            name: 'settings',
             in: 'body (json)',
-            type: 'string',
-            desc: 'JSON squads only: a JSON object merged into every config of the subscription. Objects merge, other values replace, null deletes a key, "+key" appends to an array.',
+            type: 'object',
+            desc: 'Overrides of the panel-wide subscription settings for members; an empty field keeps the panel value. title, supportUrl, profileUrl, announce, updateHours, headers [{name, value}], statusTemplates {expired|depleted|disabled|deviceLimit|deviceBlocked|hwidRequired: configs, one per line}, deviceLimit (members without their own HWID limit), jsonTemplate (JSON squads: full client template, keys arrive as the "proxy" outbound).',
             optional: true,
           },
         ],

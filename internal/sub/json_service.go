@@ -114,7 +114,40 @@ func (s *SubJsonService) bakedTemplate() map[string]any {
 }
 
 // GetJson generates a JSON subscription configuration for the given subscription ID and host.
+// A squad with its own client template builds every config from that template instead.
 func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bool, wireguardDevice ...string) (string, string, error) {
+	if squad := loadSquadBySubID(subId); squad != nil && squad.Settings.JsonTemplate != "" {
+		var template map[string]any
+		if err := json.Unmarshal([]byte(squad.Settings.JsonTemplate), &template); err != nil {
+			return "", "", fmt.Errorf("squad %q client template: %w", squad.Name, err)
+		}
+		return s.withTemplate(template).getJson(subId, host, alwaysReturnArray, wireguardDevice...)
+	}
+	return s.getJson(subId, host, alwaysReturnArray, wireguardDevice...)
+}
+
+// withTemplate is this service with another client template: its extra outbounds follow the
+// proxy, and the panel routing profile and DNS override no longer apply.
+func (s *SubJsonService) withTemplate(template map[string]any) *SubJsonService {
+	var outbounds []json_util.RawMessage
+	if list, ok := template["outbounds"].([]any); ok {
+		for _, ob := range list {
+			if raw, err := json.Marshal(ob); err == nil {
+				outbounds = append(outbounds, raw)
+			}
+		}
+	}
+	return &SubJsonService{
+		configJson:       template,
+		defaultOutbounds: outbounds,
+		finalMask:        s.finalMask,
+		mux:              s.mux,
+		observatory:      s.observatory,
+		SubService:       s.SubService,
+	}
+}
+
+func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bool, wireguardDevice ...string) (string, string, error) {
 	subReq := s.SubService.ForRequest(host)
 	if len(wireguardDevice) > 0 {
 		subReq.wireguardDevice = wireguardDevice[0]
@@ -346,9 +379,6 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 		return "", "", nil
 	}
 	if err := applySquadClientRoutes(configArray, append(slices.Clip(entries), hidden...), subReq.squad); err != nil {
-		return "", "", err
-	}
-	if err := applySquadJsonPatch(configArray, subReq.squad); err != nil {
 		return "", "", err
 	}
 

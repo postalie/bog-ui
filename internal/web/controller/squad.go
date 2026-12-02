@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/sub"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
@@ -34,6 +35,7 @@ func NewSquadController(g *gin.RouterGroup) *SquadController {
 	a := &SquadController{}
 	g = g.Group("/squads")
 	g.GET("", a.list)
+	g.GET("/clientTemplate", a.clientTemplate)
 	g.GET("/:id", a.get)
 	g.POST("", a.create)
 	g.POST("/assign", a.assign)
@@ -49,6 +51,16 @@ func squadID(c *gin.Context) (int, bool) {
 		return 0, false
 	}
 	return id, true
+}
+
+// clientTemplate returns the panel-wide client JSON template a squad's own template starts from.
+func (a *SquadController) clientTemplate(c *gin.Context) {
+	template, err := sub.ClientTemplate(&service.SettingService{})
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, string(template), nil)
 }
 
 func (a *SquadController) list(c *gin.Context) {

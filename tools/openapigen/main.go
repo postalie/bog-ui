@@ -41,6 +41,8 @@ func run(root, outDir string) error {
 				"InboundFallback",
 				"Host",
 				"Squad",
+				"SquadSettings",
+				"SquadHeader",
 				"SquadItem",
 				"ClientTrafficWindow",
 				"ClientChangeLog",

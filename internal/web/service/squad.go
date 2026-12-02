@@ -93,14 +93,8 @@ func (s *SquadService) validate(squad *model.Squad) error {
 	default:
 		return common.NewErrorf("invalid squad subscription format %q", squad.SubFormat)
 	}
-	if squad.JsonPatch = strings.TrimSpace(squad.JsonPatch); squad.JsonPatch != "" {
-		if squad.SubFormat != model.SquadFormatJSON {
-			return common.NewError("a JSON patch needs a JSON squad")
-		}
-		var patch map[string]any
-		if err := json.Unmarshal([]byte(squad.JsonPatch), &patch); err != nil || patch == nil {
-			return common.NewError("JSON patch must be a JSON object")
-		}
+	if err := validateSquadSettings(&squad.Settings, squad.SubFormat); err != nil {
+		return err
 	}
 	keys := make(map[int]struct{})
 	var outbounds map[string]map[string]any
@@ -193,6 +187,64 @@ func (s *SquadService) validate(squad *model.Squad) error {
 	return nil
 }
 
+var squadHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
+// validateSquadSettings normalises a squad's overrides and rejects values no client could use.
+func validateSquadSettings(st *model.SquadSettings, format string) error {
+	st.Title = strings.TrimSpace(st.Title)
+	st.SupportURL = strings.TrimSpace(st.SupportURL)
+	st.ProfileURL = strings.TrimSpace(st.ProfileURL)
+	st.Announce = strings.TrimSpace(st.Announce)
+	for _, u := range []string{st.SupportURL, st.ProfileURL} {
+		if u != "" && !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") && !strings.HasPrefix(u, "tg://") {
+			return common.NewErrorf("squad link %q must start with https://, http:// or tg://", u)
+		}
+	}
+	if st.UpdateHours < 0 || st.UpdateHours > 8760 {
+		return common.NewError("squad update interval must be 0-8760 hours")
+	}
+	if st.DeviceLimit < 0 || st.DeviceLimit > 1000 {
+		return common.NewError("squad device limit must be 0-1000")
+	}
+	headers := st.Headers[:0]
+	for _, h := range st.Headers {
+		h.Name, h.Value = strings.TrimSpace(h.Name), strings.TrimSpace(h.Value)
+		if h.Name == "" && h.Value == "" {
+			continue
+		}
+		if !squadHeaderNameRe.MatchString(h.Name) {
+			return common.NewErrorf("header name %q: use letters, digits and - _ .", h.Name)
+		}
+		for _, r := range h.Value {
+			if r < 0x20 || r > 0x7e {
+				return common.NewErrorf("header %s: value must be printable ASCII", h.Name)
+			}
+		}
+		headers = append(headers, h)
+	}
+	st.Headers = headers
+	for key, value := range st.StatusTemplates {
+		if !slices.Contains(model.SquadStatusKeys, key) {
+			return common.NewErrorf("unknown squad status %q", key)
+		}
+		if value = strings.TrimSpace(value); value == "" {
+			delete(st.StatusTemplates, key)
+		} else {
+			st.StatusTemplates[key] = value
+		}
+	}
+	if st.JsonTemplate = strings.TrimSpace(st.JsonTemplate); st.JsonTemplate != "" {
+		if format != model.SquadFormatJSON {
+			return common.NewError("a client JSON template needs a JSON squad")
+		}
+		var template map[string]any
+		if err := json.Unmarshal([]byte(st.JsonTemplate), &template); err != nil || template == nil {
+			return common.NewError("client JSON template must be a JSON object")
+		}
+	}
+	return nil
+}
+
 func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {
 	item.InboundId = 0
 	item.Remark = strings.TrimSpace(item.Remark)
@@ -260,7 +312,7 @@ func (s *SquadService) Update(inboundSvc *InboundService, id int, squad *model.S
 	current.Name = squad.Name
 	current.SubFormat = squad.SubFormat
 	current.Items = squad.Items
-	current.JsonPatch = squad.JsonPatch
+	current.Settings = squad.Settings
 	if err := database.GetDB().Save(current).Error; err != nil {
 		return nil, false, squadWriteError(err, squad.Name)
 	}

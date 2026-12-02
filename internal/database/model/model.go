@@ -1558,14 +1558,39 @@ type Squad struct {
 	// SubFormat is what a member's subscription link returns: share links or Xray JSON.
 	SubFormat string      `json:"subFormat" gorm:"column:sub_format;not null;default:links" example:"json"`
 	Items     []SquadItem `json:"items" gorm:"serializer:json;column:items"`
-	// JsonPatch is merged into every config of a JSON squad's subscription; see sub.mergeJsonPatch.
-	JsonPatch string `json:"jsonPatch" gorm:"column:json_patch;type:text;not null;default:''" example:"{\"dns\":{\"servers\":[\"1.1.1.1\"]}}"`
-	CreatedAt int64  `json:"createdAt" gorm:"autoCreateTime:milli" example:"1710000000000"`
-	UpdatedAt int64  `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1710000000000"`
-	Members   int    `json:"members" gorm:"-" example:"12"`
+	// Settings override the panel-wide subscription settings for this squad's members.
+	Settings  SquadSettings `json:"settings" gorm:"serializer:json;column:settings"`
+	CreatedAt int64         `json:"createdAt" gorm:"autoCreateTime:milli" example:"1710000000000"`
+	UpdatedAt int64         `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1710000000000"`
+	Members   int           `json:"members" gorm:"-" example:"12"`
 }
 
 func (Squad) TableName() string { return "squads" }
+
+// SquadSettings are per-squad overrides; an empty field keeps the panel-wide value.
+type SquadSettings struct {
+	Title       string `json:"title,omitempty" example:"Family VPN"`
+	SupportURL  string `json:"supportUrl,omitempty" example:"https://t.me/support"`
+	ProfileURL  string `json:"profileUrl,omitempty" example:"https://example.com/profile"`
+	Announce    string `json:"announce,omitempty" example:"Maintenance tonight"`
+	UpdateHours int    `json:"updateHours,omitempty" example:"12"`
+	// Headers are added to every subscription response of a member, replacing same-name ones.
+	Headers []SquadHeader `json:"headers,omitempty"`
+	// StatusTemplates replace the panel status configs per status (SquadStatusKeys), one config per line.
+	StatusTemplates map[string]string `json:"statusTemplates,omitempty"`
+	// DeviceLimit applies to members without their own HWID limit; 0 keeps the panel default.
+	DeviceLimit int `json:"deviceLimit,omitempty" example:"3"`
+	// JsonTemplate replaces the client JSON template for a JSON squad; keys arrive as "proxy".
+	JsonTemplate string `json:"jsonTemplate,omitempty"`
+}
+
+type SquadHeader struct {
+	Name  string `json:"name" example:"X-Plan"`
+	Value string `json:"value" example:"family"`
+}
+
+// SquadStatusKeys name the subscription statuses a squad can answer with its own configs.
+var SquadStatusKeys = []string{"expired", "depleted", "disabled", "deviceLimit", "deviceBlocked", "hwidRequired"}
 
 const (
 	SquadItemInbound  = "inbound"

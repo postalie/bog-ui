@@ -1317,11 +1317,16 @@ export interface Squad {
   createdAt: number;
   id: number;
   items: SquadItem[];
-  jsonPatch: string;
   members: number;
   name: string;
+  settings: SquadSettings;
   subFormat: string;
   updatedAt: number;
+}
+
+export interface SquadHeader {
+  name: string;
+  value: string;
 }
 
 export interface SquadItem {
@@ -1334,6 +1339,18 @@ export interface SquadItem {
   strategy?: string;
   target?: string;
   type: string;
+}
+
+export interface SquadSettings {
+  announce?: string;
+  deviceLimit?: number;
+  headers?: SquadHeader[];
+  jsonTemplate?: string;
+  profileUrl?: string;
+  statusTemplates?: Record<string, string>;
+  supportUrl?: string;
+  title?: string;
+  updateHours?: number;
 }
 
 export interface Status {

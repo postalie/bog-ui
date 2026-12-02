@@ -104,7 +104,16 @@ func effectiveHwidLimitForSubID(tx *gorm.DB, subID string) (int, error) {
 		Where("sub_id = ?", subID).
 		Select("COALESCE(MAX(limit_hwid), 0)").
 		Scan(&limit).Error
-	return limit, err
+	if err != nil || limit > 0 {
+		return limit, err
+	}
+	// Members without their own limit get their squad's default.
+	var squad model.Squad
+	if tx.Table("squads").Joins("JOIN clients ON clients.squad_id = squads.id").
+		Where("clients.sub_id = ?", subID).Select("squads.*").Limit(1).Take(&squad).Error == nil {
+		limit = squad.Settings.DeviceLimit
+	}
+	return limit, nil
 }
 
 // subIDHasEnabledClient separates "no device limit" from "no such subscription":

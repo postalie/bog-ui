@@ -537,11 +537,11 @@ func (s *SubService) resolveSubStatus(subId string, uniqueEmails []string, traff
 	}
 	switch {
 	case traffic.ExpiryTime > 0 && traffic.ExpiryTime/1000 <= nowSec:
-		return status(infoNodeExpired, s.subExpiredTemplate, "Expired")
+		return status(infoNodeExpired, s.statusTemplate("expired", s.subExpiredTemplate), "Expired")
 	case traffic.Total > 0 && (traffic.Up+traffic.Down) >= traffic.Total:
-		return status(infoNodeDepleted, s.subTrafficDepletedTemplate, "Traffic depleted")
+		return status(infoNodeDepleted, s.statusTemplate("depleted", s.subTrafficDepletedTemplate), "Traffic depleted")
 	case !traffic.Enable:
-		return status(infoNodeDisabled, s.subDisabledTemplate, "Disabled")
+		return status(infoNodeDisabled, s.statusTemplate("disabled", s.subDisabledTemplate), "Disabled")
 	}
 	if !s.subInfoNodeEnable || !hasEntries {
 		return subStatus{}
@@ -880,6 +880,28 @@ func (s *SubService) squadSubFormat(subId string) string {
 		return ""
 	}
 	return formats[0]
+}
+
+// statusTemplate is the squad's configs for a status when it has its own, else the panel's.
+func (s *SubService) statusTemplate(key, panel string) string {
+	if s.squad != nil {
+		if own := s.squad.Settings.StatusTemplates[key]; own != "" {
+			return own
+		}
+	}
+	return panel
+}
+
+// loadSquadBySubID returns the squad of a subscription's clients, or nil.
+func loadSquadBySubID(subId string) *model.Squad {
+	var squad model.Squad
+	err := database.GetDB().Table("squads").
+		Joins("JOIN clients ON clients.squad_id = squads.id").
+		Where("clients.sub_id = ?", subId).Select("squads.*").Limit(1).Take(&squad).Error
+	if err != nil {
+		return nil
+	}
+	return &squad
 }
 
 // squadBalancers renders the squad's balancers as sub balancers in the squad's slots.

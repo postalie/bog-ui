@@ -1,7 +1,11 @@
 package sub
 
 import (
+	"encoding/json"
+	"maps"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray/dnsconf"
 )
 
@@ -17,4 +21,26 @@ func (s *SubJsonService) SetDnsConfig(raw string) {
 		return
 	}
 	s.dnsBlock = block
+}
+
+// ClientTemplate is the panel-wide client JSON template (routing profile and DNS override
+// applied) that a squad's own template starts from.
+func ClientTemplate(settings *service.SettingService) ([]byte, error) {
+	rules, err := settings.GetSubJsonRules()
+	if err != nil {
+		return nil, err
+	}
+	routing, err := settings.GetSubJsonRoutingRules()
+	if err != nil {
+		return nil, err
+	}
+	dns, err := settings.GetSubJsonDns()
+	if err != nil {
+		return nil, err
+	}
+	svc := NewSubJsonService("", rules, "", routing, nil)
+	svc.SetDnsConfig(dns)
+	template := maps.Clone(svc.bakedTemplate())
+	delete(template, "remarks")
+	return json.MarshalIndent(template, "", "  ")
 }
