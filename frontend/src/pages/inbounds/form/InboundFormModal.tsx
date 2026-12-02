@@ -99,6 +99,8 @@ import { useSecurityActions } from './useSecurityActions';
 import { isValidSubscriptionDomain, useSubscriptionDomain } from './useSubscriptionDomain';
 import { IMPORTABLE_PROTOCOLS, importSecurity, importTransport } from './importShareLink';
 import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
+import { useExternalInboundMutations } from '@/api/queries/useExternalInbounds';
+import { ExternalInboundFormSchema } from '@/schemas/external-inbound';
 import { useInboundFallbacks } from './useInboundFallbacks';
 import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
@@ -409,12 +411,45 @@ export default function InboundFormModal({
   });
 
   const [linkInput, setLinkInput] = useState('');
+  const [linkPurpose, setLinkPurpose] = useState<'external' | 'local'>('external');
+  const externalMutation = useExternalInboundMutations();
+  const externalLinkPending = linkPurpose === 'external' && linkInput.trim() !== '';
 
-  // Applies a foreign share link to this inbound: protocol (new inbounds only), port,
-  // transport, masks and TLS/REALITY details. Our SNI, certificates and keys stay.
+  // External links retain the remote TLS endpoint; only local templates need server keys.
   const importShareLink = async () => {
     const link = linkInput.trim();
     if (!link) return;
+    if (linkPurpose === 'external') {
+      if (externalMutation.saving) return;
+      let name = String(getV('remark') ?? '').trim();
+      try {
+        const url = new URL(link);
+        if (!name) {
+          try {
+            name = decodeURIComponent(url.hash.slice(1));
+          } catch {
+            /* Fall back to the remote hostname. */
+          }
+          name ||= url.hostname;
+        }
+      } catch {
+        /* The schema reports invalid links below. */
+      }
+      const values = ExternalInboundFormSchema.safeParse({ name, uri: link, enable: true });
+      if (!values.success) {
+        messageApi.error(t(values.error.issues[0]?.message ?? 'bog.externalCatalog.invalidLink'));
+        return;
+      }
+      const msg = await externalMutation.save({ values: values.data });
+      if (msg?.success) {
+        setLinkInput('');
+        onSaved();
+        onClose();
+      } else {
+        messageApi.error(msg?.msg || t('somethingWentWrong'));
+      }
+      return;
+    }
     const parsed = await parseOutboundLink(link);
     const theirProtocol = String(parsed?.protocol ?? '');
     if (!parsed || !IMPORTABLE_PROTOCOLS.has(theirProtocol)) {
@@ -579,6 +614,8 @@ export default function InboundFormModal({
     subscriptionDomain.load(mode === 'edit' && dbInbound ? dbInbound.id : null);
     setScanResult(null);
     setActiveTab('basic');
+    setLinkInput('');
+    setLinkPurpose(mode === 'edit' ? 'local' : 'external');
     const initialTag = (initial.tag ?? '') as string;
     autoTagRef.current = isAutoInboundTag(initialTag, {
       port: initial.port ?? 0,
@@ -1316,12 +1353,37 @@ export default function InboundFormModal({
               label: t('pages.inbounds.advanced.all'),
               children: (
                 <>
+                  <Radio.Group
+                    aria-label={t('bog.externalImport.purpose')}
+                    value={linkPurpose}
+                    onChange={(event) => setLinkPurpose(event.target.value)}
+                    options={[
+                      { value: 'external', label: t('bog.externalImport.external') },
+                      { value: 'local', label: t('bog.externalImport.local') },
+                    ]}
+                  />
+                  <div className="advanced-editor-meta">
+                    {t(
+                      linkPurpose === 'external'
+                        ? 'bog.externalImport.externalHelp'
+                        : 'bog.externalImport.localHelp',
+                    )}
+                  </div>
                   <Input.Search
                     className="advanced-link-import"
                     aria-label={t('pages.inbounds.advanced.importLink')}
                     value={linkInput}
-                    placeholder="vless:// vmess:// trojan:// ss:// hysteria2://"
-                    enterButton={t('pages.inbounds.advanced.importButton')}
+                    placeholder={
+                      linkPurpose === 'external'
+                        ? 'vless://'
+                        : 'vless:// vmess:// trojan:// ss:// hysteria2://'
+                    }
+                    enterButton={t(
+                      linkPurpose === 'external'
+                        ? 'bog.externalCatalog.add'
+                        : 'pages.inbounds.advanced.importButton',
+                    )}
+                    loading={externalMutation.saving}
                     onChange={(e) => setLinkInput(e.target.value)}
                     onSearch={importShareLink}
                   />
@@ -1409,12 +1471,12 @@ export default function InboundFormModal({
       <Modal
         open={open}
         title={title}
-        okText={okText}
+        okText={externalLinkPending ? t('bog.externalCatalog.add') : okText}
         cancelText={t('close')}
-        confirmLoading={saving}
+        confirmLoading={saving || externalMutation.saving}
         mask={{ closable: false }}
         width={780}
-        onOk={submit}
+        onOk={externalLinkPending ? importShareLink : submit}
         onCancel={onClose}
         destroyOnHidden
         modalRender={(content) => (

@@ -2871,6 +2871,13 @@
     "settings": "Settings"
   },
   "bog": {
+    "externalImport": {
+      "purpose": "Use share link as",
+      "external": "External connection",
+      "local": "Local inbound template",
+      "externalHelp": "Save the remote VLESS endpoint for subscriptions, client balancers and routing. A local TLS certificate is not required.",
+      "localHelp": "Copy transport and TLS settings to a listener on this server. Configure your own server certificate and private key before saving a TLS inbound."
+    },
     "externalCatalog": {
       "title": "External inbounds",
       "add": "Add external inbound",
