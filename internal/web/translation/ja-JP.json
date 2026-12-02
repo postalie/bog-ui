@@ -2999,6 +2999,9 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}"
-    }
+    },
+    "openPort": "Open port {rule}",
+    "portOpened": "Port opened in ufw",
+    "portOpenFailed": "Could not open the port"
   }
 }

@@ -65,3 +65,7 @@
 .config-check-modal .ant-modal-title {
   font-size: 20px;
 }
+
+.config-check-fix {
+  margin: 0 0 8px;
+}

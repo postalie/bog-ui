@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net"
 	"os/exec"
 	"strconv"
@@ -152,14 +154,15 @@ func firewallProblems(tag string, port int, transports transportBits, listen str
 	if len(closed) == 0 {
 		return nil
 	}
-	rule := strconv.Itoa(port)
+	rule, proto := strconv.Itoa(port), ""
 	if len(closed) == 1 {
-		rule += "/" + closed[0]
+		proto = closed[0]
+		rule += "/" + proto
 	}
 	return []ConfigProblem{{
 		Source:  "firewall",
 		Code:    "port_firewalled",
-		Params:  map[string]string{"tag": tag, "port": strconv.Itoa(port), "rule": rule},
+		Params:  map[string]string{"tag": tag, "port": strconv.Itoa(port), "proto": proto, "rule": rule},
 		Message: "inbound \"" + tag + "\": port " + rule + " is closed by the ufw firewall",
 	}}
 }
@@ -170,4 +173,34 @@ func listenIsLocal(listen string) bool {
 	}
 	ip := net.ParseIP(listen)
 	return ip != nil && ip.IsLoopback()
+}
+
+// AllowFirewallPort opens a port in ufw for every source, the fix the config check offers for
+// a port_firewalled problem. proto is "tcp", "udp" or "" for both.
+func AllowFirewallPort(port int, proto string) error {
+	if port < 1 || port > 65535 {
+		return fmt.Errorf("invalid port %d", port)
+	}
+	rule := strconv.Itoa(port)
+	switch proto {
+	case "":
+	case "tcp", "udp":
+		rule += "/" + proto
+	default:
+		return fmt.Errorf("invalid protocol %q", proto)
+	}
+	if !currentUfwState().active {
+		return errors.New("ufw is not active on this server")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "ufw", "allow", rule, "comment", "opened from the panel").CombinedOutput()
+	// The next check must see the rule just added, not the cached reading.
+	ufwCache.Lock()
+	ufwCache.at = time.Time{}
+	ufwCache.Unlock()
+	if err != nil {
+		return fmt.Errorf("ufw allow %s: %w: %s", rule, err, strings.TrimSpace(string(out)))
+	}
+	return nil
 }

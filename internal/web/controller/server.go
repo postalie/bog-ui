@@ -42,8 +42,29 @@ func NewServerController(g *gin.RouterGroup) *ServerController {
 }
 
 // initRouter sets up the routes for server status, Xray management, and utility endpoints.
+// FirewallAllowRequest opens one inbound port in the host's ufw firewall.
+type FirewallAllowRequest struct {
+	Port  int    `json:"port" example:"443"`
+	Proto string `json:"proto" example:"tcp"`
+}
+
+// allowFirewallPort is the one-click fix of a port_firewalled config check problem.
+func (a *ServerController) allowFirewallPort(c *gin.Context) {
+	var body FirewallAllowRequest
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	if err := service.AllowFirewallPort(body.Port, body.Proto); err != nil {
+		jsonMsg(c, I18nWeb(c, "configCheck.portOpenFailed"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "configCheck.portOpened"), nil)
+}
+
 func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/status", a.status)
+	g.POST("/firewall/allow", a.allowFirewallPort)
 	g.GET("/cpuHistory/:bucket", a.getCpuHistoryBucket)
 	g.GET("/history/:metric/:bucket", a.getMetricHistoryBucket)
 	g.GET("/overviewHistory/:bucket", a.getOverviewHistoryBucket)
