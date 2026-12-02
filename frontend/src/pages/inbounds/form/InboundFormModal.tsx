@@ -96,6 +96,9 @@ import {
 } from './transport';
 import { RealityForm, TlsForm } from './security';
 import { useSecurityActions } from './useSecurityActions';
+import { isValidSubscriptionDomain, useSubscriptionDomain } from './useSubscriptionDomain';
+import { IMPORTABLE_PROTOCOLS, importSecurity, importTransport } from './importShareLink';
+import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
 import { useInboundFallbacks } from './useInboundFallbacks';
 import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
@@ -274,6 +277,7 @@ export default function InboundFormModal({
   const control = methods.control;
   const [saving, setSaving] = useState(false);
   const savedInboundId = useRef<number | null>(null);
+  const subscriptionDomain = useSubscriptionDomain();
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<RealityScanResult | null>(null);
   const [activeTab, setActiveTab] = useState('basic');
@@ -404,6 +408,62 @@ export default function InboundFormModal({
     setScanning,
   });
 
+  const [linkInput, setLinkInput] = useState('');
+
+  // Applies a foreign share link to this inbound: protocol (new inbounds only), port,
+  // transport, masks and TLS/REALITY details. Our SNI, certificates and keys stay.
+  const importShareLink = async () => {
+    const link = linkInput.trim();
+    if (!link) return;
+    const parsed = await parseOutboundLink(link);
+    const theirProtocol = String(parsed?.protocol ?? '');
+    if (!parsed || !IMPORTABLE_PROTOCOLS.has(theirProtocol)) {
+      messageApi.error(t('pages.inbounds.advanced.importUnsupported'));
+      return;
+    }
+    const protocolChanged = theirProtocol !== protocol;
+    if (protocolChanged && mode === 'add') {
+      setV('protocol', theirProtocol);
+      setV('settings', createDefaultInboundSettings(theirProtocol) ?? undefined);
+    }
+    const theirSettings = (parsed.settings ?? {}) as Record<string, unknown>;
+    if (typeof theirSettings.port === 'number' && theirSettings.port > 0) {
+      setV('port', theirSettings.port);
+    }
+    const theirStream = (parsed.streamSettings ?? {}) as Record<string, unknown>;
+    setV(
+      'streamSettings',
+      importTransport(
+        (getV('streamSettings') ?? {}) as Record<string, unknown>,
+        theirStream,
+        (network) =>
+          network === 'hysteria' ? HysteriaStreamSettingsSchema.parse({}) : newStreamSlice(network),
+      ),
+    );
+    const theirSecurity = String(theirStream.security ?? 'none');
+    if (theirStream.network === 'hysteria' && getV('streamSettings.security') !== 'tls') {
+      setV('streamSettings.security', 'tls');
+      setV('streamSettings.tlsSettings', createHysteriaTlsSettingsWithDefaultCert());
+    } else if (theirSecurity !== getV('streamSettings.security')) {
+      await onSecurityChange(theirSecurity);
+    }
+    setV(
+      'streamSettings',
+      importSecurity((getV('streamSettings') ?? {}) as Record<string, unknown>, theirStream),
+    );
+    if (theirProtocol === Protocols.VLESS) {
+      setV('disableFlow', !String(theirSettings.flow ?? ''));
+    }
+    setLinkInput('');
+    if (protocolChanged && mode === 'edit') {
+      messageApi.warning(
+        t('pages.inbounds.advanced.importProtocolKept', { protocol: theirProtocol }),
+      );
+    } else {
+      messageApi.success(t('pages.inbounds.advanced.imported'));
+    }
+  };
+
   const toggleSockopt = (on: boolean) => {
     if (on) {
       setV('streamSettings.sockopt', SockoptStreamSettingsSchema.parse({}));
@@ -516,6 +576,7 @@ export default function InboundFormModal({
     methods.reset(initial);
     realityWatchDraft.current = null;
     savedInboundId.current = null;
+    subscriptionDomain.load(mode === 'edit' && dbInbound ? dbInbound.id : null);
     setScanResult(null);
     setActiveTab('basic');
     const initialTag = (initial.tag ?? '') as string;
@@ -653,6 +714,11 @@ export default function InboundFormModal({
       return;
     }
     if (saving) return;
+    if (!isValidSubscriptionDomain(subscriptionDomain.domain)) {
+      setActiveTab('basic');
+      messageApi.error(t('pages.inbounds.form.subDomainInvalid'));
+      return;
+    }
     if (!fallbacksLoaded) {
       messageApi.error(t('pages.inbounds.fallbacks.saveFailed'));
       return;
@@ -688,8 +754,17 @@ export default function InboundFormModal({
       if (msg?.success) {
         const obj = msg.obj as { id?: number; Id?: number } | null;
         const masterId = existingId ?? obj?.id ?? obj?.Id ?? 0;
+        // A retry after a failed follow-up step must update this inbound, not add another.
+        if (masterId) savedInboundId.current = masterId;
+        if (masterId && protocol !== Protocols.MTPROTO) {
+          const hostMsg = await subscriptionDomain.save(masterId, parsed.data.remark ?? '');
+          if (hostMsg && !hostMsg.success) {
+            setActiveTab('basic');
+            messageApi.error(hostMsg.msg || t('pages.inbounds.form.subDomainFailed'));
+            return;
+          }
+        }
         if (isFallbackHost && masterId) {
-          savedInboundId.current = masterId;
           if (!(await saveFallbacks(masterId))) {
             messageApi.error(t('pages.inbounds.fallbacks.saveFailed'));
             return;
@@ -810,6 +885,20 @@ export default function InboundFormModal({
               </FormField>
             </>
           )}
+
+          <Form.Item
+            htmlFor={`${uid}-subDomain`}
+            label={t('pages.inbounds.form.subDomain')}
+            tooltip={t('pages.inbounds.form.subDomainHelp')}
+            validateStatus={isValidSubscriptionDomain(subscriptionDomain.domain) ? '' : 'error'}
+          >
+            <Input
+              id={`${uid}-subDomain`}
+              value={subscriptionDomain.domain}
+              placeholder="vpn.example.com"
+              onChange={(e) => subscriptionDomain.setDomain(e.target.value)}
+            />
+          </Form.Item>
         </>
       )}
 
@@ -1227,6 +1316,15 @@ export default function InboundFormModal({
               label: t('pages.inbounds.advanced.all'),
               children: (
                 <>
+                  <Input.Search
+                    className="advanced-link-import"
+                    aria-label={t('pages.inbounds.advanced.importLink')}
+                    value={linkInput}
+                    placeholder="vless:// vmess:// trojan:// ss:// hysteria2://"
+                    enterButton={t('pages.inbounds.advanced.importButton')}
+                    onChange={(e) => setLinkInput(e.target.value)}
+                    onSearch={importShareLink}
+                  />
                   <div className="advanced-editor-meta">{t('pages.inbounds.advanced.allHelp')}</div>
                   <AdvancedAllEditor
                     streamEnabled={streamEnabled}

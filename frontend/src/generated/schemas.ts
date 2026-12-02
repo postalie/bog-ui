@@ -8,9 +8,6 @@ export const SCHEMAS: Record<string, unknown> = {
       "asnNetworks": {
         "type": "string"
       },
-      "compilePlugins": {
-        "type": "string"
-      },
       "datepicker": {
         "type": "string"
       },
@@ -621,7 +618,6 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "acmeEmail",
       "asnNetworks",
-      "compilePlugins",
       "datepicker",
       "expireDiff",
       "externalSubUserAgent",
@@ -815,9 +811,6 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "asnNetworks": {
-        "type": "string"
-      },
-      "compilePlugins": {
         "type": "string"
       },
       "datepicker": {
@@ -1451,7 +1444,6 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "acmeEmail",
       "asnNetworks",
-      "compilePlugins",
       "datepicker",
       "expireDiff",
       "externalSubUserAgent",

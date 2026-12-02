@@ -34,9 +34,6 @@
           "asnNetworks": {
             "type": "string"
           },
-          "compilePlugins": {
-            "type": "string"
-          },
           "datepicker": {
             "type": "string"
           },
@@ -647,7 +644,6 @@
         "required": [
           "acmeEmail",
           "asnNetworks",
-          "compilePlugins",
           "datepicker",
           "expireDiff",
           "externalSubUserAgent",
@@ -841,9 +837,6 @@
             "type": "string"
           },
           "asnNetworks": {
-            "type": "string"
-          },
-          "compilePlugins": {
             "type": "string"
           },
           "datepicker": {
@@ -1477,7 +1470,6 @@
         "required": [
           "acmeEmail",
           "asnNetworks",
-          "compilePlugins",
           "datepicker",
           "expireDiff",
           "externalSubUserAgent",

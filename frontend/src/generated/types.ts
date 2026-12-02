@@ -9,7 +9,6 @@ export type Protocol = string;
 export interface AllSetting {
   acmeEmail: string;
   asnNetworks: string;
-  compilePlugins: string;
   datepicker: string;
   expireDiff: number;
   externalSubUserAgent: string;
@@ -200,7 +199,6 @@ export interface AllSetting {
 export interface AllSettingView {
   acmeEmail: string;
   asnNetworks: string;
-  compilePlugins: string;
   datepicker: string;
   expireDiff: number;
   externalSubUserAgent: string;

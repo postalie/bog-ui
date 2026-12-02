@@ -1,7 +1,6 @@
 package sub
 
 import (
-	"context"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -15,12 +14,10 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/compileplugin"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/maskcompat"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 	wgutil "github.com/mhsanaei/3x-ui/v3/internal/util/wireguard"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
 //go:embed default.json
@@ -375,18 +372,6 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	}
 
 	var finalJson []byte
-	settings := service.SettingService{}
-	plugins, err := settings.GetCompilePlugins()
-	if err != nil {
-		return "", header, err
-	}
-	for i, config := range configArray {
-		transformed, err := compileplugin.Transform(context.Background(), config, plugins, "subscription.compile")
-		if err != nil {
-			return "", header, err
-		}
-		configArray[i] = transformed
-	}
 	if len(configArray) == 1 && !alwaysReturnArray {
 		finalJson, _ = json.MarshalIndent(configArray[0], "", "  ")
 	} else {

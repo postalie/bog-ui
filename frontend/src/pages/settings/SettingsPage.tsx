@@ -25,7 +25,6 @@ import { AllSettingSchema } from '@/schemas/setting';
 import { PanelRestartSchema } from '@/generated/zod';
 import GeneralTab from './GeneralTab';
 import DomainsTab from './DomainsTab';
-import PluginsTab from './PluginsTab';
 import SecurityTab from './SecurityTab';
 import TelegramTab from './TelegramTab';
 import EmailTab from './EmailTab';
@@ -41,7 +40,6 @@ interface ApiMsg {
 
 const tabSlugs = [
   'domains',
-  'plugins',
   'general',
   'security',
   'telegram',
@@ -167,8 +165,6 @@ export default function SettingsPage() {
 
   const categoryBody = useMemo(() => {
     switch (activeSlug) {
-      case 'plugins':
-        return <PluginsTab allSetting={allSetting} updateSetting={updateSetting} />;
       case 'domains':
         return (
           <DomainsTab

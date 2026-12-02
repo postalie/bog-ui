@@ -402,7 +402,12 @@
         "sniffing": "Sniffing",
         "sniffingHelp": "Envoltorio del bloque sniffing de Xray:",
         "stream": "Stream",
-        "streamHelp": "Envoltorio del bloque stream de Xray:"
+        "streamHelp": "Envoltorio del bloque stream de Xray:",
+        "importLink": "Share link to import",
+        "importButton": "Apply",
+        "imported": "Link settings applied. Your SNI, certificates and keys were kept.",
+        "importUnsupported": "Could not read the link: vless, vmess, trojan, ss and hysteria2 are supported",
+        "importProtocolKept": "Transport and security applied, but an existing inbound keeps its protocol (the link is {protocol})"
       },
       "subSortIndex": "Orden sub",
       "inboundInfo": "Información de entrada",
@@ -756,7 +761,12 @@
         "maxVersion": "Versión máxima",
         "headerName": "Nombre de cabecera",
         "headerValue": "Valor de cabecera",
-        "disableFlowAuto": "This transport cannot carry XTLS Vision, so client flows are turned off automatically. They come back on their own with TCP over TLS or Reality."
+        "disableFlowAuto": "This transport cannot carry XTLS Vision, so client flows are turned off automatically. They come back on their own with TCP over TLS or Reality.",
+        "browserPresets": "Real browsers",
+        "subDomain": "Subscription domain",
+        "subDomainHelp": "Address used in subscription links. Saved as a host of this inbound (shown under Hosts); empty removes it. A port is allowed: vpn.example.com:8443.",
+        "subDomainInvalid": "Subscription domain: enter a domain or IP, optionally with a port",
+        "subDomainFailed": "The inbound was saved, but the subscription domain host was not"
       },
       "info": {
         "mode": "Modo",
@@ -2886,12 +2896,6 @@
       "uri": "VLESS share link from another server",
       "add": "Add external VLESS"
     },
-    "plugins": {
-      "title": "Plugins",
-      "help": "Plugins run with the panel's rights: install only code you trust.",
-      "manifests": "Plugin manifests (JSON)",
-      "protocol": "stdin {apiVersion, hook, config} → stdout {apiVersion, config}, 10 s timeout."
-    },
     "access": {
       "title": "Source access",
       "help": "Filter source IP addresses seen by Xray. Allow permits only the listed networks; deny blocks them. IPv4 and IPv6 are handled separately. ASN requires a network dataset in Settings → Domains. Proxied inbounds need original source IP forwarding.",
@@ -2945,8 +2949,7 @@
       "attention_other": "{count} items need attention",
       "subSettings": "Subscription settings",
       "squadsDesc": "Keys and balancers clients inherit",
-      "domainsDesc": "Domains, HTTPS and certificates",
-      "pluginsDesc": "Your own config hooks"
+      "domainsDesc": "Domains, HTTPS and certificates"
     },
     "pulse": {
       "xrayFailed": "Xray crashed",

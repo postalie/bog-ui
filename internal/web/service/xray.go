@@ -509,9 +509,6 @@ func (s *XrayService) buildXrayConfig(templateConfig string) (*xray.Config, erro
 
 	xrayConfig.RouterConfig = dropRefusedScript(xrayConfig.RouterConfig, "routing", routingScriptRefused)
 	xrayConfig.DNSConfig = dropRefusedScript(xrayConfig.DNSConfig, "dns", dnsScriptRefused)
-	if err := applyServerCompilePlugins(xrayConfig); err != nil {
-		return nil, err
-	}
 	if err := applyInboundSourcePolicies(xrayConfig, inbounds); err != nil {
 		return nil, err
 	}

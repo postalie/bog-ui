@@ -3,7 +3,6 @@ export const EXAMPLES: Record<string, unknown> = {
   "AllSetting": {
     "acmeEmail": "",
     "asnNetworks": "",
-    "compilePlugins": "",
     "datepicker": "",
     "expireDiff": 0,
     "externalSubUserAgent": "",
@@ -193,7 +192,6 @@ export const EXAMPLES: Record<string, unknown> = {
   "AllSettingView": {
     "acmeEmail": "",
     "asnNetworks": "",
-    "compilePlugins": "",
     "datepicker": "",
     "expireDiff": 0,
     "externalSubUserAgent": "",

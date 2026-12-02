@@ -105,11 +105,6 @@ export const NAV_GROUPS: NavGroup[] = [
         descKey: 'bog.nav.domainsDesc',
       },
       {
-        to: '/settings#plugins',
-        titleKey: 'bog.plugins.title',
-        descKey: 'bog.nav.pluginsDesc',
-      },
-      {
         to: '/settings#general',
         titleKey: 'pages.settings.panelSettings',
         descKey: 'bog.nav.panelDesc',

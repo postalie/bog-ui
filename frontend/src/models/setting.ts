@@ -8,7 +8,6 @@ export class AllSetting {
   nginxEnabled = false;
   acmeEmail = '';
   asnNetworks = '{}';
-  compilePlugins = '[]';
   webPort = 2053;
   webCertFile = '';
   webKeyFile = '';

@@ -21,7 +21,6 @@ export type Protocol = z.infer<typeof ProtocolSchema>;
 export const AllSettingSchema = z.object({
   acmeEmail: z.string(),
   asnNetworks: z.string(),
-  compilePlugins: z.string(),
   datepicker: z.string(),
   expireDiff: z.number().int().min(0),
   externalSubUserAgent: z.string(),
@@ -213,7 +212,6 @@ export type AllSetting = z.infer<typeof AllSettingSchema>;
 export const AllSettingViewSchema = z.object({
   acmeEmail: z.string(),
   asnNetworks: z.string(),
-  compilePlugins: z.string(),
   datepicker: z.string(),
   expireDiff: z.number().int().min(0),
   externalSubUserAgent: z.string(),
