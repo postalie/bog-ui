@@ -20,7 +20,7 @@ import dayjs from 'dayjs';
 
 import { selectTagRender } from '@/components/form';
 import { FormField } from '@/components/form/rhf';
-import { UTLS_FINGERPRINT } from '@/schemas/primitives';
+import { UTLS_FINGERPRINT_VALUES } from '@/schemas/primitives';
 import {
   validateRealityClientVer,
   validateRealityMaxClientVer,
@@ -125,9 +125,7 @@ export default function RealityForm({
         name={['streamSettings', 'realitySettings', 'settings', 'fingerprint']}
         label="uTLS"
       >
-        <ChoiceSelect
-          options={Object.values(UTLS_FINGERPRINT).map((fp) => ({ value: fp, label: fp }))}
-        />
+        <ChoiceSelect options={UTLS_FINGERPRINT_VALUES.map((fp) => ({ value: fp, label: fp }))} />
       </FormField>
       <Form.Item
         htmlFor={`${uid}-target`}

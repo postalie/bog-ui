@@ -676,7 +676,9 @@ export interface ConfigCheck {
 }
 
 export interface ConfigProblem {
+  code: string;
   message: string;
+  params?: Record<string, string>;
   source: string;
 }
 

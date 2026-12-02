@@ -13,6 +13,35 @@ export const UTLS_FINGERPRINT = Object.freeze({
   UTLS_UNSAFE: 'unsafe',
 });
 
+// Every uTLS fingerprint xray-core accepts by name: the presets above, then its
+// ModernFingerprints, exact browser builds a client can pin instead of the newest one.
+export const UTLS_FINGERPRINT_VALUES = [
+  'chrome',
+  'firefox',
+  'safari',
+  'ios',
+  'android',
+  'edge',
+  '360',
+  'qq',
+  'random',
+  'randomized',
+  'randomizednoalpn',
+  'unsafe',
+  'hellochrome_155',
+  'hellochrome_133',
+  'hellochrome_131',
+  'hellochrome_120',
+  'hellofirefox_148',
+  'hellofirefox_120',
+  'hellosafari_26_3',
+  'helloios_14',
+  'helloios_13',
+  'helloedge_106',
+  'hello360_11_0',
+  'helloqq_11_1',
+] as const;
+
 export const ALPN_OPTION = Object.freeze({
   H3: 'h3',
   H2: 'h2',

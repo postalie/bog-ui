@@ -30,6 +30,7 @@ import {
   TLS_VERSION_OPTION,
   USAGE_OPTION,
   UTLS_FINGERPRINT,
+  UTLS_FINGERPRINT_VALUES,
 } from '@/schemas/primitives';
 import { SockoptStreamSettingsSchema } from '@/schemas/protocols/stream/sockopt';
 
@@ -374,7 +375,7 @@ export default function TlsForm({
         <ChoiceSelect
           options={[
             { value: '', label: 'None' },
-            ...Object.values(UTLS_FINGERPRINT).map((fp) => ({ value: fp, label: fp })),
+            ...UTLS_FINGERPRINT_VALUES.map((fp) => ({ value: fp, label: fp })),
           ]}
         />
       </FormField>

@@ -33,12 +33,35 @@
   background: var(--bog-surface-2);
 }
 
-.config-check-list pre {
+.config-check-item {
   flex: 1;
   min-width: 0;
+}
+
+.config-check-headline {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--bog-text);
+}
+
+.config-check-list pre {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 12.5px;
+}
+
+.config-check-main {
+  font-size: 13.5px;
   color: var(--bog-text);
+}
+
+.config-check-detail {
+  font-size: 12px;
+  color: var(--bog-muted);
+}
+
+.config-check-modal .ant-modal-title {
+  font-size: 20px;
 }

@@ -27,7 +27,7 @@ import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form';
 import type { HostRecord } from '@/api/queries/useHostsQuery';
 import { BulkAddHostSchema, type BulkAddHostValues } from '@/schemas/api/host';
 import type { InboundOption } from '@/schemas/client';
-import { ALPN_OPTION, UTLS_FINGERPRINT } from '@/schemas/primitives';
+import { ALPN_OPTION, UTLS_FINGERPRINT_VALUES } from '@/schemas/primitives';
 import { CipherSuitesSelect, selectTagRender } from '@/components/form';
 import DynamicEchHelper from '@/components/form/DynamicEchHelper';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
@@ -169,7 +169,7 @@ export default function HostFormModal({
     // '' = None first: Hysteria (and any no-uTLS host) must be selectable.
     () => [
       { value: '', label: t('none') },
-      ...Object.values(UTLS_FINGERPRINT).map((v) => ({ value: v, label: v })),
+      ...UTLS_FINGERPRINT_VALUES.map((v) => ({ value: v, label: v })),
     ],
     [t],
   );

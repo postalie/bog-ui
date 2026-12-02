@@ -5,14 +5,14 @@ import { useFormContext, useWatch } from 'react-hook-form';
 
 import { ChoiceSelect } from '@/components/form/ChoiceSelect';
 import { FormField } from '@/components/form/rhf';
-import { UTLS_FINGERPRINT } from '@/schemas/primitives';
+import { UTLS_FINGERPRINT, UTLS_FINGERPRINT_VALUES } from '@/schemas/primitives';
 
 const root = 'streamSettings.xhttpSettings.downloadSettings';
 
 // The core refuses to build a REALITY client whose fingerprint is unsafe or unknown.
-const REALITY_FINGERPRINT_OPTIONS = Object.values(UTLS_FINGERPRINT)
-  .filter((fp) => fp !== UTLS_FINGERPRINT.UTLS_UNSAFE)
-  .map((fp) => ({ value: fp, label: fp }));
+const REALITY_FINGERPRINT_OPTIONS = UTLS_FINGERPRINT_VALUES.filter(
+  (fp) => fp !== UTLS_FINGERPRINT.UTLS_UNSAFE,
+).map((fp) => ({ value: fp, label: fp }));
 
 export function XhttpDownloadForm({ mode }: { mode?: string }) {
   const { t } = useTranslation();

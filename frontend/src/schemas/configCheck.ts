@@ -3,6 +3,9 @@ import { z } from 'zod';
 // One reason the core would not run a config: where the check failed and what it said.
 export const ConfigProblemSchema = z.object({
   source: z.string(),
+  // Names the problem for its explanation; params fill that explanation's blanks.
+  code: z.string().optional(),
+  params: z.record(z.string(), z.string()).nullish(),
   message: z.string(),
 });
 export type ConfigProblem = z.infer<typeof ConfigProblemSchema>;

@@ -768,13 +768,17 @@ export const EXAMPLES: Record<string, unknown> = {
     "forceable": true,
     "problems": [
       {
+        "code": "port_busy",
         "message": "inbound \"in-443-tcp\" cannot bind *:443 (tcp): another process holds it",
+        "params": {},
         "source": "bind"
       }
     ]
   },
   "ConfigProblem": {
+    "code": "port_busy",
     "message": "inbound \"in-443-tcp\" cannot bind *:443 (tcp): another process holds it",
+    "params": {},
     "source": "bind"
   },
   "ExternalLinkInput": {

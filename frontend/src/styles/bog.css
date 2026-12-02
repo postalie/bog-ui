@@ -63,6 +63,12 @@ body {
   background: var(--bog-bg);
 }
 
+/* The page scrollbar's room is always kept, so switching between a short and a long page
+   never shifts the layout sideways; the bar itself still shows only when a page scrolls. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   color: var(--bog-text);

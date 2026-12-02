@@ -20,13 +20,13 @@ import type { NamePath } from 'antd/es/form/interface';
 import { selectTagRender } from '@/components/form/SelectTag';
 import { RandomUtil } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
-import { OutboundProtocols, UTLS_FINGERPRINT } from '@/schemas/primitives';
+import { OutboundProtocols, UTLS_FINGERPRINT_VALUES } from '@/schemas/primitives';
 import { TCP_MASK_PRESETS } from '@/lib/xray/finalmask-presets';
 import { strictFragmentSettings } from '@/lib/xray/finalmask-fragment';
 import { upgradeLegacyUdpHop } from '@/lib/xray/udphop-mask';
 import { upgradeLegacyXdnsMasks, XDNS_LEGACY_EDNS0 } from '@/lib/xray/xdns-mask';
 
-const UTLS_FINGERPRINT_OPTIONS = Object.values(UTLS_FINGERPRINT).map((value) => ({
+const UTLS_FINGERPRINT_OPTIONS = UTLS_FINGERPRINT_VALUES.map((value) => ({
   value,
   label: value,
 }));

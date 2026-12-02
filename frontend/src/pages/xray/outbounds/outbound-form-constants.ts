@@ -5,7 +5,7 @@ import {
   OutboundProtocols as Protocols,
   TLS_FLOW_CONTROL,
   USERS_SECURITY,
-  UTLS_FINGERPRINT,
+  UTLS_FINGERPRINT_VALUES,
 } from '@/schemas/primitives';
 import { OutboundDomainStrategySchema } from '@/schemas/protocols/outbound';
 import { SSMethodSchema } from '@/schemas/protocols/shared/shadowsocks';
@@ -15,7 +15,7 @@ export const SECURITY_OPTIONS = Object.values(USERS_SECURITY).map((v) => ({ valu
 export const FLOW_OPTIONS = Object.values(TLS_FLOW_CONTROL).map((v) => ({ value: v, label: v }));
 export const SS_METHOD_OPTIONS = SSMethodSchema.options.map((v) => ({ value: v, label: v }));
 export const MODE_OPTIONS = Object.values(MODE_OPTION).map((v) => ({ value: v, label: v }));
-export const UTLS_OPTIONS = Object.values(UTLS_FINGERPRINT).map((v) => ({ value: v, label: v }));
+export const UTLS_OPTIONS = UTLS_FINGERPRINT_VALUES.map((v) => ({ value: v, label: v }));
 export const ALPN_OPTIONS = Object.values(ALPN_OPTION).map((v) => ({ value: v, label: v }));
 export const ADDRESS_PORT_STRATEGY_OPTIONS = Object.values(Address_Port_Strategy).map((v) => ({
   value: v,

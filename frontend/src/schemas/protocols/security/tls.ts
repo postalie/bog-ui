@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { UTLS_FINGERPRINT_VALUES } from '@/schemas/primitives/options';
 import { SockoptStreamSettingsSchema } from '@/schemas/protocols/stream/sockopt';
 
 export const TlsVersionSchema = z.enum(['1.0', '1.1', '1.2', '1.3']);
@@ -8,20 +9,7 @@ export type TlsVersion = z.infer<typeof TlsVersionSchema>;
 // Xray's uTLS fingerprints — used both for TLS and Reality. Kept here (not
 // in primitives/) because the only consumer is security/tls.ts and
 // security/reality.ts via re-import.
-export const UtlsFingerprintSchema = z.enum([
-  'chrome',
-  'firefox',
-  'safari',
-  'ios',
-  'android',
-  'edge',
-  '360',
-  'qq',
-  'random',
-  'randomized',
-  'randomizednoalpn',
-  'unsafe',
-]);
+export const UtlsFingerprintSchema = z.enum(UTLS_FINGERPRINT_VALUES);
 export type UtlsFingerprint = z.infer<typeof UtlsFingerprintSchema>;
 
 export const TlsFingerprintSchema = z.union([UtlsFingerprintSchema, z.literal('')]);

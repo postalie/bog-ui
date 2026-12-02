@@ -716,7 +716,9 @@ export const ConfigCheckSchema = z.object({
 export type ConfigCheck = z.infer<typeof ConfigCheckSchema>;
 
 export const ConfigProblemSchema = z.object({
+  code: z.string(),
   message: z.string(),
+  params: z.record(z.string(), z.string()).optional(),
   source: z.string(),
 });
 export type ConfigProblem = z.infer<typeof ConfigProblemSchema>;

@@ -11,12 +11,12 @@ import { preloadPanelPages } from '@/routes/panelRoutes';
 import PageHeading from './PageHeading';
 
 const FOG_IN: Keyframe[] = [
-  { opacity: 0, filter: 'blur(14px)', transform: 'translateY(14px)' },
+  { opacity: 0, filter: 'blur(14px)', transform: 'translateY(-10px)' },
   { opacity: 1, filter: 'blur(0)', transform: 'none' },
 ];
 
-// Only the content area fogs in on a page or section switch; the header is never touched,
-// so the brand and account button stay perfectly still (view transitions blinked them).
+// Only the content area fogs in on a page or section switch, settling from above: moving it
+// down would make the page briefly taller and flash a scrollbar. The header is never touched.
 function usePageFog() {
   const { pathname, hash } = useLocation();
   const mainRef = useRef<HTMLElement>(null);

@@ -25,6 +25,7 @@ func (s *InboundService) admitLocalInbound(runtimeInbound *model.Inbound) error 
 	if err := xray.CheckAddInbound(body); err != nil {
 		problems = append(problems, ConfigProblem{
 			Source:  "xray",
+			Code:    "core_rejected",
 			Message: fmt.Sprintf("xray cannot load inbound %q: %v", runtimeInbound.Tag, err),
 		})
 	}
@@ -34,9 +35,8 @@ func (s *InboundService) admitLocalInbound(runtimeInbound *model.Inbound) error 
 		running = process.GetConfig()
 	}
 	candidate := &xray.Config{InboundConfigs: []xray.InboundConfig{*config}}
-	for _, conflict := range unbindableSockets(candidate, running) {
-		problems = append(problems, ConfigProblem{Source: "bind", Message: conflict.String()})
-	}
+	problems = append(problems, bindProblems(unbindableSockets(candidate, running))...)
+	problems = append(problems, tlsCertificateProblems(config.Tag, config.StreamSettings)...)
 	if len(problems) > 0 {
 		return &ConfigProblemsError{Problems: problems, Forceable: true}
 	}

@@ -2983,8 +2983,20 @@
       "build": "Config",
       "bind": "Port",
       "xray": "Xray",
-      "template": "Template"
+      "template": "Template",
+      "tls": "Certificate",
+      "error": "Error"
     },
-    "leadMustFix": "The panel cannot store this config; fix it first:"
+    "leadMustFix": "The panel cannot store this config; fix it first:",
+    "titleFailed": "Could not save",
+    "problem": {
+      "port_busy": "Port {port} is already taken by another program on the server. Pick another port for \"{tag}\" or free this one.",
+      "port_conflict": "\"{tag}\" and \"{other}\" listen on the same port {port}. Change the port of one of them.",
+      "sni_mismatch": "SNI \"{sni}\" does not match the certificate, which is issued for {names}. Use one of those domains as SNI or issue a certificate for {sni}.",
+      "cert_expired": "The certificate of \"{tag}\" expired on {date}. Renew it or clients will not connect.",
+      "core_rejected": "Xray does not accept these settings. What exactly is wrong is in its answer below.",
+      "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
+      "build_failed": "The template and inbounds do not assemble into a working config. The reason is below."
+    }
   }
 }

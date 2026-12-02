@@ -14,45 +14,71 @@ export type ConfigCheckRunner = <T>(send: ConfigApply<T>) => Promise<Msg<T> | nu
 
 const SOURCE_COLORS: Record<string, string> = {
   bind: 'orange',
+  tls: 'gold',
   xray: 'red',
   build: 'volcano',
   template: 'magenta',
+  error: 'red',
 };
+
+// A refused save reads "<generic text> (<reason>)"; the reason is the part worth showing.
+function failureReason(message: string): string {
+  const match = /^[^(]*\(([\s\S]*)\)\s*$/.exec(message.trim());
+  return (match ? match[1] : message).trim();
+}
+
+interface DialogState {
+  problems: ConfigProblem[];
+  forceable: boolean;
+  // A save the server refused outright, not the config check: there is nothing to force.
+  failed: boolean;
+}
 
 // Runs an apply the server checks first. Problems open a dialog: Fix returns to the editor;
 // Apply anyway re-sends with force after warning that the core and panel may go down.
 export function useConfigCheck() {
   const { t } = useTranslation();
   const [modal, modalHolder] = Modal.useModal();
-  const [problems, setProblems] = useState<ConfigProblem[] | null>(null);
-  const [forceable, setForceable] = useState(true);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
   const [forcing, setForcing] = useState(false);
   const pending = useRef<{
     send: ConfigApply<unknown>;
     resolve: (msg: Msg<unknown> | null) => void;
+    failure: Msg<unknown> | null;
   }>(null);
 
   const run = useCallback(async <T,>(send: ConfigApply<T>): Promise<Msg<T> | null> => {
     const msg = await send(false);
-    const check = !msg.success ? ConfigCheckSchema.safeParse(msg.obj) : null;
-    if (!check?.success) {
+    if (msg.success) {
       HttpUtil._handleMsg(msg);
       return msg;
     }
-    setProblems(check.data.problems);
-    setForceable(check.data.forceable);
+    const check = ConfigCheckSchema.safeParse(msg.obj);
+    setDialog(
+      check.success
+        ? { problems: check.data.problems, forceable: check.data.forceable, failed: false }
+        : {
+            problems: [
+              { source: 'error', code: 'save_failed', message: failureReason(msg.msg || '') },
+            ],
+            forceable: false,
+            failed: true,
+          },
+    );
     return new Promise<Msg<T> | null>((resolve) => {
       pending.current = {
         send: send as ConfigApply<unknown>,
         resolve: resolve as (msg: Msg<unknown> | null) => void,
+        failure: check.success ? null : (msg as Msg<unknown>),
       };
     });
   }, []);
 
-  function close(result: Msg<unknown> | null) {
-    pending.current?.resolve(result);
+  function close(result?: Msg<unknown> | null) {
+    const current = pending.current;
+    current?.resolve(result === undefined ? (current.failure ?? null) : result);
     pending.current = null;
-    setProblems(null);
+    setDialog(null);
   }
 
   function confirmForce() {
@@ -78,47 +104,66 @@ export function useConfigCheck() {
     });
   }
 
+  function headline(problem: ConfigProblem): string {
+    if (!problem.code) return '';
+    return t(`configCheck.problem.${problem.code}`, { ...problem.params, defaultValue: '' });
+  }
+
   const holder: ReactNode = (
     <>
       {modalHolder}
       <Modal
-        open={problems !== null}
+        open={dialog !== null}
+        centered
+        width={720}
+        className="config-check-modal"
         title={
           <span className="config-check-title">
             <ExclamationCircleFilled aria-hidden />
-            {t('configCheck.title')}
+            {t(dialog?.failed ? 'configCheck.titleFailed' : 'configCheck.title')}
           </span>
         }
-        width={640}
-        onCancel={() => close(null)}
+        onCancel={() => close()}
         footer={[
           <Button
             key="fix"
             type="primary"
             icon={<ToolOutlined aria-hidden />}
-            onClick={() => close(null)}
+            onClick={() => close()}
           >
             {t('configCheck.fix')}
           </Button>,
-          forceable && (
+          dialog?.forceable && (
             <Button key="force" danger loading={forcing} onClick={confirmForce}>
               {t('configCheck.forceApply')}
             </Button>
           ),
         ]}
       >
-        <p className="config-check-lead">
-          {t(forceable ? 'configCheck.lead' : 'configCheck.leadMustFix')}
-        </p>
+        {!dialog?.failed && (
+          <p className="config-check-lead">
+            {t(dialog?.forceable ? 'configCheck.lead' : 'configCheck.leadMustFix')}
+          </p>
+        )}
         <ul className="config-check-list">
-          {(problems ?? []).map((problem, index) => (
-            <li key={index}>
-              <Tag color={SOURCE_COLORS[problem.source] ?? 'default'}>
-                {t(`configCheck.source.${problem.source}`, { defaultValue: problem.source })}
-              </Tag>
-              <pre>{problem.message}</pre>
-            </li>
-          ))}
+          {(dialog?.problems ?? []).map((problem, index) => {
+            const title = headline(problem);
+            return (
+              <li key={index}>
+                <Tag color={SOURCE_COLORS[problem.source] ?? 'default'}>
+                  {t(`configCheck.source.${problem.source}`, { defaultValue: problem.source })}
+                </Tag>
+                <div className="config-check-item">
+                  {title && <p className="config-check-headline">{title}</p>}
+                  {problem.message && (
+                    <pre className={title ? 'config-check-detail' : 'config-check-main'}>
+                      {problem.message}
+                    </pre>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </Modal>
     </>
