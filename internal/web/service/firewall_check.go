@@ -25,6 +25,7 @@ type ufwRule struct {
 	proto      string // "" matches tcp and udp
 	allow      bool
 	restricted bool
+	allPorts   bool
 }
 
 type ufwState struct {
@@ -101,15 +102,12 @@ func parseUfwRule(line string) (ufwRule, bool) {
 		allow:      action[0] == "ALLOW" || action[0] == "LIMIT",
 		restricted: cols[2] != "Anywhere",
 	}
-	to := cols[0]
-	if app := strings.Index(to, " ("); app >= 0 {
-		to = to[:app]
-	}
+	to := stripUfwAppName(cols[0])
 	if iface := strings.Index(to, " on "); iface >= 0 {
 		to, rule.restricted = to[:iface], true
 	}
 	if to == "Anywhere" {
-		rule.ranges = [][2]int{{1, 65535}}
+		rule.ranges, rule.allPorts = [][2]int{{1, 65535}}, true
 		return rule, true
 	}
 	if strings.Contains(to, " ") {
@@ -134,6 +132,27 @@ func parseUfwRule(line string) (ufwRule, bool) {
 	return rule, true
 }
 
+// stripUfwAppName drops the "(Nginx Full)" ufw prints after an app rule's ports but keeps
+// what follows it, such as "on wg0".
+func stripUfwAppName(to string) string {
+	start := strings.Index(to, " (")
+	if start < 0 {
+		return to
+	}
+	depth := 0
+	for i := start + 1; i < len(to); i++ {
+		switch to[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth--; depth == 0 {
+				return to[:start] + to[i+1:]
+			}
+		}
+	}
+	return to[:start]
+}
+
 func (r ufwRule) covers(port int, proto string) bool {
 	if r.proto != "" && r.proto != proto {
 		return false
@@ -146,20 +165,22 @@ func (r ufwRule) covers(port int, proto string) bool {
 	return false
 }
 
-// allows applies ufw's own order: the first matching rule decides, then the default policy.
-// A port opened to some sources or one interface only is a choice the operator made, not a fault.
+// allows applies ufw's own order: the first rule for every source decides, then the default
+// policy. A port opened earlier to some sources only is the operator's choice, not a fault.
 func (s ufwState) allows(port int, proto string) bool {
 	if !s.active {
 		return true
 	}
 	for _, rule := range s.rules {
-		if rule.restricted && rule.allow && rule.covers(port, proto) {
-			return true
+		if !rule.covers(port, proto) {
+			continue
 		}
-	}
-	for _, rule := range s.rules {
-		if !rule.restricted && rule.covers(port, proto) {
+		if !rule.restricted {
 			return rule.allow
+		}
+		// "allow from <admin ip>" opens every port to one host; it says nothing about this one.
+		if rule.allow && !rule.allPorts {
+			return true
 		}
 	}
 	return s.defaultAllowIn
