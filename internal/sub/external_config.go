@@ -2,6 +2,7 @@ package sub
 
 import (
 	"encoding/base64"
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -80,6 +81,22 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 		})
 	}
 	if s.squad != nil {
+		references := []int{}
+		for _, item := range s.squad.Items {
+			if item.Type == model.SquadItemExternal && item.ExternalInboundId > 0 {
+				references = append(references, item.ExternalInboundId)
+			}
+		}
+		catalog := map[int]model.ExternalInbound{}
+		if len(references) > 0 {
+			var records []model.ExternalInbound
+			if err := db.Where("id IN ?", references).Find(&records).Error; err != nil {
+				return nil, err
+			}
+			for _, record := range records {
+				catalog[record.Id] = record
+			}
+		}
 		var owner *model.ClientRecord
 		for i := range recs {
 			if recs[i].SquadId == s.squad.Id {
@@ -92,7 +109,18 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 		if owner != nil {
 			for i, item := range s.squad.Items {
 				if item.Type == model.SquadItemExternal {
-					out = append(out, externalLinkEntry{Kind: "link", Value: item.URI, Remark: item.Remark, Email: owner.Email, Enable: owner.Enable, Active: owner.Enable && (owner.ExpiryTime <= 0 || owner.ExpiryTime > now), SquadInboundID: item.InboundId, SquadPosition: i + 1})
+					uri, remark, enabled := item.URI, item.Remark, true
+					if item.ExternalInboundId > 0 {
+						record, ok := catalog[item.ExternalInboundId]
+						if !ok {
+							return nil, fmt.Errorf("external inbound %d no longer exists", item.ExternalInboundId)
+						}
+						uri, enabled = record.URI, record.Enable
+						if remark == "" {
+							remark = record.Name
+						}
+					}
+					out = append(out, externalLinkEntry{Kind: "link", Value: uri, Remark: remark, Email: owner.Email, Enable: owner.Enable, Active: enabled && owner.Enable && (owner.ExpiryTime <= 0 || owner.ExpiryTime > now), SquadInboundID: item.InboundId, SquadPosition: i + 1})
 				}
 			}
 		}

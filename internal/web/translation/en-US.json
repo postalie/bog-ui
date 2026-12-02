@@ -2861,6 +2861,20 @@
     "settings": "Settings"
   },
   "bog": {
+    "externalCatalog": {
+      "title": "External inbounds",
+      "add": "Add external inbound",
+      "edit": "Edit external inbound",
+      "help": "Save a VLESS link from another server, then select it in a squad. Changes apply to subscriptions, client balancers and routing rules.",
+      "invalidName": "Enter a name up to 256 characters.",
+      "invalidLink": "Enter a valid VLESS share link.",
+      "deleteConfirm": "Delete external inbound {name}?",
+      "address": "Address",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "reference": "Saved external inbound",
+      "select": "Select external inbound"
+    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",

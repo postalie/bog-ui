@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/util/link"
-
 	"gorm.io/gorm"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -98,18 +96,24 @@ func (s *SquadService) validate(squad *model.Squad) error {
 	for i := range squad.Items {
 		item := &squad.Items[i]
 		if item.Type == model.SquadItemExternal {
+			item.URI = strings.TrimSpace(item.URI)
 			if item.InboundId >= 0 || item.InboundId < -1000000000 {
 				return common.NewError("external key IDs must be negative")
 			}
 			if _, duplicate := keys[item.InboundId]; duplicate {
 				return common.NewError("duplicate external key ID")
 			}
-			if !strings.HasPrefix(item.URI, "vless://") {
-				return common.NewError("external keys require a VLESS share link")
+			if item.ExternalInboundId < 0 {
+				return common.NewError("invalid external inbound reference")
 			}
-			parsed, err := link.ParseLink(item.URI)
-			if err != nil || parsed == nil {
-				return common.NewError("invalid external VLESS key")
+			if item.ExternalInboundId > 0 {
+				var external model.ExternalInbound
+				if err := database.GetDB().First(&external, item.ExternalInboundId).Error; err != nil {
+					return common.NewError("external inbound not found")
+				}
+				item.URI = ""
+			} else if err := validateExternalVLESSLink(item.URI); err != nil {
+				return err
 			}
 			keys[item.InboundId] = struct{}{}
 			continue

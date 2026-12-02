@@ -91,6 +91,7 @@ func allModels() []any {
 		&model.NodePendingReset{},
 		&model.OutboundSubscription{},
 		&model.Squad{},
+		&model.ExternalInbound{},
 		&model.TuicTrafficReceipt{},
 		&model.XrayTrafficReceipt{},
 		&model.ClientTrafficWindow{},

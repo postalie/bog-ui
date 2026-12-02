@@ -16,6 +16,7 @@ import { FormField } from '@/components/form/rhf';
 import { selectTagRender } from '@/components/form';
 import { usePointerRowReorder } from '@/hooks/usePointerRowReorder';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
+import { useExternalInboundsQuery } from '@/api/queries/useExternalInbounds';
 import { useSquadMutations } from '@/api/queries/useSquads';
 import {
   SquadFormSchema,
@@ -68,6 +69,8 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
   const { data: inboundOptions = [] } = useInboundOptions();
+  const { data: externalInbounds = [] } = useExternalInboundsQuery();
+  const externalById = new Map(externalInbounds.map((inbound) => [inbound.id, inbound]));
   const { create, update } = useSquadMutations();
   const [saving, setSaving] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -111,7 +114,9 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     label:
       id < 0
         ? items.flatMap((item) =>
-            item.type === 'external' && item.inboundId === id ? [item.remark] : [],
+            item.type === 'external' && item.inboundId === id
+              ? [item.remark || externalById.get(item.externalInboundId)?.name]
+              : [],
           )[0] || t('bog.external.title')
         : inboundTitle(optionById.get(id), id),
   }));
@@ -160,7 +165,23 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
 
   function addExternal() {
     const id = Math.min(0, ...keyIds) - 1;
-    append({ type: 'external', inboundId: id, remark: t('bog.external.title'), uri: '' });
+    append({
+      type: 'external',
+      inboundId: id,
+      externalInboundId: 0,
+      remark: t('bog.external.title'),
+      uri: '',
+    });
+  }
+
+  function addExternalReference(externalInboundId: number) {
+    append({
+      type: 'external',
+      inboundId: Math.min(0, ...keyIds) - 1,
+      externalInboundId,
+      uri: '',
+      remark: '',
+    });
   }
 
   async function submit() {
@@ -371,13 +392,21 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                         >
                           <Input />
                         </FormField>
-                        <FormField
-                          name={`items.${index}.uri`}
-                          control={control}
-                          label={t('bog.external.uri')}
-                        >
-                          <Input.Password autoComplete="off" />
-                        </FormField>
+                        {item.externalInboundId > 0 ? (
+                          <div>
+                            {t('bog.externalCatalog.reference')}:{' '}
+                            {externalById.get(item.externalInboundId)?.name ??
+                              `#${item.externalInboundId}`}
+                          </div>
+                        ) : (
+                          <FormField
+                            name={`items.${index}.uri`}
+                            control={control}
+                            label={t('bog.external.uri')}
+                          >
+                            <Input.Password autoComplete="off" />
+                          </FormField>
+                        )}
                       </div>
                       {removeButton}
                     </div>
@@ -500,6 +529,22 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
               <Button icon={<PlusOutlined aria-hidden />} onClick={addExternal}>
                 {t('bog.external.add')}
               </Button>
+              <Select<number>
+                aria-label={t('bog.externalCatalog.select')}
+                placeholder={t('bog.externalCatalog.select')}
+                value={null}
+                style={{ minWidth: 200 }}
+                options={externalInbounds
+                  .filter(
+                    (record) =>
+                      record.enable &&
+                      !items.some(
+                        (item) => item.type === 'external' && item.externalInboundId === record.id,
+                      ),
+                  )
+                  .map((record) => ({ value: record.id, label: record.name }))}
+                onChange={addExternalReference}
+              />
               {subFormat === 'json' && (
                 <Button
                   onClick={() =>

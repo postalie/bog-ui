@@ -806,6 +806,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "panelDomain": "",
     "subscriptionDomain": ""
   },
+  "ExternalInbound": {
+    "enable": false,
+    "id": 1,
+    "name": "Remote VLESS",
+    "uri": ""
+  },
   "ExternalLinkInput": {
     "enable": true,
     "expiryTime": 0,
@@ -1517,6 +1523,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "domains": [
           ""
         ],
+        "externalInboundId": 0,
         "inboundId": 3,
         "inboundIds": [
           3,
@@ -1539,6 +1546,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "domains": [
       ""
     ],
+    "externalInboundId": 0,
     "inboundId": 3,
     "inboundIds": [
       3,

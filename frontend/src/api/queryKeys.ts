@@ -27,6 +27,7 @@ export const keys = {
     factoryDefaults: () => ['settings', 'factoryDefaults'] as const,
   },
   inbounds: {
+    external: () => ['inbounds', 'external'] as const,
     root: () => ['inbounds'] as const,
     slim: () => ['inbounds', 'slim'] as const,
     options: () => ['inbounds', 'options'] as const,

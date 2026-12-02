@@ -3086,6 +3086,31 @@
         ],
         "type": "object"
       },
+      "ExternalInbound": {
+        "properties": {
+          "enable": {
+            "type": "boolean"
+          },
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "name": {
+            "example": "Remote VLESS",
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enable",
+          "id",
+          "name",
+          "uri"
+        ],
+        "type": "object"
+      },
       "ExternalLinkInput": {
         "description": "ExternalLinkInput is one row from the client form's Links tab.",
         "properties": {
@@ -5851,6 +5876,9 @@
             },
             "type": "array"
           },
+          "externalInboundId": {
+            "type": "integer"
+          },
           "inboundId": {
             "example": 3,
             "type": "integer"
@@ -6269,7 +6297,7 @@
     },
     {
       "name": "Squads",
-      "description": "A squad is a client template. Its items are an ordered list of keys (`{\"type\":\"inbound\",\"inboundId\":3}`) and client-side balancers over those keys (`{\"type\":\"balancer\",\"remark\":\"Auto\",\"strategy\":\"leastPing\",\"inboundIds\":[3,5]}`). Every member gets exactly the keys of the squad, in item order. subFormat decides what a member subscription link returns: links (share links, the default) or json (Xray JSON configs). Balancers need json: each becomes one extra config with routing.balancers and a burstObservatory. Strategies: leastPing, leastLoad, random, roundRobin. On leastLoad, `costs` maps an inbound id to a positive cost: a higher cost is picked less often, absent means 1. Saving a squad re-syncs the keys of all its members; deleting an inbound removes it from every squad.\n\nExternal VLESS keys use `{\"type\":\"external\",\"inboundId\":-1,\"uri\":\"vless://...\",\"remark\":\"Remote\"}`: use a distinct negative ID, also accepted by balancer inboundIds and costs. External-only squads are supported. JSON client routes use `{\"type\":\"route\",\"domains\":[\"domain:example.com\",\"geosite:category\"],\"target\":\"key\",\"inboundId\":-1}`; target can also be direct or block. Routes are evaluated in item order before the global JSON routing rules and apply to each member profile and balancer. A key route adds that key as a separate outbound. A missing usable outbound fails generation. External-key quotas and revocation must also be enforced on the external server.\n\nTypical flow: create a squad once, then create users with POST /panel/api/clients/add and `\"squadId\"` instead of `inboundIds`."
+      "description": "A squad is a client template. Its items are an ordered list of keys (`{\"type\":\"inbound\",\"inboundId\":3}`) and client-side balancers over those keys (`{\"type\":\"balancer\",\"remark\":\"Auto\",\"strategy\":\"leastPing\",\"inboundIds\":[3,5]}`). Every member gets exactly the keys of the squad, in item order. subFormat decides what a member subscription link returns: links (share links, the default) or json (Xray JSON configs). Balancers need json: each becomes one extra config with routing.balancers and a burstObservatory. Strategies: leastPing, leastLoad, random, roundRobin. On leastLoad, `costs` maps an inbound id to a positive cost: a higher cost is picked less often, absent means 1. Saving a squad re-syncs the keys of all its members; deleting an inbound removes it from every squad.\n\nExternal VLESS keys use `{\"type\":\"external\",\"inboundId\":-1,\"uri\":\"vless://...\",\"remark\":\"Remote\"}`: use a distinct negative ID, also accepted by balancer inboundIds and costs. External-only squads are supported. To reuse a saved external inbound, set externalInboundId to its ID from GET /panel/api/inbounds/external and omit uri. Keep a distinct negative inboundId for the squad item; balancers and routes use that item ID. The URI is resolved from the catalog on fetch, so edits propagate to all referencing squads. JSON client routes use `{\"type\":\"route\",\"domains\":[\"domain:example.com\",\"geosite:category\"],\"target\":\"key\",\"inboundId\":-1}`; target can also be direct or block. Routes are evaluated in item order before the global JSON routing rules and apply to each member profile and balancer. A key route adds that key as a separate outbound. A missing usable outbound fails generation. External-key quotas and revocation must also be enforced on the external server.\n\nTypical flow: create a squad once, then create users with POST /panel/api/clients/add and `\"squadId\"` instead of `inboundIds`."
     },
     {
       "name": "Subscription Server",
@@ -6518,6 +6546,213 @@
                 "example": {
                   "success": true,
                   "obj": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/inbounds/external": {
+      "get": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "List saved external VLESS inbounds. These records do not create local Xray listeners.",
+        "operationId": "get_panel_api_inbounds_external",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ExternalInbound"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "enable": false,
+                      "id": 1,
+                      "name": "Remote VLESS",
+                      "uri": ""
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Save an external VLESS inbound. JSON body: name, uri, enable. Returns the new record.",
+        "operationId": "post_panel_api_inbounds_external",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "uri": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "enable": {
+                    "type": "boolean",
+                    "description": ""
+                  }
+                },
+                "required": [
+                  "name",
+                  "uri",
+                  "enable"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/ExternalInbound"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "enable": false,
+                    "id": 1,
+                    "name": "Remote VLESS",
+                    "uri": ""
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/inbounds/external/{id}": {
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Replace a saved external inbound. JSON body: name, uri, enable. Referencing squads resolve the current URI on subscription fetch; a disabled record contributes no link.",
+        "operationId": "post_panel_api_inbounds_external_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/ExternalInbound"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "enable": false,
+                    "id": 1,
+                    "name": "Remote VLESS",
+                    "uri": ""
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/inbounds/external/{id}/del": {
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Delete an external inbound. Rejected while a squad references it; remove the squad item first.",
+        "operationId": "post_panel_api_inbounds_external_id_del",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
                 }
               }
             }
@@ -17980,6 +18215,7 @@
                           "domains": [
                             ""
                           ],
+                          "externalInboundId": 0,
                           "inboundId": 3,
                           "inboundIds": [
                             3,
@@ -18102,6 +18338,7 @@
                         "domains": [
                           ""
                         ],
+                        "externalInboundId": 0,
                         "inboundId": 3,
                         "inboundIds": [
                           3,
@@ -18174,6 +18411,7 @@
                         "domains": [
                           ""
                         ],
+                        "externalInboundId": 0,
                         "inboundId": 3,
                         "inboundIds": [
                           3,
@@ -18264,6 +18502,7 @@
                         "domains": [
                           ""
                         ],
+                        "externalInboundId": 0,
                         "inboundId": 3,
                         "inboundIds": [
                           3,

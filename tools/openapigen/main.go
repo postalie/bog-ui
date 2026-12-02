@@ -42,6 +42,7 @@ func run(root, outDir string) error {
 				"Host",
 				"Squad",
 				"SquadItem",
+				"ExternalInbound",
 				"ClientTrafficWindow",
 				"ClientChangeLog",
 			),
