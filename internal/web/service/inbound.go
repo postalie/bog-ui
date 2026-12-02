@@ -1351,6 +1351,18 @@ func (s *InboundService) normalizeMtprotoXrayPort(inbound *model.Inbound, oldSet
 // Returns the created inbound, whether Xray needs restart, and any error.
 func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
 	defer InvalidateSubData()
+	if err := validateInboundSourcePolicy(inbound); err != nil {
+		return nil, false, err
+	}
+	if inbound.NodeID == nil && inbound.ShareAddr == "" && (inbound.ShareAddrStrategy == "" || inbound.ShareAddrStrategy == "node") && inbound.Protocol != model.MTProto {
+		settings := SettingService{}
+		if domain, err := settings.getString("inboundDomain"); err != nil {
+			return nil, false, err
+		} else if domain != "" {
+			inbound.ShareAddrStrategy = "custom"
+			inbound.ShareAddr = domain
+		}
+	}
 	inbound.Id = 0
 	if err := normalizeVlessFallbacks(inbound); err != nil {
 		return nil, false, err
@@ -1693,6 +1705,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if err != nil {
 		return inbound, false, err
 	}
+	if inbound.NodeID == nil && hasInboundSourcePolicy(inbound) {
+		return inbound, false, s.applyInboundSourcePolicy(inbound, inbound.Tag)
+	}
 	if postCommitApply != nil {
 		postCommitApply()
 	}
@@ -1992,6 +2007,9 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		return false, err
 	}
 	inbound.Enable = enable
+	if inbound.NodeID == nil && hasInboundSourcePolicy(inbound) {
+		return false, s.applyInboundSourcePolicy(inbound, inbound.Tag)
+	}
 
 	needRestart := false
 	rt, push, _, perr := s.nodePushPlan(inbound)
@@ -2112,6 +2130,13 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if err != nil {
 		return inbound, false, err
 	}
+	if inbound.SourceAccessPolicy == nil {
+		inbound.SourceAccessPolicy = oldInbound.SourceAccessPolicy
+	}
+	if err := validateInboundSourcePolicy(inbound); err != nil {
+		return inbound, false, err
+	}
+	sourceAccessChanged := hasInboundSourcePolicy(oldInbound) || hasInboundSourcePolicy(inbound)
 	// Restore the stored NodeID before any host-scoped check so a node inbound
 	// stays scoped to its own node (the payload's nodeId is unreliable, often absent).
 	inbound.NodeID = oldInbound.NodeID
@@ -2275,6 +2300,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		oldInbound.SubSortIndex = inbound.SubSortIndex
 		oldInbound.ExcludeFromSub = inbound.ExcludeFromSub
 		oldInbound.SubMux = inbound.SubMux
+		oldInbound.SourceAccessPolicy = inbound.SourceAccessPolicy
 		oldInbound.SubSockopt = inbound.SubSockopt
 		oldInbound.SubFinalMask = inbound.SubFinalMask
 		oldInbound.Enable = inbound.Enable
@@ -2442,7 +2468,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if txErr != nil {
 		return inbound, false, txErr
 	}
-	if postCommitApply != nil {
+	if postCommitApply != nil && (inbound.NodeID != nil || !sourceAccessChanged) {
 		postCommitApply()
 	}
 	// After the rename is committed, point any routing rules / loopback outbounds
@@ -2455,6 +2481,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		} else if routingChanged {
 			needRestart = true
 		}
+	}
+	if inbound.NodeID == nil && sourceAccessChanged {
+		return inbound, false, s.applyInboundSourcePolicy(inbound, tag)
 	}
 	return inbound, needRestart, nil
 }

@@ -94,6 +94,9 @@ export function useAllSettings() {
     [allSetting, saveMut],
   );
   const saveDisabled = !isDirty;
+  const reloadAll = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: keys.settings.all() });
+  }, [queryClient]);
 
   return {
     allSetting,
@@ -104,5 +107,6 @@ export function useAllSettings() {
     saveDisabled,
     saveAll,
     savePayload,
+    reloadAll,
   };
 }

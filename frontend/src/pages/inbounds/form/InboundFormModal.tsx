@@ -99,6 +99,8 @@ import { useSecurityActions } from './useSecurityActions';
 import { useInboundFallbacks } from './useInboundFallbacks';
 import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
+import ManagedCertificateButton from './ManagedCertificateButton';
+import SourceAccessTab from './SourceAccessTab';
 
 import type { DBInbound } from '@/models/dbinbound';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
@@ -789,18 +791,24 @@ export default function InboundFormModal({
           </FormField>
 
           {shareAddrStrategy === 'custom' && (
-            <FormField
-              name="shareAddr"
-              label={t('pages.inbounds.form.shareAddr')}
-              tooltip={t('pages.inbounds.form.shareAddrHelp')}
-              rules={{
-                validate: (value) =>
-                  isValidShareAddrInput(String(value ?? '')) ||
-                  t('pages.inbounds.form.shareAddrHelp'),
-              }}
-            >
-              <Input placeholder="edge.example.com" />
-            </FormField>
+            <>
+              <ManagedCertificateButton
+                nodeId={typeof wNodeId === 'number' ? wNodeId : null}
+                protocol={protocol}
+              />
+              <FormField
+                name="shareAddr"
+                label={t('pages.inbounds.form.shareAddr')}
+                tooltip={t('pages.inbounds.form.shareAddrHelp')}
+                rules={{
+                  validate: (value) =>
+                    isValidShareAddrInput(String(value ?? '')) ||
+                    t('pages.inbounds.form.shareAddrHelp'),
+                }}
+              >
+                <Input placeholder="edge.example.com" />
+              </FormField>
+            </>
           )}
         </>
       )}
@@ -1378,6 +1386,16 @@ export default function InboundFormModal({
                             },
                           ]
                         : []),
+                    ]
+                  : []),
+                ...(!['mtproto', 'tuic', 'amneziawg'].includes(protocol)
+                  ? [
+                      {
+                        key: 'source-access',
+                        label: t('bog.access.title'),
+                        children: <SourceAccessTab />,
+                        forceRender: true,
+                      },
                     ]
                   : []),
                 ...(clientSideSupported

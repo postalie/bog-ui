@@ -28,6 +28,15 @@
     "schemas": {
       "AllSetting": {
         "properties": {
+          "acmeEmail": {
+            "type": "string"
+          },
+          "asnNetworks": {
+            "type": "string"
+          },
+          "compilePlugins": {
+            "type": "string"
+          },
           "datepicker": {
             "type": "string"
           },
@@ -50,6 +59,9 @@
           },
           "happLinkEnable": {
             "type": "boolean"
+          },
+          "inboundDomain": {
+            "type": "string"
           },
           "ipLimitAllowlist": {
             "type": "string"
@@ -137,6 +149,9 @@
             ],
             "example": "legacy",
             "type": "string"
+          },
+          "nginxEnabled": {
+            "type": "boolean"
           },
           "nodeDownThreshold": {
             "maximum": 100,
@@ -630,6 +645,9 @@
           }
         },
         "required": [
+          "acmeEmail",
+          "asnNetworks",
+          "compilePlugins",
           "datepicker",
           "expireDiff",
           "externalSubUserAgent",
@@ -637,6 +655,7 @@
           "externalTrafficInformInterval",
           "externalTrafficInformURI",
           "happLinkEnable",
+          "inboundDomain",
           "ipLimitAllowlist",
           "ldapAutoCreate",
           "ldapAutoDelete",
@@ -662,6 +681,7 @@
           "mcpEnable",
           "networkTrafficInterface",
           "networkTrafficMode",
+          "nginxEnabled",
           "nodeDownThreshold",
           "nodeTrafficFetchTimeout",
           "outboundDownThreshold",
@@ -817,6 +837,15 @@
       },
       "AllSettingView": {
         "properties": {
+          "acmeEmail": {
+            "type": "string"
+          },
+          "asnNetworks": {
+            "type": "string"
+          },
+          "compilePlugins": {
+            "type": "string"
+          },
           "datepicker": {
             "type": "string"
           },
@@ -860,6 +889,9 @@
           },
           "hasWarpSecret": {
             "type": "boolean"
+          },
+          "inboundDomain": {
+            "type": "string"
           },
           "ipLimitAllowlist": {
             "type": "string"
@@ -947,6 +979,9 @@
             ],
             "example": "legacy",
             "type": "string"
+          },
+          "nginxEnabled": {
+            "type": "boolean"
           },
           "nodeDownThreshold": {
             "maximum": 100,
@@ -1440,6 +1475,9 @@
           }
         },
         "required": [
+          "acmeEmail",
+          "asnNetworks",
+          "compilePlugins",
           "datepicker",
           "expireDiff",
           "externalSubUserAgent",
@@ -1454,6 +1492,7 @@
           "hasTgBotToken",
           "hasTwoFactorToken",
           "hasWarpSecret",
+          "inboundDomain",
           "ipLimitAllowlist",
           "ldapAutoCreate",
           "ldapAutoDelete",
@@ -1479,6 +1518,7 @@
           "mcpEnable",
           "networkTrafficInterface",
           "networkTrafficMode",
+          "nginxEnabled",
           "nodeDownThreshold",
           "nodeTrafficFetchTimeout",
           "outboundDownThreshold",
@@ -2990,6 +3030,62 @@
         ],
         "type": "object"
       },
+      "DeploymentJob": {
+        "properties": {
+          "certFile": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyFile": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "DeploymentOptions": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "inboundDomain": {
+            "type": "string"
+          },
+          "nginx": {
+            "type": "boolean"
+          },
+          "panelDomain": {
+            "type": "string"
+          },
+          "subscriptionDomain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "inboundDomain",
+          "nginx",
+          "panelDomain",
+          "subscriptionDomain"
+        ],
+        "type": "object"
+      },
       "ExternalLinkInput": {
         "description": "ExternalLinkInput is one row from the client form's Links tab.",
         "properties": {
@@ -3755,6 +3851,10 @@
             "type": "string"
           },
           "sniffing": {},
+          "sourceAccessPolicy": {
+            "nullable": true,
+            "type": "string"
+          },
           "streamSettings": {},
           "subFinalMask": {
             "type": "string"
@@ -5745,6 +5845,12 @@
             "description": "inboundId -> leastLoad cost: a higher cost is picked less often, absent means 1.",
             "type": "object"
           },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "inboundId": {
             "example": 3,
             "type": "integer"
@@ -5767,8 +5873,14 @@
             "example": "leastPing",
             "type": "string"
           },
+          "target": {
+            "type": "string"
+          },
           "type": {
             "example": "inbound",
+            "type": "string"
+          },
+          "uri": {
             "type": "string"
           }
         },
@@ -6157,7 +6269,7 @@
     },
     {
       "name": "Squads",
-      "description": "A squad is a client template. Its items are an ordered list of keys (`{\"type\":\"inbound\",\"inboundId\":3}`) and client-side balancers over those keys (`{\"type\":\"balancer\",\"remark\":\"Auto\",\"strategy\":\"leastPing\",\"inboundIds\":[3,5]}`). Every member gets exactly the keys of the squad, in item order. subFormat decides what a member subscription link returns: links (share links, the default) or json (Xray JSON configs). Balancers need json: each becomes one extra config with routing.balancers and a burstObservatory. Strategies: leastPing, leastLoad, random, roundRobin. On leastLoad, `costs` maps an inbound id to a positive cost: a higher cost is picked less often, absent means 1. Saving a squad re-syncs the keys of all its members; deleting an inbound removes it from every squad.\n\nTypical flow: create a squad once, then create users with POST /panel/api/clients/add and `\"squadId\"` instead of `inboundIds`."
+      "description": "A squad is a client template. Its items are an ordered list of keys (`{\"type\":\"inbound\",\"inboundId\":3}`) and client-side balancers over those keys (`{\"type\":\"balancer\",\"remark\":\"Auto\",\"strategy\":\"leastPing\",\"inboundIds\":[3,5]}`). Every member gets exactly the keys of the squad, in item order. subFormat decides what a member subscription link returns: links (share links, the default) or json (Xray JSON configs). Balancers need json: each becomes one extra config with routing.balancers and a burstObservatory. Strategies: leastPing, leastLoad, random, roundRobin. On leastLoad, `costs` maps an inbound id to a positive cost: a higher cost is picked less often, absent means 1. Saving a squad re-syncs the keys of all its members; deleting an inbound removes it from every squad.\n\nExternal VLESS keys use `{\"type\":\"external\",\"inboundId\":-1,\"uri\":\"vless://...\",\"remark\":\"Remote\"}`: use a distinct negative ID, also accepted by balancer inboundIds and costs. External-only squads are supported. JSON client routes use `{\"type\":\"route\",\"domains\":[\"domain:example.com\",\"geosite:category\"],\"target\":\"key\",\"inboundId\":-1}`; target can also be direct or block. Routes are evaluated in item order before the global JSON routing rules and apply to each member profile and balancer. A key route adds that key as a separate outbound. A missing usable outbound fails generation. External-key quotas and revocation must also be enforced on the external server.\n\nTypical flow: create a squad once, then create users with POST /panel/api/clients/add and `\"squadId\"` instead of `inboundIds`."
     },
     {
       "name": "Subscription Server",
@@ -6486,6 +6598,7 @@
                       "shareAddr": "",
                       "shareAddrStrategy": "node",
                       "sniffing": null,
+                      "sourceAccessPolicy": null,
                       "streamSettings": null,
                       "subFinalMask": "",
                       "subMux": "",
@@ -7613,6 +7726,201 @@
                 "example": {
                   "success": true,
                   "msg": "Inbound updated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/deployment": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Configure public panel, subscription and inbound domains; provision ACME certificates and optionally nginx on HTTPS :443. Returns a background job; restart the panel after completion.",
+        "operationId": "post_panel_api_server_deployment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "panelDomain": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "subscriptionDomain": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "inboundDomain": {
+                    "type": "string",
+                    "description": ""
+                  },
+                  "nginx": {
+                    "type": "boolean",
+                    "description": ""
+                  },
+                  "email": {
+                    "type": "string",
+                    "description": ""
+                  }
+                },
+                "required": [
+                  "panelDomain",
+                  "nginx"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/certificates": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Issue a domain certificate and return a background job. On completion certFile and keyFile can be saved into an inbound TLS configuration. Requires Certbot on Linux.",
+        "operationId": "post_panel_api_server_certificates",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "description": ""
+                  }
+                },
+                "required": [
+                  "domain"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/deployment/jobs/{id}": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Read an authenticated domain/certificate operation status: running, done or failed.",
+        "operationId": "get_panel_api_server_deployment_jobs_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
                 }
               }
             }
@@ -17669,6 +17977,9 @@
                       "items": [
                         {
                           "costs": {},
+                          "domains": [
+                            ""
+                          ],
                           "inboundId": 3,
                           "inboundIds": [
                             3,
@@ -17676,7 +17987,9 @@
                           ],
                           "remark": "Auto",
                           "strategy": "leastPing",
-                          "type": "inbound"
+                          "target": "",
+                          "type": "inbound",
+                          "uri": ""
                         }
                       ],
                       "members": 12,
@@ -17786,6 +18099,9 @@
                     "items": [
                       {
                         "costs": {},
+                        "domains": [
+                          ""
+                        ],
                         "inboundId": 3,
                         "inboundIds": [
                           3,
@@ -17793,7 +18109,9 @@
                         ],
                         "remark": "Auto",
                         "strategy": "leastPing",
-                        "type": "inbound"
+                        "target": "",
+                        "type": "inbound",
+                        "uri": ""
                       }
                     ],
                     "members": 12,
@@ -17853,6 +18171,9 @@
                     "items": [
                       {
                         "costs": {},
+                        "domains": [
+                          ""
+                        ],
                         "inboundId": 3,
                         "inboundIds": [
                           3,
@@ -17860,7 +18181,9 @@
                         ],
                         "remark": "Auto",
                         "strategy": "leastPing",
-                        "type": "inbound"
+                        "target": "",
+                        "type": "inbound",
+                        "uri": ""
                       }
                     ],
                     "members": 12,
@@ -17938,6 +18261,9 @@
                     "items": [
                       {
                         "costs": {},
+                        "domains": [
+                          ""
+                        ],
                         "inboundId": 3,
                         "inboundIds": [
                           3,
@@ -17945,7 +18271,9 @@
                         ],
                         "remark": "Auto",
                         "strategy": "leastPing",
-                        "type": "inbound"
+                        "target": "",
+                        "type": "inbound",
+                        "uri": ""
                       }
                     ],
                     "members": 12,
@@ -19086,6 +19414,7 @@
                   "shareAddr": "",
                   "shareAddrStrategy": "node",
                   "sniffing": null,
+                  "sourceAccessPolicy": null,
                   "streamSettings": null,
                   "subFinalMask": "",
                   "subMux": "",

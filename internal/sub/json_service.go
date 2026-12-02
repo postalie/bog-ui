@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"context"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -14,10 +15,12 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/compileplugin"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/maskcompat"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 	wgutil "github.com/mhsanaei/3x-ui/v3/internal/util/wireguard"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
 
 //go:embed default.json
@@ -142,6 +145,13 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	var ordered []orderedSubEntry[func() subConfigEntry]
 	balancers := subReq.squadBalancers()
 	balancerInbounds := balancerInboundIds(balancers)
+	if subReq.squad != nil {
+		for _, item := range subReq.squad.Items {
+			if item.Type == model.SquadItemRoute && item.Target == "key" {
+				balancerInbounds[item.InboundId] = true
+			}
+		}
+	}
 	// Hidden inbounds that a balancer selects: their configs only feed balancer members.
 	var hidden []subConfigEntry
 	// Prepare Inbounds
@@ -244,6 +254,30 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	if err := subReq.validateWireguardDevice(); err != nil {
 		return "", "", err
 	}
+	for _, external := range externalLinks {
+		if external.SquadInboundID >= 0 {
+			continue
+		}
+		seenEmails[external.Email] = struct{}{}
+		hasEnabledClient = hasEnabledClient || external.Enable
+		if !external.Active {
+			hasInactiveExternal = true
+			continue
+		}
+		outbound := parsedExternalOutbound(external.Value)
+		if outbound == nil {
+			continue
+		}
+		config := make(map[string]any)
+		maps.Copy(config, s.bakedTemplate())
+		config["remarks"] = external.Remark
+		config["outbounds"] = append([]json_util.RawMessage{outbound}, s.defaultOutbounds...)
+		raw, err := json.Marshal(config)
+		if err != nil {
+			return "", "", err
+		}
+		entries = append(entries, subConfigEntry{sortIndex: external.SquadPosition, id: external.SquadInboundID, configs: []json_util.RawMessage{raw}})
+	}
 	entries = s.appendBalancerEntries(entries, hidden, balancers)
 
 	// Inbounds arrive sorted by (sub_sort_index, id); balancers interleave by
@@ -262,14 +296,14 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 		// Preserve balancer slots from the legacy sort; reorder endpoint slots only.
 		var endpoints []subConfigEntry
 		for _, entry := range entries {
-			if entry.kind == 0 {
+			if entry.kind == 0 && entry.id > 0 {
 				endpoints = append(endpoints, entry)
 			}
 		}
 		sort.SliceStable(endpoints, func(i, j int) bool { return hostOrderLess(endpoints[i].hostOrder, endpoints[j].hostOrder) })
 		next := 0
 		for i := range entries {
-			if entries[i].kind == 0 {
+			if entries[i].kind == 0 && entries[i].id > 0 {
 				entries[i] = endpoints[next]
 				next++
 			}
@@ -279,6 +313,9 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 		configArray = append(configArray, entry.configs...)
 	}
 	for _, ext := range externalLinks {
+		if ext.SquadInboundID < 0 {
+			continue
+		}
 		if ext.Enable {
 			hasEnabledClient = true
 		}
@@ -311,6 +348,9 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	if len(configArray) == 0 && !hasInactiveExternal && !hasBoundClosed {
 		return "", "", nil
 	}
+	if err := applySquadClientRoutes(configArray, append(slices.Clip(entries), hidden...), subReq.squad); err != nil {
+		return "", "", err
+	}
 
 	emails := make([]string, 0, len(seenEmails))
 	for e := range seenEmails {
@@ -335,6 +375,18 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	}
 
 	var finalJson []byte
+	settings := service.SettingService{}
+	plugins, err := settings.GetCompilePlugins()
+	if err != nil {
+		return "", header, err
+	}
+	for i, config := range configArray {
+		transformed, err := compileplugin.Transform(context.Background(), config, plugins, "subscription.compile")
+		if err != nil {
+			return "", header, err
+		}
+		configArray[i] = transformed
+	}
 	if len(configArray) == 1 && !alwaysReturnArray {
 		finalJson, _ = json.MarshalIndent(configArray[0], "", "  ")
 	} else {

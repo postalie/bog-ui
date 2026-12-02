@@ -1349,7 +1349,7 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 			skip(email, verr.Error())
 			continue
 		}
-		if len(payloads[i].InboundIds) == 0 {
+		if len(payloads[i].InboundIds) == 0 && payloads[i].SquadId == 0 {
 			skip(email, "at least one inbound is required")
 			continue
 		}
@@ -1527,6 +1527,12 @@ func (s *ClientService) bulkCreate(inboundSvc *InboundService, payloads []Client
 		if failed[idx] {
 			skip(prep[idx].client.Email, reason[idx])
 			continue
+		}
+		if len(prep[idx].inboundIds) == 0 {
+			if err := saveExternalSquadClient(prep[idx].client, payloads[prep[idx].payloadIdx].SquadId); err != nil {
+				skip(prep[idx].client.Email, err.Error())
+				continue
+			}
 		}
 		if err := s.setClientLimitHwidByEmail(prep[idx].client.Email, prep[idx].limitHwid); err != nil {
 			skip(prep[idx].client.Email, err.Error())

@@ -59,6 +59,11 @@ var defaultValueMap = map[string]string{
 	"xrayTemplateConfig":      xrayTemplateConfig,
 	"webListen":               "",
 	"webDomain":               "",
+	"inboundDomain":           "",
+	"nginxEnabled":            "false",
+	"acmeEmail":               "",
+	"asnNetworks":             "{}",
+	"compilePlugins":          "[]",
 	"webPort":                 "2053",
 	"webCertFile":             "",
 	"webKeyFile":              "",
@@ -1697,6 +1702,9 @@ func (s *SettingService) UpdateAllSetting(allSetting *entity.AllSetting, clears 
 		return err
 	}
 	if err := allSetting.CheckValid(); err != nil {
+		return err
+	}
+	if err := validateSourcePolicyDatasets(allSetting.AsnNetworks); err != nil {
 		return err
 	}
 	listeners, err := allSettingListeners(allSetting)

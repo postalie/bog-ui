@@ -24,6 +24,8 @@ import { useAllSettings } from '@/api/queries/useAllSettings';
 import { AllSettingSchema } from '@/schemas/setting';
 import { PanelRestartSchema } from '@/generated/zod';
 import GeneralTab from './GeneralTab';
+import DomainsTab from './DomainsTab';
+import PluginsTab from './PluginsTab';
 import SecurityTab from './SecurityTab';
 import TelegramTab from './TelegramTab';
 import EmailTab from './EmailTab';
@@ -38,6 +40,8 @@ interface ApiMsg {
 }
 
 const tabSlugs = [
+  'domains',
+  'plugins',
   'general',
   'security',
   'telegram',
@@ -70,6 +74,7 @@ export default function SettingsPage() {
     saveDisabled,
     saveAll,
     savePayload,
+    reloadAll,
   } = useAllSettings();
 
   const [alertVisible, setAlertVisible] = useState(true);
@@ -162,6 +167,17 @@ export default function SettingsPage() {
 
   const categoryBody = useMemo(() => {
     switch (activeSlug) {
+      case 'plugins':
+        return <PluginsTab allSetting={allSetting} updateSetting={updateSetting} />;
+      case 'domains':
+        return (
+          <DomainsTab
+            allSetting={allSetting}
+            updateSetting={updateSetting}
+            onApplied={reloadAll}
+            canApply={saveDisabled}
+          />
+        );
       case 'security':
         return (
           <SecurityTab
@@ -181,7 +197,7 @@ export default function SettingsPage() {
       default:
         return <GeneralTab allSetting={allSetting} updateSetting={updateSetting} />;
     }
-  }, [activeSlug, allSetting, updateSetting, savePayload]);
+  }, [activeSlug, allSetting, updateSetting, savePayload, reloadAll, saveDisabled]);
 
   return (
     <ConfigProvider theme={antdThemeConfig}>

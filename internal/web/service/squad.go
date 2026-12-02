@@ -4,8 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/util/link"
 
 	"gorm.io/gorm"
 
@@ -94,6 +97,23 @@ func (s *SquadService) validate(squad *model.Squad) error {
 	keys := make(map[int]struct{})
 	for i := range squad.Items {
 		item := &squad.Items[i]
+		if item.Type == model.SquadItemExternal {
+			if item.InboundId >= 0 || item.InboundId < -1000000000 {
+				return common.NewError("external key IDs must be negative")
+			}
+			if _, duplicate := keys[item.InboundId]; duplicate {
+				return common.NewError("duplicate external key ID")
+			}
+			if !strings.HasPrefix(item.URI, "vless://") {
+				return common.NewError("external keys require a VLESS share link")
+			}
+			parsed, err := link.ParseLink(item.URI)
+			if err != nil || parsed == nil {
+				return common.NewError("invalid external VLESS key")
+			}
+			keys[item.InboundId] = struct{}{}
+			continue
+		}
 		if item.Type != model.SquadItemInbound {
 			continue
 		}
@@ -117,6 +137,32 @@ func (s *SquadService) validate(squad *model.Squad) error {
 		item := &squad.Items[i]
 		switch item.Type {
 		case model.SquadItemInbound:
+		case model.SquadItemExternal:
+		case model.SquadItemRoute:
+			if squad.SubFormat != model.SquadFormatJSON {
+				return common.NewError("client routing requires JSON subscriptions")
+			}
+			if item.Target != "direct" && item.Target != "block" && item.Target != "key" {
+				return common.NewError("route target must be direct, block or key")
+			}
+			if item.Target == "key" {
+				if _, ok := keys[item.InboundId]; !ok {
+					return common.NewError("route target is not a squad key")
+				}
+			}
+			if len(item.Domains) == 0 || len(item.Domains) > 1024 {
+				return common.NewError("a client route requires 1–1024 domain matchers")
+			}
+			for _, domain := range item.Domains {
+				if strings.TrimSpace(domain) != domain || domain == "" || len(domain) > 512 || strings.ContainsAny(domain, "\r\n\t ") {
+					return common.NewError("invalid domain matcher")
+				}
+				if strings.HasPrefix(domain, "regexp:") {
+					if _, err := regexp.Compile(strings.TrimPrefix(domain, "regexp:")); err != nil {
+						return common.NewError("invalid domain regular expression")
+					}
+				}
+			}
 		case model.SquadItemBalancer:
 			// Only an Xray JSON config can carry a balancer; share links have no place for one.
 			if squad.SubFormat != model.SquadFormatJSON {
@@ -307,6 +353,9 @@ func dropInboundFromSquads(tx *gorm.DB, id int) error {
 		items := squads[i].Items[:0]
 		for _, item := range squads[i].Items {
 			switch {
+			case item.Type == model.SquadItemRoute && item.Target == "key" && item.InboundId == id:
+				changed = true
+				continue
 			case item.Type == model.SquadItemInbound && item.InboundId == id:
 				changed = true
 				continue
@@ -351,6 +400,30 @@ func setClientSquad(email string, squadId int) error {
 	}
 	return database.GetDB().Model(&model.ClientRecord{}).Where("email = ?", email).
 		Update("squad_id", squadId).Error
+}
+
+func saveExternalSquadClient(client model.Client, squadID int) error {
+	return runSerializedTx(func(tx *gorm.DB) error {
+		var current model.ClientRecord
+		err := tx.Where("email = ?", client.Email).First(&current).Error
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		incoming := client.ToRecord()
+		if current.Id == 0 {
+			current = *incoming
+		} else {
+			if current.SubID != client.SubID {
+				return common.NewError("email already in use:", client.Email)
+			}
+			applyClientRecordMerge(&current, incoming)
+		}
+		current.SquadId = squadID
+		if err := tx.Save(&current).Error; err != nil {
+			return err
+		}
+		return tx.Model(&current).UpdateColumn("enable", client.Enable).Error
+	})
 }
 
 func squadMemberEmails(id int) ([]string, error) {

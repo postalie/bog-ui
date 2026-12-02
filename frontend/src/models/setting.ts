@@ -4,6 +4,11 @@ import type { SubProfileMode, SubHostSortMode, NetworkTrafficMode } from '@/sche
 export class AllSetting {
   webListen = '';
   webDomain = '';
+  inboundDomain = '';
+  nginxEnabled = false;
+  acmeEmail = '';
+  asnNetworks = '{}';
+  compilePlugins = '[]';
   webPort = 2053;
   webCertFile = '';
   webKeyFile = '';

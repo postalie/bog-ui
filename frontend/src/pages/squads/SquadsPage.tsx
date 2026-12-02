@@ -81,7 +81,9 @@ export default function SquadsPage() {
           ) : (
             <div className="squads-grid">
               {squads.map((squad) => {
-                const keyCount = squad.items.filter((item) => item.type === 'inbound').length;
+                const keyCount = squad.items.filter(
+                  (item) => item.type === 'inbound' || item.type === 'external',
+                ).length;
                 return (
                   <article key={squad.id} className="squad-card">
                     <header className="squad-card-head">
@@ -135,6 +137,19 @@ export default function SquadsPage() {
                             <span className="squad-chip-meta">
                               {inboundMeta(optionById.get(item.inboundId))}
                             </span>
+                          </li>
+                        ) : item.type === 'route' ? (
+                          <li key={`r${index}`} className="squad-chip is-key">
+                            <span className="squad-chip-title">{item.domains.join(', ')}</span>
+                            <span className="squad-chip-meta">
+                              {item.target === 'key' ? `#${item.inboundId}` : item.target}
+                            </span>
+                          </li>
+                        ) : item.type === 'external' ? (
+                          <li key={`e${item.inboundId}`} className="squad-chip is-key">
+                            <span className="squad-chip-pos bog-num">{index + 1}</span>
+                            <span className="squad-chip-title">{item.remark}</span>
+                            <span className="squad-chip-meta">VLESS</span>
                           </li>
                         ) : (
                           <li key={`b${index}`} className="squad-chip is-balancer">

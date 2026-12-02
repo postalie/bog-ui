@@ -1,31 +1,25 @@
-import { useCallback, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { Button, Modal, Tag } from "antd";
-import {
-  ExclamationCircleFilled,
-  ToolOutlined,
-  UnlockOutlined,
-} from "@ant-design/icons";
+import { useCallback, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Modal, Tag } from 'antd';
+import { ExclamationCircleFilled, ToolOutlined, UnlockOutlined } from '@ant-design/icons';
 
-import { HttpUtil, type Msg } from "@/utils";
-import { ConfigCheckSchema, type ConfigProblem } from "@/schemas/configCheck";
-import "./ConfigCheck.css";
+import { HttpUtil, type Msg } from '@/utils';
+import { ConfigCheckSchema, type ConfigProblem } from '@/schemas/configCheck';
+import './ConfigCheck.css';
 
 // send(force) performs the apply; force=true asks the server to skip the config check.
 export type ConfigApply<T> = (force: boolean) => Promise<Msg<T>>;
-export type ConfigCheckRunner = <T>(
-  send: ConfigApply<T>,
-) => Promise<Msg<T> | null>;
+export type ConfigCheckRunner = <T>(send: ConfigApply<T>) => Promise<Msg<T> | null>;
 
 const SOURCE_COLORS: Record<string, string> = {
-  bind: "orange",
-  tls: "gold",
-  firewall: "orange",
-  xray: "red",
-  build: "volcano",
-  template: "magenta",
-  error: "red",
+  bind: 'orange',
+  tls: 'gold',
+  firewall: 'orange',
+  xray: 'red',
+  build: 'volcano',
+  template: 'magenta',
+  error: 'red',
 };
 
 // A refused save reads "<generic text> (<reason>)"; the reason is the part worth showing.
@@ -35,7 +29,7 @@ function failureReason(message: string): string {
 }
 
 const JSON_HEADERS = {
-  headers: { "Content-Type": "application/json" },
+  headers: { 'Content-Type': 'application/json' },
 } as const;
 
 interface DialogState {
@@ -65,9 +59,9 @@ function dialogFor(msg: Msg<unknown>): {
     state: {
       problems: [
         {
-          source: "error",
-          code: "save_failed",
-          message: failureReason(msg.msg || ""),
+          source: 'error',
+          code: 'save_failed',
+          message: failureReason(msg.msg || ''),
         },
       ],
       forceable: false,
@@ -91,25 +85,22 @@ export function useConfigCheck() {
     failure: Msg<unknown> | null;
   }>(null);
 
-  const run = useCallback(
-    async <T,>(send: ConfigApply<T>): Promise<Msg<T> | null> => {
-      const msg = await send(false);
-      if (msg.success) {
-        HttpUtil._handleMsg(msg);
-        return msg;
-      }
-      const next = dialogFor(msg as Msg<unknown>);
-      setDialog(next.state);
-      return new Promise<Msg<T> | null>((resolve) => {
-        pending.current = {
-          send: send as ConfigApply<unknown>,
-          resolve: resolve as (msg: Msg<unknown> | null) => void,
-          failure: next.failure,
-        };
-      });
-    },
-    [],
-  );
+  const run = useCallback(async <T,>(send: ConfigApply<T>): Promise<Msg<T> | null> => {
+    const msg = await send(false);
+    if (msg.success) {
+      HttpUtil._handleMsg(msg);
+      return msg;
+    }
+    const next = dialogFor(msg as Msg<unknown>);
+    setDialog(next.state);
+    return new Promise<Msg<T> | null>((resolve) => {
+      pending.current = {
+        send: send as ConfigApply<unknown>,
+        resolve: resolve as (msg: Msg<unknown> | null) => void,
+        failure: next.failure,
+      };
+    });
+  }, []);
 
   function close(result?: Msg<unknown> | null) {
     const current = pending.current;
@@ -125,10 +116,10 @@ export function useConfigCheck() {
     setFixing(index);
     try {
       const opened = await HttpUtil.post(
-        "/panel/api/server/firewall/allow",
+        '/panel/api/server/firewall/allow',
         {
           port: Number(problem.params?.port),
-          proto: problem.params?.proto ?? "",
+          proto: problem.params?.proto ?? '',
         },
         { ...JSON_HEADERS, silent: true },
       );
@@ -150,12 +141,12 @@ export function useConfigCheck() {
 
   function confirmForce() {
     modal.confirm({
-      title: t("configCheck.confirmTitle"),
+      title: t('configCheck.confirmTitle'),
       icon: <ExclamationCircleFilled aria-hidden />,
-      content: t("configCheck.confirmContent"),
-      okText: t("configCheck.forceApply"),
+      content: t('configCheck.confirmContent'),
+      okText: t('configCheck.forceApply'),
       okButtonProps: { danger: true },
-      cancelText: t("cancel"),
+      cancelText: t('cancel'),
       onOk: async () => {
         const current = pending.current;
         if (!current) return;
@@ -172,10 +163,10 @@ export function useConfigCheck() {
   }
 
   function headline(problem: ConfigProblem): string {
-    if (!problem.code) return "";
+    if (!problem.code) return '';
     return t(`configCheck.problem.${problem.code}`, {
       ...problem.params,
-      defaultValue: "",
+      defaultValue: '',
     });
   }
 
@@ -190,9 +181,7 @@ export function useConfigCheck() {
         title={
           <span className="config-check-title">
             <ExclamationCircleFilled aria-hidden />
-            {t(
-              dialog?.failed ? "configCheck.titleFailed" : "configCheck.title",
-            )}
+            {t(dialog?.failed ? 'configCheck.titleFailed' : 'configCheck.title')}
           </span>
         }
         onCancel={() => close()}
@@ -203,22 +192,18 @@ export function useConfigCheck() {
             icon={<ToolOutlined aria-hidden />}
             onClick={() => close()}
           >
-            {t("configCheck.fix")}
+            {t('configCheck.fix')}
           </Button>,
           dialog?.forceable && (
             <Button key="force" danger loading={forcing} onClick={confirmForce}>
-              {t("configCheck.forceApply")}
+              {t('configCheck.forceApply')}
             </Button>
           ),
         ]}
       >
         {!dialog?.failed && (
           <p className="config-check-lead">
-            {t(
-              dialog?.forceable
-                ? "configCheck.lead"
-                : "configCheck.leadMustFix",
-            )}
+            {t(dialog?.forceable ? 'configCheck.lead' : 'configCheck.leadMustFix')}
           </p>
         )}
         <ul className="config-check-list">
@@ -226,34 +211,29 @@ export function useConfigCheck() {
             const title = headline(problem);
             return (
               <li key={index}>
-                <Tag color={SOURCE_COLORS[problem.source] ?? "default"}>
+                <Tag color={SOURCE_COLORS[problem.source] ?? 'default'}>
                   {t(`configCheck.source.${problem.source}`, {
                     defaultValue: problem.source,
                   })}
                 </Tag>
                 <div className="config-check-item">
                   {title && <p className="config-check-headline">{title}</p>}
-                  {problem.code === "port_firewalled" &&
-                    problem.params?.port && (
-                      <Button
-                        className="config-check-fix"
-                        type="primary"
-                        size="small"
-                        icon={<UnlockOutlined aria-hidden />}
-                        loading={fixing === index}
-                        onClick={() => openPort(problem, index)}
-                      >
-                        {t("configCheck.openPort", {
-                          rule: problem.params.rule ?? problem.params.port,
-                        })}
-                      </Button>
-                    )}
-                  {problem.message && (
-                    <pre
-                      className={
-                        title ? "config-check-detail" : "config-check-main"
-                      }
+                  {problem.code === 'port_firewalled' && problem.params?.port && (
+                    <Button
+                      className="config-check-fix"
+                      type="primary"
+                      size="small"
+                      icon={<UnlockOutlined aria-hidden />}
+                      loading={fixing === index}
+                      onClick={() => openPort(problem, index)}
                     >
+                      {t('configCheck.openPort', {
+                        rule: problem.params.rule ?? problem.params.port,
+                      })}
+                    </Button>
+                  )}
+                  {problem.message && (
+                    <pre className={title ? 'config-check-detail' : 'config-check-main'}>
                       {problem.message}
                     </pre>
                   )}

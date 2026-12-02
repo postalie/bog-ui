@@ -639,6 +639,14 @@ func main() {
 	var tokenName string
 	var tokenScope string
 	var resetTwoFactor bool
+	var deployment bool
+	var deploymentOptions service.DeploymentOptions
+	settingCmd.BoolVar(&deployment, "deployment", false, "Configure domains, issue certificates and optionally enable nginx")
+	settingCmd.StringVar(&deploymentOptions.PanelDomain, "webDomain", "", "Public panel domain")
+	settingCmd.StringVar(&deploymentOptions.SubscriptionDomain, "subDomain", "", "Public subscription domain")
+	settingCmd.StringVar(&deploymentOptions.InboundDomain, "inboundDomain", "", "Default inbound domain")
+	settingCmd.StringVar(&deploymentOptions.Email, "acmeEmail", "", "Optional Let's Encrypt account email")
+	settingCmd.BoolVar(&deploymentOptions.Nginx, "nginx", false, "Serve panel and subscriptions through nginx on HTTPS port 443")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
 	settingCmd.BoolVar(&show, "show", false, "Display current settings")
 	settingCmd.IntVar(&port, "port", 0, "Set panel port number")
@@ -741,6 +749,13 @@ func main() {
 		}
 		if webCertFile != "" || webKeyFile != "" {
 			updateCert(webCertFile, webKeyFile)
+		}
+		if deployment {
+			settings := service.SettingService{}
+			if err := settings.ConfigureDeployment(context.Background(), deploymentOptions); err != nil {
+				log.Fatalf("Deployment configuration failed: %v", err)
+			}
+			fmt.Println("Deployment configured successfully")
 		}
 		if show {
 			showSetting(show)

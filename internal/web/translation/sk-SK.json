@@ -2861,6 +2861,47 @@
     "settings": "Nastavenia"
   },
   "bog": {
+    "routing": {
+      "add": "Add client routing rule",
+      "domains": "Domain matchers (domain:example.com, geosite:category)",
+      "target": "Traffic destination",
+      "jsonRequired": "Balancers and client routing require JSON subscriptions."
+    },
+    "external": {
+      "title": "External VLESS",
+      "uri": "VLESS share link from another server",
+      "add": "Add external VLESS"
+    },
+    "plugins": {
+      "title": "Plugins",
+      "help": "Trusted executables run with the panel service permissions and can change Xray configurations. Only install your own reviewed code. A failed plugin stops compilation; there is no sandbox.",
+      "manifests": "Plugin manifests (JSON)",
+      "protocol": "Hooks: server.compile and subscription.compile. Read {apiVersion:1,hook,config} from stdin and return {apiVersion:1,config} on stdout. Logs go to stderr. Timeout: 10 seconds; response: 4 MB."
+    },
+    "access": {
+      "title": "Source access",
+      "help": "Filter source IP addresses seen by Xray. Allow permits only the listed networks; deny blocks them. IPv4 and IPv6 are handled separately. ASN requires a network dataset in Settings → Domains. Proxied inbounds need original source IP forwarding.",
+      "mode": "Policy",
+      "off": "No source filter",
+      "allow": "Allow listed networks only",
+      "deny": "Block listed networks",
+      "networks": "IP addresses and CIDR networks (one per line)",
+      "asnTitle": "ASN network datasets (JSON)",
+      "asnHelp": "Map ASN to current CIDR ranges, for example {\"AS64500\":[\"192.0.2.0/24\"]}. Missing ASN data causes an error rather than disabling the filter."
+    },
+    "deployment": {
+      "title": "Domains and certificates",
+      "help": "Save settings before applying domains. Choose separate domains or reuse one. DNS must point to this server. nginx uses HTTPS :443; panel and subscription backend ports must differ from 80/443. Automatic provisioning requires Linux, nginx and Certbot.",
+      "panel": "Panel domain",
+      "subscription": "Subscription domain",
+      "inbound": "Default inbound domain",
+      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "email": "ACME email (optional)",
+      "apply": "Apply domains and issue certificates",
+      "applied": "Domains configured. Restart the panel to apply listener changes.",
+      "issue": "Issue a TLS certificate for this domain",
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+    },
     "nav": {
       "label": "Main navigation",
       "pulse": "Pulse",

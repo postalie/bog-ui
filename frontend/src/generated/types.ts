@@ -7,6 +7,9 @@ export type ProcessState = string;
 export type Protocol = string;
 
 export interface AllSetting {
+  acmeEmail: string;
+  asnNetworks: string;
+  compilePlugins: string;
   datepicker: string;
   expireDiff: number;
   externalSubUserAgent: string;
@@ -14,6 +17,7 @@ export interface AllSetting {
   externalTrafficInformInterval: number;
   externalTrafficInformURI: string;
   happLinkEnable: boolean;
+  inboundDomain: string;
   ipLimitAllowlist: string;
   ldapAutoCreate: boolean;
   ldapAutoDelete: boolean;
@@ -39,6 +43,7 @@ export interface AllSetting {
   mcpEnable: boolean;
   networkTrafficInterface: string;
   networkTrafficMode: string;
+  nginxEnabled: boolean;
   nodeDownThreshold: number;
   nodeTrafficFetchTimeout: number;
   outboundDownThreshold: number;
@@ -193,6 +198,9 @@ export interface AllSetting {
 }
 
 export interface AllSettingView {
+  acmeEmail: string;
+  asnNetworks: string;
+  compilePlugins: string;
   datepicker: string;
   expireDiff: number;
   externalSubUserAgent: string;
@@ -207,6 +215,7 @@ export interface AllSettingView {
   hasTgBotToken: boolean;
   hasTwoFactorToken: boolean;
   hasWarpSecret: boolean;
+  inboundDomain: string;
   ipLimitAllowlist: string;
   ldapAutoCreate: boolean;
   ldapAutoDelete: boolean;
@@ -232,6 +241,7 @@ export interface AllSettingView {
   mcpEnable: boolean;
   networkTrafficInterface: string;
   networkTrafficMode: string;
+  nginxEnabled: boolean;
   nodeDownThreshold: number;
   nodeTrafficFetchTimeout: number;
   outboundDownThreshold: number;
@@ -682,6 +692,23 @@ export interface ConfigProblem {
   source: string;
 }
 
+export interface DeploymentJob {
+  certFile?: string;
+  createdAt: number;
+  error?: string;
+  id: string;
+  keyFile?: string;
+  status: string;
+}
+
+export interface DeploymentOptions {
+  email: string;
+  inboundDomain: string;
+  nginx: boolean;
+  panelDomain: string;
+  subscriptionDomain: string;
+}
+
 export interface ExternalLinkInput {
   enable?: boolean | null;
   expiryTime?: number;
@@ -850,6 +877,7 @@ export interface Inbound {
   shareAddr: string;
   shareAddrStrategy: string;
   sniffing: unknown;
+  sourceAccessPolicy?: string | null;
   streamSettings: unknown;
   subFinalMask: string;
   subMux: string;
@@ -1291,11 +1319,14 @@ export interface Squad {
 
 export interface SquadItem {
   costs?: Record<number, number>;
+  domains?: string[];
   inboundId?: number;
   inboundIds?: number[];
   remark?: string;
   strategy?: string;
+  target?: string;
   type: string;
+  uri?: string;
 }
 
 export interface Status {

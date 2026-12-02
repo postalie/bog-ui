@@ -1,0 +1,23 @@
+import { HttpUtil } from '@/utils';
+import { DeploymentJobSchema } from '@/generated/zod';
+import type { DeploymentJob } from '@/generated/types';
+
+export async function runDeploymentJob(path: string, payload: unknown): Promise<DeploymentJob> {
+  const started = await HttpUtil.post(path, payload, { silent: true });
+  if (!started.success) throw new Error(started.msg || 'Request failed');
+  let job = DeploymentJobSchema.parse(started.obj);
+  const deadline = Date.now() + 13 * 60 * 1000;
+  while (job.status === 'running') {
+    if (Date.now() > deadline)
+      throw new Error('The operation is still running; check the server logs.');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const response = await HttpUtil.get(
+      `/panel/api/server/deployment/jobs/${encodeURIComponent(job.id)}`,
+      { silent: true },
+    );
+    if (!response.success) throw new Error(response.msg || 'Unable to read operation status');
+    job = DeploymentJobSchema.parse(response.obj);
+  }
+  if (job.status !== 'done') throw new Error(job.error || 'Operation failed');
+  return job;
+}

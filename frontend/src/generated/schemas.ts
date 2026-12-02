@@ -2,6 +2,15 @@
 export const SCHEMAS: Record<string, unknown> = {
   "AllSetting": {
     "properties": {
+      "acmeEmail": {
+        "type": "string"
+      },
+      "asnNetworks": {
+        "type": "string"
+      },
+      "compilePlugins": {
+        "type": "string"
+      },
       "datepicker": {
         "type": "string"
       },
@@ -24,6 +33,9 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "happLinkEnable": {
         "type": "boolean"
+      },
+      "inboundDomain": {
+        "type": "string"
       },
       "ipLimitAllowlist": {
         "type": "string"
@@ -111,6 +123,9 @@ export const SCHEMAS: Record<string, unknown> = {
         ],
         "example": "legacy",
         "type": "string"
+      },
+      "nginxEnabled": {
+        "type": "boolean"
       },
       "nodeDownThreshold": {
         "maximum": 100,
@@ -604,6 +619,9 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "acmeEmail",
+      "asnNetworks",
+      "compilePlugins",
       "datepicker",
       "expireDiff",
       "externalSubUserAgent",
@@ -611,6 +629,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "externalTrafficInformInterval",
       "externalTrafficInformURI",
       "happLinkEnable",
+      "inboundDomain",
       "ipLimitAllowlist",
       "ldapAutoCreate",
       "ldapAutoDelete",
@@ -636,6 +655,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "mcpEnable",
       "networkTrafficInterface",
       "networkTrafficMode",
+      "nginxEnabled",
       "nodeDownThreshold",
       "nodeTrafficFetchTimeout",
       "outboundDownThreshold",
@@ -791,6 +811,15 @@ export const SCHEMAS: Record<string, unknown> = {
   },
   "AllSettingView": {
     "properties": {
+      "acmeEmail": {
+        "type": "string"
+      },
+      "asnNetworks": {
+        "type": "string"
+      },
+      "compilePlugins": {
+        "type": "string"
+      },
       "datepicker": {
         "type": "string"
       },
@@ -834,6 +863,9 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "hasWarpSecret": {
         "type": "boolean"
+      },
+      "inboundDomain": {
+        "type": "string"
       },
       "ipLimitAllowlist": {
         "type": "string"
@@ -921,6 +953,9 @@ export const SCHEMAS: Record<string, unknown> = {
         ],
         "example": "legacy",
         "type": "string"
+      },
+      "nginxEnabled": {
+        "type": "boolean"
       },
       "nodeDownThreshold": {
         "maximum": 100,
@@ -1414,6 +1449,9 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "acmeEmail",
+      "asnNetworks",
+      "compilePlugins",
       "datepicker",
       "expireDiff",
       "externalSubUserAgent",
@@ -1428,6 +1466,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "hasTgBotToken",
       "hasTwoFactorToken",
       "hasWarpSecret",
+      "inboundDomain",
       "ipLimitAllowlist",
       "ldapAutoCreate",
       "ldapAutoDelete",
@@ -1453,6 +1492,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "mcpEnable",
       "networkTrafficInterface",
       "networkTrafficMode",
+      "nginxEnabled",
       "nodeDownThreshold",
       "nodeTrafficFetchTimeout",
       "outboundDownThreshold",
@@ -2964,6 +3004,62 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DeploymentJob": {
+    "properties": {
+      "certFile": {
+        "type": "string"
+      },
+      "createdAt": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "keyFile": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "id",
+      "status"
+    ],
+    "type": "object"
+  },
+  "DeploymentOptions": {
+    "properties": {
+      "email": {
+        "type": "string"
+      },
+      "inboundDomain": {
+        "type": "string"
+      },
+      "nginx": {
+        "type": "boolean"
+      },
+      "panelDomain": {
+        "type": "string"
+      },
+      "subscriptionDomain": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "email",
+      "inboundDomain",
+      "nginx",
+      "panelDomain",
+      "subscriptionDomain"
+    ],
+    "type": "object"
+  },
   "ExternalLinkInput": {
     "description": "ExternalLinkInput is one row from the client form's Links tab.",
     "properties": {
@@ -3729,6 +3825,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "sniffing": {},
+      "sourceAccessPolicy": {
+        "nullable": true,
+        "type": "string"
+      },
       "streamSettings": {},
       "subFinalMask": {
         "type": "string"
@@ -5719,6 +5819,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "inboundId -\u003e leastLoad cost: a higher cost is picked less often, absent means 1.",
         "type": "object"
       },
+      "domains": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "inboundId": {
         "example": 3,
         "type": "integer"
@@ -5741,8 +5847,14 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "leastPing",
         "type": "string"
       },
+      "target": {
+        "type": "string"
+      },
       "type": {
         "example": "inbound",
+        "type": "string"
+      },
+      "uri": {
         "type": "string"
       }
     },

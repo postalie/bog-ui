@@ -19,6 +19,9 @@ export const ProtocolSchema = z.string();
 export type Protocol = z.infer<typeof ProtocolSchema>;
 
 export const AllSettingSchema = z.object({
+  acmeEmail: z.string(),
+  asnNetworks: z.string(),
+  compilePlugins: z.string(),
   datepicker: z.string(),
   expireDiff: z.number().int().min(0),
   externalSubUserAgent: z.string(),
@@ -26,6 +29,7 @@ export const AllSettingSchema = z.object({
   externalTrafficInformInterval: z.number().int(),
   externalTrafficInformURI: z.string(),
   happLinkEnable: z.boolean(),
+  inboundDomain: z.string(),
   ipLimitAllowlist: z.string(),
   ldapAutoCreate: z.boolean(),
   ldapAutoDelete: z.boolean(),
@@ -51,6 +55,7 @@ export const AllSettingSchema = z.object({
   mcpEnable: z.boolean(),
   networkTrafficInterface: z.string(),
   networkTrafficMode: z.enum(['legacy', 'auto', 'manual']),
+  nginxEnabled: z.boolean(),
   nodeDownThreshold: z.number().int().min(1).max(100),
   nodeTrafficFetchTimeout: z.number().int(),
   outboundDownThreshold: z.number().int().min(1).max(100),
@@ -206,6 +211,9 @@ export const AllSettingSchema = z.object({
 export type AllSetting = z.infer<typeof AllSettingSchema>;
 
 export const AllSettingViewSchema = z.object({
+  acmeEmail: z.string(),
+  asnNetworks: z.string(),
+  compilePlugins: z.string(),
   datepicker: z.string(),
   expireDiff: z.number().int().min(0),
   externalSubUserAgent: z.string(),
@@ -220,6 +228,7 @@ export const AllSettingViewSchema = z.object({
   hasTgBotToken: z.boolean(),
   hasTwoFactorToken: z.boolean(),
   hasWarpSecret: z.boolean(),
+  inboundDomain: z.string(),
   ipLimitAllowlist: z.string(),
   ldapAutoCreate: z.boolean(),
   ldapAutoDelete: z.boolean(),
@@ -245,6 +254,7 @@ export const AllSettingViewSchema = z.object({
   mcpEnable: z.boolean(),
   networkTrafficInterface: z.string(),
   networkTrafficMode: z.enum(['legacy', 'auto', 'manual']),
+  nginxEnabled: z.boolean(),
   nodeDownThreshold: z.number().int().min(1).max(100),
   nodeTrafficFetchTimeout: z.number().int(),
   outboundDownThreshold: z.number().int().min(1).max(100),
@@ -723,6 +733,25 @@ export const ConfigProblemSchema = z.object({
 });
 export type ConfigProblem = z.infer<typeof ConfigProblemSchema>;
 
+export const DeploymentJobSchema = z.object({
+  certFile: z.string().optional(),
+  createdAt: z.number().int(),
+  error: z.string().optional(),
+  id: z.string(),
+  keyFile: z.string().optional(),
+  status: z.string(),
+});
+export type DeploymentJob = z.infer<typeof DeploymentJobSchema>;
+
+export const DeploymentOptionsSchema = z.object({
+  email: z.string(),
+  inboundDomain: z.string(),
+  nginx: z.boolean(),
+  panelDomain: z.string(),
+  subscriptionDomain: z.string(),
+});
+export type DeploymentOptions = z.infer<typeof DeploymentOptionsSchema>;
+
 export const ExternalLinkInputSchema = z.object({
   enable: z.boolean().nullable().optional(),
   expiryTime: z.number().int().optional(),
@@ -904,6 +933,7 @@ export const InboundSchema = z.object({
   shareAddr: z.string(),
   shareAddrStrategy: z.enum(['node', 'listen', 'custom']),
   sniffing: z.unknown(),
+  sourceAccessPolicy: z.string().nullable().optional(),
   streamSettings: z.unknown(),
   subFinalMask: z.string(),
   subMux: z.string(),
@@ -1380,11 +1410,14 @@ export type Squad = z.infer<typeof SquadSchema>;
 
 export const SquadItemSchema = z.object({
   costs: z.record(z.number().int(), z.number()).optional(),
+  domains: z.array(z.string()).optional(),
   inboundId: z.number().int().optional(),
   inboundIds: z.array(z.number().int()).optional(),
   remark: z.string().optional(),
   strategy: z.string().optional(),
+  target: z.string().optional(),
   type: z.string(),
+  uri: z.string().optional(),
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
 

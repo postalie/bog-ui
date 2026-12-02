@@ -104,6 +104,8 @@ func run(root, outDir string) error {
 			Path: resolveRel(root, "internal/web/service"),
 			StructAllow: setOf(
 				"InboundOption",
+				"DeploymentOptions",
+				"DeploymentJob",
 				"NetworkInterfaceOption",
 				"NetworkInterfacesResponse",
 				"NetworkTrafficSelection",

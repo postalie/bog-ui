@@ -247,7 +247,7 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 		client.ForwardedPorts = nil
 	}
 	client.ClientHostRuleIds = model.NormalizeClientHostRuleIds(client.ClientHostRuleIds)
-	if len(payload.InboundIds) == 0 {
+	if len(payload.InboundIds) == 0 && payload.SquadId == 0 {
 		return false, common.NewError("at least one inbound is required")
 	}
 
@@ -336,6 +336,11 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 		// Never on a failed create: this retrims the devices of an email that
 		// already existed, and a create the panel reported as failed must not.
 		return needRestart, fanoutErr
+	}
+	if len(adds) == 0 {
+		if err := saveExternalSquadClient(client, payload.SquadId); err != nil {
+			return needRestart, err
+		}
 	}
 	// nil means omitted and preserves the stored binding.
 	if client.ClientHostRuleIds != nil {

@@ -101,6 +101,9 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/getRemoteCertHash", a.getRemoteCertHash)
 	g.POST("/scanRealityTarget", a.scanRealityTarget)
 	g.POST("/scanRealityTargets", a.scanRealityTargets)
+	g.POST("/deployment", a.configureDeployment)
+	g.POST("/certificates", a.issueCertificate)
+	g.GET("/deployment/jobs/:id", a.deploymentJob)
 	g.POST("/clientIps", a.setClientIps)
 }
 

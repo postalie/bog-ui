@@ -17,13 +17,15 @@ import (
 // externalLinkEntry is one client × external-link row resolved for a request.
 // Active applies the owning client's enabled and expiry state.
 type externalLinkEntry struct {
-	Kind       string
-	Value      string
-	Remark     string
-	NamePrefix string
-	Email      string
-	Enable     bool
-	Active     bool
+	SquadInboundID int
+	SquadPosition  int
+	Kind           string
+	Value          string
+	Remark         string
+	NamePrefix     string
+	Email          string
+	Enable         bool
+	Active         bool
 }
 
 // expandedLink is a single share link contributed by an entry, with the display
@@ -63,9 +65,6 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
-	if len(rows) == 0 {
-		return nil, nil
-	}
 
 	out := make([]externalLinkEntry, 0, len(rows))
 	for _, r := range rows {
@@ -79,6 +78,24 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 			Enable:     rec.Enable,
 			Active:     rec.Enable && (rec.ExpiryTime <= 0 || rec.ExpiryTime > now),
 		})
+	}
+	if s.squad != nil {
+		var owner *model.ClientRecord
+		for i := range recs {
+			if recs[i].SquadId == s.squad.Id {
+				active := recs[i].Enable && (recs[i].ExpiryTime <= 0 || recs[i].ExpiryTime > now)
+				if owner == nil || (active && (!owner.Enable || (owner.ExpiryTime > 0 && owner.ExpiryTime <= now))) {
+					owner = &recs[i]
+				}
+			}
+		}
+		if owner != nil {
+			for i, item := range s.squad.Items {
+				if item.Type == model.SquadItemExternal {
+					out = append(out, externalLinkEntry{Kind: "link", Value: item.URI, Remark: item.Remark, Email: owner.Email, Enable: owner.Enable, Active: owner.Enable && (owner.ExpiryTime <= 0 || owner.ExpiryTime > now), SquadInboundID: item.InboundId, SquadPosition: i + 1})
+				}
+			}
+		}
 	}
 	return out, nil
 }

@@ -81,6 +81,7 @@ export const InboundDbFieldsSchema = z.object({
   nodeId: z.number().int().nullable().optional(),
   shareAddrStrategy: ShareAddrStrategySchema.default('node'),
   shareAddr: z.string().default(''),
+  sourceAccessPolicy: z.string().default(''),
   subSortIndex: z.number().int().default(1),
   excludeFromSub: z.boolean().default(false),
   // Subscription-only client extras (JSON object strings, '' = inherit); never sent to server Xray.

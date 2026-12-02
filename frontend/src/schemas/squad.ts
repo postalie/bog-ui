@@ -20,7 +20,14 @@ export const SquadBalancerItemSchema = z.object({
     .min(1, 'pages.squads.errBalancerName')
     .max(256, 'pages.squads.errBalancerName'),
   strategy: SquadStrategySchema,
-  inboundIds: z.array(z.number().int().positive()).min(1, 'pages.squads.errBalancerKeys'),
+  inboundIds: z
+    .array(
+      z
+        .number()
+        .int()
+        .refine((id) => id !== 0),
+    )
+    .min(1, 'pages.squads.errBalancerKeys'),
   // inboundId (stringified, as JSON object keys are) -> leastLoad cost; absent means 1.
   costs: z
     .record(z.string(), z.number().positive('pages.squads.errCost'))
@@ -29,6 +36,18 @@ export const SquadBalancerItemSchema = z.object({
 });
 
 export const SquadItemSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('route'),
+    domains: z.array(z.string().trim().min(1).max(512)).min(1).max(1024),
+    target: z.enum(['direct', 'block', 'key']),
+    inboundId: z.number().int().default(0),
+  }),
+  z.object({
+    type: z.literal('external'),
+    inboundId: z.number().int().negative().min(-1000000000),
+    uri: z.string().startsWith('vless://'),
+    remark: z.string().default(''),
+  }),
   SquadKeyItemSchema,
   SquadBalancerItemSchema,
 ]);
@@ -57,10 +76,15 @@ export const SquadFormSchema = z
     subFormat: SquadFormatSchema,
     items: z
       .array(SquadItemSchema)
-      .refine((items) => items.some((item) => item.type === 'inbound'), 'pages.squads.errNoKeys'),
+      .refine(
+        (items) => items.some((item) => item.type === 'inbound' || item.type === 'external'),
+        'pages.squads.errNoKeys',
+      ),
   })
   .refine(
-    (squad) => squad.subFormat === 'json' || squad.items.every((item) => item.type !== 'balancer'),
+    (squad) =>
+      squad.subFormat === 'json' ||
+      squad.items.every((item) => item.type !== 'balancer' && item.type !== 'route'),
     { message: 'pages.squads.errBalancersNeedJson', path: ['subFormat'] },
   );
 export type SquadFormValues = z.infer<typeof SquadFormSchema>;

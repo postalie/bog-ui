@@ -270,6 +270,9 @@ func initModels() error {
 	if err := dropLegacyInboundPortUnique(); err != nil {
 		return err
 	}
+	if err := db.Model(&model.Inbound{}).Where("source_access_policy IS NULL").UpdateColumn("source_access_policy", "").Error; err != nil {
+		return err
+	}
 	if err := migrateHostVerifyPeerCertByNameColumn(); err != nil {
 		return err
 	}

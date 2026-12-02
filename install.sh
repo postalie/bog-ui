@@ -1208,6 +1208,46 @@ config_after_install() {
             local config_username="${XUI_USERNAME:-$(gen_random_string 10)}"
             local config_password="${XUI_PASSWORD:-$(gen_random_string 10)}"
             local config_port=""
+            local config_panel_domain="${XUI_WEB_DOMAIN:-}"
+            local config_sub_domain="${XUI_SUB_DOMAIN:-}"
+            local config_inbound_domain="${XUI_INBOUND_DOMAIN:-}"
+            local config_nginx="${XUI_NGINX:-false}"
+            if [[ "$NONINTERACTIVE" != "1" ]]; then
+                local chosen_username chosen_password repeated_password
+                read -rp "Panel login [${config_username}]: " chosen_username
+                config_username="${chosen_username:-$config_username}"
+                if [[ -z "${XUI_PASSWORD:-}" ]]; then
+                    while true; do
+                        read -rsp "Panel password (empty generates a random password): " chosen_password
+                        printf '\n'
+                        [[ -n "$chosen_password" ]] || break
+                        read -rsp "Repeat panel password: " repeated_password
+                        printf '\n'
+                        if [[ "$chosen_password" == "$repeated_password" ]]; then config_password="$chosen_password"; break; fi
+                        echo "Passwords do not match."
+                    done
+                fi
+                read -rp "Panel domain (empty keeps the IP-based setup): " config_panel_domain
+                if [[ -n "$config_panel_domain" ]]; then
+                    read -rp "Subscription domain [$config_panel_domain]: " config_sub_domain
+                    read -rp "Default inbound domain [$config_panel_domain]: " config_inbound_domain
+                    local nginx_answer
+                    read -rp "Use nginx for panel and subscriptions on HTTPS :443? [Y/n]: " nginx_answer
+                    case "${nginx_answer,,}" in n|no) config_nginx=false ;; *) config_nginx=true ;; esac
+                fi
+            fi
+            config_sub_domain="${config_sub_domain:-$config_panel_domain}"
+            config_inbound_domain="${config_inbound_domain:-$config_panel_domain}"
+            if [[ -n "$config_panel_domain" ]]; then
+                local domain
+                for domain in "$config_panel_domain" "$config_sub_domain" "$config_inbound_domain"; do
+                    if [[ ${#domain} -gt 253 || ! "$domain" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+$ ]]; then
+                        echo "Invalid domain: $domain" >&2
+                        exit 1
+                    fi
+                done
+                if [[ "$config_nginx" != true && "$config_nginx" != false ]]; then echo 'XUI_NGINX must be true or false.' >&2; exit 1; fi
+            fi
 
             local db_label="SQLite (/etc/x-ui/x-ui.db)"
             echo ""
@@ -1351,8 +1391,29 @@ EOF
             echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
             echo ""
 
-            prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
+            if [[ -n "$config_panel_domain" ]]; then
+                case "$release" in
+                    ubuntu|debian|armbian)
+                        apt-get update
+                        DEBIAN_FRONTEND=noninteractive apt-get install -y certbot
+                        if [[ "$config_nginx" == true ]]; then
+                            DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+                            systemctl enable --now nginx
+                        fi
+                        ;;
+                    *) echo 'Automatic domain provisioning currently requires Debian/Ubuntu.' >&2; exit 1 ;;
+                esac
+                "${xui_folder}/x-ui" setting -deployment -webDomain "$config_panel_domain" \
+                    -subDomain "$config_sub_domain" -inboundDomain "$config_inbound_domain" \
+                    -nginx="$config_nginx" -acmeEmail "${XUI_ACME_EMAIL:-}" || exit 1
+                SSL_SCHEME=https
+                SSL_HOST="$config_panel_domain"
+            else
+                prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
+            fi
 
+            local config_public_port="$config_port"
+            if [[ -n "$config_panel_domain" && "$config_nginx" == true ]]; then config_public_port=443; fi
             # Retrieve the API token for display
             local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
 
@@ -1366,7 +1427,7 @@ EOF
             echo -e "${green}Port:        ${config_port}${plain}"
             echo -e "${green}WebBasePath: ${config_webBasePath}${plain}"
             echo -e "${green}Database:    ${db_label}${plain}"
-            echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain}"
+            echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${config_public_port}/${config_webBasePath}${plain}"
             echo -e "${green}API Token:   ${config_apiToken}${plain}"
             echo -e "${green}═══════════════════════════════════════════${plain}"
             echo -e "${yellow}⚠ IMPORTANT: Save these credentials securely!${plain}"
@@ -1379,7 +1440,7 @@ EOF
             if [[ "$db_choice" == "2" ]]; then
                 echo ""
                 echo -e "${green}PostgreSQL backup & restore is built into the panel:${plain}"
-                echo -e "  ${blue}${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain} → Backup & Restore"
+                echo -e "  ${blue}${SSL_SCHEME}://${SSL_HOST}:${config_public_port}/${config_webBasePath}${plain} → Backup & Restore"
                 echo -e "${yellow}  Back Up downloads a pg_dump .dump file; Restore reloads it via pg_restore.${plain}"
             fi
 
@@ -1410,7 +1471,7 @@ EOF
             : "${SSL_HOST:=${server_ip}}"
             local db_type_out="sqlite"
             [[ "$db_choice" == "2" ]] && db_type_out="postgres"
-            write_install_result "${config_username}" "${config_password}" "${config_port}" \
+            write_install_result "${config_username}" "${config_password}" "${config_public_port}" \
                 "${config_webBasePath}" "${SSL_SCHEME}" "${SSL_HOST}" "${config_apiToken}" "${db_type_out}"
         else
             local config_webBasePath=$(gen_random_string 18)

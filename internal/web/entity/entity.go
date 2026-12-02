@@ -11,7 +11,9 @@ import (
 	"unicode"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/compileplugin"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/cronspec"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/sourcepolicy"
 )
 
 type Msg struct {
@@ -29,13 +31,18 @@ type PanelRestart struct {
 }
 
 type AllSetting struct {
-	WebListen     string `json:"webListen" form:"webListen"`
-	WebDomain     string `json:"webDomain" form:"webDomain"`
-	WebPort       int    `json:"webPort" form:"webPort" validate:"gte=1,lte=65535"`
-	WebCertFile   string `json:"webCertFile" form:"webCertFile"`
-	WebKeyFile    string `json:"webKeyFile" form:"webKeyFile"`
-	WebBasePath   string `json:"webBasePath" form:"webBasePath"`
-	SessionMaxAge int    `json:"sessionMaxAge" form:"sessionMaxAge" validate:"gte=1,lte=525600"`
+	WebListen      string `json:"webListen" form:"webListen"`
+	WebDomain      string `json:"webDomain" form:"webDomain"`
+	InboundDomain  string `json:"inboundDomain" form:"inboundDomain"`
+	NginxEnabled   bool   `json:"nginxEnabled" form:"nginxEnabled"`
+	AcmeEmail      string `json:"acmeEmail" form:"acmeEmail"`
+	AsnNetworks    string `json:"asnNetworks" form:"asnNetworks"`
+	CompilePlugins string `json:"compilePlugins" form:"compilePlugins"`
+	WebPort        int    `json:"webPort" form:"webPort" validate:"gte=1,lte=65535"`
+	WebCertFile    string `json:"webCertFile" form:"webCertFile"`
+	WebKeyFile     string `json:"webKeyFile" form:"webKeyFile"`
+	WebBasePath    string `json:"webBasePath" form:"webBasePath"`
+	SessionMaxAge  int    `json:"sessionMaxAge" form:"sessionMaxAge" validate:"gte=1,lte=525600"`
 	// 0 stops refreshing the detected public IP after the first success.
 	PublicIpRefreshMinutes  int    `json:"publicIpRefreshMinutes" form:"publicIpRefreshMinutes" validate:"gte=0,lte=10080"`
 	PublicIpv6Detect        bool   `json:"publicIpv6Detect" form:"publicIpv6Detect"`
@@ -301,12 +308,19 @@ func normalizeDomain(name, value string) (string, error) {
 }
 
 func (s *AllSetting) CheckValid() error {
+	if _, err := compileplugin.Parse(s.CompilePlugins); err != nil {
+		return err
+	}
+	if _, err := sourcepolicy.ParseDatasets(s.AsnNetworks); err != nil {
+		return err
+	}
 	for _, d := range []struct {
 		name  string
 		value *string
 	}{
 		{"web domain", &s.WebDomain},
 		{"subscription domain", &s.SubDomain},
+		{"inbound domain", &s.InboundDomain},
 	} {
 		domain, err := normalizeDomain(d.name, *d.value)
 		if err != nil {

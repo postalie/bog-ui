@@ -44,6 +44,7 @@ export type DBInboundInit = Partial<{
   nodeId: number | null;
   shareAddrStrategy: string;
   shareAddr: string;
+  sourceAccessPolicy?: string | null;
   subSortIndex: number;
   excludeFromSub: boolean;
   subMux: string;
@@ -74,6 +75,7 @@ export function coerceInboundJsonField(value: unknown): Record<string, unknown> 
 }
 
 export class DBInbound {
+  sourceAccessPolicy: string;
   id: number;
   userId: number;
   up: number;
@@ -134,6 +136,7 @@ export class DBInbound {
     this.nodeId = null;
     this.shareAddrStrategy = 'node';
     this.shareAddr = '';
+    this.sourceAccessPolicy = '';
     this.subSortIndex = 1;
     this.excludeFromSub = false;
     this.subMux = '';

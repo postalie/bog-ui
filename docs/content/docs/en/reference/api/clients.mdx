@@ -17,9 +17,9 @@ _openapi:
       title: List up to 100 clients for the inbound attachment picker. Counts
         distinguish filtered rows and all eligible clients. A freeze request
         returns only the eligible count, maximum ID and a scope token covering
-        the eligible IDs that match the given search and group for the chosen
-        source and targets.
-      url: '#list-up-to-100-clients-for-the-inbound-attachment-picker-counts-distinguish-filtered-rows-and-all-eligible-clients-a-freeze-request-returns-only-the-eligible-count-maximum-id-and-a-scope-token-covering-the-eligible-ids-that-match-the-given-search-and-group-for-the-chosen-source-and-targets'
+        the eligible IDs that match the given search for the chosen source and
+        targets.
+      url: '#list-up-to-100-clients-for-the-inbound-attachment-picker-counts-distinguish-filtered-rows-and-all-eligible-clients-a-freeze-request-returns-only-the-eligible-count-maximum-id-and-a-scope-token-covering-the-eligible-ids-that-match-the-given-search-for-the-chosen-source-and-targets'
     - depth: 2
       title: 'Filter, sort, and paginate clients on the server. Each item is a slim
         row (no uuid/password/auth/flow/security/reverse/tgId) so the clients
@@ -47,10 +47,11 @@ _openapi:
         clients can share the same Telegram ID.
       url: '#fetch-clients-by-telegram-user-id-returns-an-array-since-multiple-clients-can-share-the-same-telegram-id'
     - depth: 2
-      title: Create a new client and attach it to one or more inbounds in a single
-        call. Body is JSON. Per-protocol secrets are generated server-side when
-        omitted, so callers can send only the universal fields.
-      url: '#create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields'
+      title: Create a client. Pass squadId and the squad decides its keys; or pass
+        inboundIds to pick them by hand. Body is JSON. Per-protocol secrets are
+        generated server-side when omitted, so callers can send only the
+        universal fields.
+      url: '#create-a-client-pass-squadid-and-the-squad-decides-its-keys-or-pass-inboundids-to-pick-them-by-hand-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields'
     - depth: 2
       title: Preview client auto-renewal dates without saving or resetting anything.
       url: '#preview-client-auto-renewal-dates-without-saving-or-resetting-anything'
@@ -190,24 +191,11 @@ _openapi:
       url: '#delete-many-clients-in-one-call-the-server-processes-the-list-sequentially-so-each-delete-sees-the-committed-state-of-the-previous-one--avoids-the-race-the-per-email-fan-out-had-on-the-panel-side-pass-keeptraffictrue-to-retain-the-xray_client_traffic-rows-after-deletion'
     - depth: 2
       title: Create many clients in one call. Body is a JSON array of {client,
-        inboundIds} payloads — the same shape /add accepts. Items are processed
-        sequentially; per-email skip reasons are returned for items that fail
-        (e.g., duplicate email). Triggers a single Xray restart at the end if
-        any inbound was running.
-      url: '#create-many-clients-in-one-call-body-is-a-json-array-of-client-inboundids-payloads--the-same-shape-add-accepts-items-are-processed-sequentially-per-email-skip-reasons-are-returned-for-items-that-fail-eg-duplicate-email-triggers-a-single-xray-restart-at-the-end-if-any-inbound-was-running'
-    - depth: 2
-      title: Add many clients to a group in one call. Updates clients.group_name and
-        patches the matching client entry inside every owning inbound's settings
-        JSON in a single transaction. If the group name does not yet exist (in
-        client_groups or as a derived label), it is auto-created as a persistent
-        group. To clear the group label, use /groups/bulkRemove instead.
-      url: '#add-many-clients-to-a-group-in-one-call-updates-clientsgroup_name-and-patches-the-matching-client-entry-inside-every-owning-inbounds-settings-json-in-a-single-transaction-if-the-group-name-does-not-yet-exist-in-client_groups-or-as-a-derived-label-it-is-auto-created-as-a-persistent-group-to-clear-the-group-label-use-groupsbulkremove-instead'
-    - depth: 2
-      title: Clear the group label on many clients in one call. Inverse of
-        /groups/bulkAdd. Clients themselves are kept — only the group label is
-        cleared from clients.group_name and from each owning inbound's settings
-        JSON. Groups become empty if all their members are removed.
-      url: '#clear-the-group-label-on-many-clients-in-one-call-inverse-of-groupsbulkadd-clients-themselves-are-kept--only-the-group-label-is-cleared-from-clientsgroup_name-and-from-each-owning-inbounds-settings-json-groups-become-empty-if-all-their-members-are-removed'
+        inboundIds} or {client, squadId} payloads — the same shape /add accepts.
+        Items are processed sequentially; per-email skip reasons are returned
+        for items that fail (e.g., duplicate email). Triggers a single Xray
+        restart at the end if any inbound was running.
+      url: '#create-many-clients-in-one-call-body-is-a-json-array-of-client-inboundids-or-client-squadid-payloads--the-same-shape-add-accepts-items-are-processed-sequentially-per-email-skip-reasons-are-returned-for-items-that-fail-eg-duplicate-email-triggers-a-single-xray-restart-at-the-end-if-any-inbound-was-running'
     - depth: 2
       title: Attach many existing clients to many inbounds in one call. Each client
         keeps its identity (email/UUID/password/subId) and a shared traffic row;
@@ -215,13 +203,13 @@ _openapi:
         call. Clients already present on a target are reported under skipped.
         Explicit email requests return per-email lists. Alternatively submit
         selection with explicit clientIds or a frozen allMatching scopeToken
-        plus excludedClientIds and the search and group it was frozen under.
-        Scoped requests start a background job and return {jobId}. Poll GET
+        plus excludedClientIds and the search it was frozen under. Scoped
+        requests start a background job and return {jobId}. Poll GET
         /bulkAttach/:id for counts or a stale-selection error. Newer IDs stay
         outside the frozen scope. Changes to the frozen membership are rejected
         before applying changes. Triggers a single Xray restart if any target
         inbound was running.
-      url: '#attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-explicit-email-requests-return-per-email-lists-alternatively-submit-selection-with-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedclientids-and-the-search-and-group-it-was-frozen-under-scoped-requests-start-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts-or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-changes-to-the-frozen-membership-are-rejected-before-applying-changes-triggers-a-single-xray-restart-if-any-target-inbound-was-running'
+      url: '#attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-explicit-email-requests-return-per-email-lists-alternatively-submit-selection-with-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedclientids-and-the-search-it-was-frozen-under-scoped-requests-start-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts-or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-changes-to-the-frozen-membership-are-rejected-before-applying-changes-triggers-a-single-xray-restart-if-any-target-inbound-was-running'
     - depth: 2
       title: Poll a scoped attachment job. The result contains counts per target
         (attached, skipped, errors); an operation failure sets error instead.
@@ -246,51 +234,6 @@ _openapi:
         disabled by hand stays disabled. Returns the count of successfully reset
         clients.
       url: '#zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-its-quota-had-disabled-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-a-client-disabled-by-hand-stays-disabled-returns-the-count-of-successfully-reset-clients'
-    - depth: 2
-      title: List all client groups with their member counts and the host groups bound
-        to each. Merges persisted groups (rows in client_groups, including empty
-        placeholders) with the distinct group_name values currently set on
-        clients. Sorted alphabetically (case-insensitive).
-      url: '#list-all-client-groups-with-their-member-counts-and-the-host-groups-bound-to-each-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive'
-    - depth: 2
-      title: Replace the host groups attached to a client group. Clients in this group
-        receive the bound host groups instead of the inbound default host pool;
-        other clients are unaffected. An empty array clears the bindings.
-        Returns the saved host group IDs.
-      url: '#replace-the-host-groups-attached-to-a-client-group-clients-in-this-group-receive-the-bound-host-groups-instead-of-the-inbound-default-host-pool-other-clients-are-unaffected-an-empty-array-clears-the-bindings-returns-the-saved-host-group-ids'
-    - depth: 2
-      title: Return just the email list of clients that currently belong to the given
-        group. Useful for fanning a single bulk action over an entire group
-        without round-tripping the full client list.
-      url: '#return-just-the-email-list-of-clients-that-currently-belong-to-the-given-group-useful-for-fanning-a-single-bulk-action-over-an-entire-group-without-round-tripping-the-full-client-list'
-    - depth: 2
-      title: Create a new group, optionally with host rules bound to it. The group
-        becomes selectable in client forms and the filter drawer even before any
-        client is added to it. Host group IDs are validated before the group is
-        created. Errors if a group with the same name already exists.
-      url: '#create-a-new-group-optionally-with-host-rules-bound-to-it-the-group-becomes-selectable-in-client-forms-and-the-filter-drawer-even-before-any-client-is-added-to-it-host-group-ids-are-validated-before-the-group-is-created-errors-if-a-group-with-the-same-name-already-exists'
-    - depth: 2
-      title: Rename a group and optionally replace its host rules in one transaction.
-        The new name is applied to the client_groups row AND propagated to every
-        matching client (both clients.group_name and the client entry inside
-        every owning inbound's settings JSON). Omit hostGroupIds to leave the
-        bindings unchanged; send an empty array to clear them. Returns the
-        number of clients whose label was updated.
-      url: '#rename-a-group-and-optionally-replace-its-host-rules-in-one-transaction-the-new-name-is-applied-to-the-client_groups-row-and-propagated-to-every-matching-client-both-clientsgroup_name-and-the-client-entry-inside-every-owning-inbounds-settings-json-omit-hostgroupids-to-leave-the-bindings-unchanged-send-an-empty-array-to-clear-them-returns-the-number-of-clients-whose-label-was-updated'
-    - depth: 2
-      title: Remove a group. Deletes the client_groups row and clears the group label
-        from every matching client (both clients.group_name and the inbound
-        settings JSON). The clients themselves are NOT deleted — use /bulkDel
-        after filtering by group for that. Returns the count of clients whose
-        label was cleared.
-      url: '#remove-a-group-deletes-the-client_groups-row-and-clears-the-group-label-from-every-matching-client-both-clientsgroup_name-and-the-inbound-settings-json-the-clients-themselves-are-not-deleted--use-bulkdel-after-filtering-by-group-for-that-returns-the-count-of-clients-whose-label-was-cleared'
-    - depth: 2
-      title: Reset only the group-level traffic counter shown on the groups page.
-        Snapshots the current up/down sum of the group's members as a baseline
-        so the group total reads zero, while leaving each client's own counters
-        (and their quotas) untouched. No Xray restart is triggered. Creates the
-        client_groups row if the group exists only as a derived label.
-      url: '#reset-only-the-group-level-traffic-counter-shown-on-the-groups-page-snapshots-the-current-updown-sum-of-the-groups-members-as-a-baseline-so-the-group-total-reads-zero-while-leaving-each-clients-own-counters-and-their-quotas-untouched-no-xray-restart-is-triggered-creates-the-client_groups-row-if-the-group-exists-only-as-a-derived-label'
     - depth: 2
       title: Zero out a single client’s up/down counters. Re-enables a client its
         quota had disabled across every attached inbound and pushes the change
@@ -369,12 +312,12 @@ _openapi:
         nodes is the per-node upload/download accumulated since the last reset.
         changes is the metadata change log, newest first, capped at the newest
         200 rows: one row per changed field (subId, expiry, dataLimit, enable,
-        limitIp, limitHwid, adTag, group, renewalPlan) and a name row for a
-        rename; source is panel | tgbot | auto-renew. A renamed client keeps its
-        history under the new email. The history belongs to the client: once the
-        client is deleted, its history is removed within five minutes. Requires
-        an admin token or a panel login session."
-      url: '#usage-and-change-history-for-one-client-behind-the-edit-modals-history-button-lifetimeuplifetimedown-are-every-archived-window-plus-the-clients-live-counters-currentupcurrentdown-are-the-still-open-window-windows-lists-the-closed-cycles-newest-first-reason-reset--renew--earlier-one-is-archived-whenever-a-traffic-reset-or-an-auto-renewal-zeroes-the-clients-counters-the-newest-100-are-kept-and-older-ones-are-folded-into-a-single-earlier-row-so-the-lifetime-total-does-not-change-nodes-is-the-per-node-uploaddownload-accumulated-since-the-last-reset-changes-is-the-metadata-change-log-newest-first-capped-at-the-newest-200-rows-one-row-per-changed-field-subid-expiry-datalimit-enable-limitip-limithwid-adtag-group-renewalplan-and-a-name-row-for-a-rename-source-is-panel--tgbot--auto-renew-a-renamed-client-keeps-its-history-under-the-new-email-the-history-belongs-to-the-client-once-the-client-is-deleted-its-history-is-removed-within-five-minutes-requires-an-admin-token-or-a-panel-login-session'
+        limitIp, limitHwid, adTag, renewalPlan) and a name row for a rename;
+        source is panel | tgbot | auto-renew. A renamed client keeps its history
+        under the new email. The history belongs to the client: once the client
+        is deleted, its history is removed within five minutes. Requires an
+        admin token or a panel login session."
+      url: '#usage-and-change-history-for-one-client-behind-the-edit-modals-history-button-lifetimeuplifetimedown-are-every-archived-window-plus-the-clients-live-counters-currentupcurrentdown-are-the-still-open-window-windows-lists-the-closed-cycles-newest-first-reason-reset--renew--earlier-one-is-archived-whenever-a-traffic-reset-or-an-auto-renewal-zeroes-the-clients-counters-the-newest-100-are-kept-and-older-ones-are-folded-into-a-single-earlier-row-so-the-lifetime-total-does-not-change-nodes-is-the-per-node-uploaddownload-accumulated-since-the-last-reset-changes-is-the-metadata-change-log-newest-first-capped-at-the-newest-200-rows-one-row-per-changed-field-subid-expiry-datalimit-enable-limitip-limithwid-adtag-renewalplan-and-a-name-row-for-a-rename-source-is-panel--tgbot--auto-renew-a-renamed-client-keeps-its-history-under-the-new-email-the-history-belongs-to-the-client-once-the-client-is-deleted-its-history-is-removed-within-five-minutes-requires-an-admin-token-or-a-panel-login-session'
     - depth: 2
       title: Return every protocol URL (vless://, vmess://, trojan://, ss://,
         hysteria://, hy2://) for clients matching the subscription ID. Same
@@ -408,9 +351,9 @@ _openapi:
       - content: List up to 100 clients for the inbound attachment picker. Counts
           distinguish filtered rows and all eligible clients. A freeze request
           returns only the eligible count, maximum ID and a scope token covering
-          the eligible IDs that match the given search and group for the chosen
-          source and targets.
-        id: list-up-to-100-clients-for-the-inbound-attachment-picker-counts-distinguish-filtered-rows-and-all-eligible-clients-a-freeze-request-returns-only-the-eligible-count-maximum-id-and-a-scope-token-covering-the-eligible-ids-that-match-the-given-search-and-group-for-the-chosen-source-and-targets
+          the eligible IDs that match the given search for the chosen source and
+          targets.
+        id: list-up-to-100-clients-for-the-inbound-attachment-picker-counts-distinguish-filtered-rows-and-all-eligible-clients-a-freeze-request-returns-only-the-eligible-count-maximum-id-and-a-scope-token-covering-the-eligible-ids-that-match-the-given-search-for-the-chosen-source-and-targets
       - content: 'Filter, sort, and paginate clients on the server. Each item is a slim
           row (no uuid/password/auth/flow/security/reverse/tgId) so the clients
           page can ship 25-ish rows in a few KB instead of the full table. The
@@ -432,10 +375,11 @@ _openapi:
       - content: Fetch clients by Telegram user ID. Returns an array since multiple
           clients can share the same Telegram ID.
         id: fetch-clients-by-telegram-user-id-returns-an-array-since-multiple-clients-can-share-the-same-telegram-id
-      - content: Create a new client and attach it to one or more inbounds in a single
-          call. Body is JSON. Per-protocol secrets are generated server-side
-          when omitted, so callers can send only the universal fields.
-        id: create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
+      - content: Create a client. Pass squadId and the squad decides its keys; or pass
+          inboundIds to pick them by hand. Body is JSON. Per-protocol secrets
+          are generated server-side when omitted, so callers can send only the
+          universal fields.
+        id: create-a-client-pass-squadid-and-the-squad-decides-its-keys-or-pass-inboundids-to-pick-them-by-hand-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
       - content: Preview client auto-renewal dates without saving or resetting anything.
         id: preview-client-auto-renewal-dates-without-saving-or-resetting-anything
       - content: 'Update an existing client by email. Changes propagate to every
@@ -555,36 +499,24 @@ _openapi:
           deletion.
         id: delete-many-clients-in-one-call-the-server-processes-the-list-sequentially-so-each-delete-sees-the-committed-state-of-the-previous-one--avoids-the-race-the-per-email-fan-out-had-on-the-panel-side-pass-keeptraffictrue-to-retain-the-xray_client_traffic-rows-after-deletion
       - content: Create many clients in one call. Body is a JSON array of {client,
-          inboundIds} payloads — the same shape /add accepts. Items are
-          processed sequentially; per-email skip reasons are returned for items
-          that fail (e.g., duplicate email). Triggers a single Xray restart at
-          the end if any inbound was running.
-        id: create-many-clients-in-one-call-body-is-a-json-array-of-client-inboundids-payloads--the-same-shape-add-accepts-items-are-processed-sequentially-per-email-skip-reasons-are-returned-for-items-that-fail-eg-duplicate-email-triggers-a-single-xray-restart-at-the-end-if-any-inbound-was-running
-      - content: Add many clients to a group in one call. Updates clients.group_name and
-          patches the matching client entry inside every owning inbound's
-          settings JSON in a single transaction. If the group name does not yet
-          exist (in client_groups or as a derived label), it is auto-created as
-          a persistent group. To clear the group label, use /groups/bulkRemove
-          instead.
-        id: add-many-clients-to-a-group-in-one-call-updates-clientsgroup_name-and-patches-the-matching-client-entry-inside-every-owning-inbounds-settings-json-in-a-single-transaction-if-the-group-name-does-not-yet-exist-in-client_groups-or-as-a-derived-label-it-is-auto-created-as-a-persistent-group-to-clear-the-group-label-use-groupsbulkremove-instead
-      - content: Clear the group label on many clients in one call. Inverse of
-          /groups/bulkAdd. Clients themselves are kept — only the group label is
-          cleared from clients.group_name and from each owning inbound's
-          settings JSON. Groups become empty if all their members are removed.
-        id: clear-the-group-label-on-many-clients-in-one-call-inverse-of-groupsbulkadd-clients-themselves-are-kept--only-the-group-label-is-cleared-from-clientsgroup_name-and-from-each-owning-inbounds-settings-json-groups-become-empty-if-all-their-members-are-removed
+          inboundIds} or {client, squadId} payloads — the same shape /add
+          accepts. Items are processed sequentially; per-email skip reasons are
+          returned for items that fail (e.g., duplicate email). Triggers a
+          single Xray restart at the end if any inbound was running.
+        id: create-many-clients-in-one-call-body-is-a-json-array-of-client-inboundids-or-client-squadid-payloads--the-same-shape-add-accepts-items-are-processed-sequentially-per-email-skip-reasons-are-returned-for-items-that-fail-eg-duplicate-email-triggers-a-single-xray-restart-at-the-end-if-any-inbound-was-running
       - content: Attach many existing clients to many inbounds in one call. Each client
           keeps its identity (email/UUID/password/subId) and a shared traffic
           row; all clients are added to a target inbound in a single
           AddInboundClient call. Clients already present on a target are
           reported under skipped. Explicit email requests return per-email
           lists. Alternatively submit selection with explicit clientIds or a
-          frozen allMatching scopeToken plus excludedClientIds and the search
-          and group it was frozen under. Scoped requests start a background job
-          and return {jobId}. Poll GET /bulkAttach/:id for counts or a
-          stale-selection error. Newer IDs stay outside the frozen scope.
-          Changes to the frozen membership are rejected before applying changes.
-          Triggers a single Xray restart if any target inbound was running.
-        id: attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-explicit-email-requests-return-per-email-lists-alternatively-submit-selection-with-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedclientids-and-the-search-and-group-it-was-frozen-under-scoped-requests-start-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts-or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-changes-to-the-frozen-membership-are-rejected-before-applying-changes-triggers-a-single-xray-restart-if-any-target-inbound-was-running
+          frozen allMatching scopeToken plus excludedClientIds and the search it
+          was frozen under. Scoped requests start a background job and return
+          {jobId}. Poll GET /bulkAttach/:id for counts or a stale-selection
+          error. Newer IDs stay outside the frozen scope. Changes to the frozen
+          membership are rejected before applying changes. Triggers a single
+          Xray restart if any target inbound was running.
+        id: attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-explicit-email-requests-return-per-email-lists-alternatively-submit-selection-with-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedclientids-and-the-search-it-was-frozen-under-scoped-requests-start-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts-or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-changes-to-the-frozen-membership-are-rejected-before-applying-changes-triggers-a-single-xray-restart-if-any-target-inbound-was-running
       - content: Poll a scoped attachment job. The result contains counts per target
           (attached, skipped, errors); an operation failure sets error instead.
           Completed results are retained for up to 15 minutes in the running
@@ -606,45 +538,6 @@ _openapi:
           disabled by hand stays disabled. Returns the count of successfully
           reset clients.
         id: zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-its-quota-had-disabled-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-a-client-disabled-by-hand-stays-disabled-returns-the-count-of-successfully-reset-clients
-      - content: List all client groups with their member counts and the host groups
-          bound to each. Merges persisted groups (rows in client_groups,
-          including empty placeholders) with the distinct group_name values
-          currently set on clients. Sorted alphabetically (case-insensitive).
-        id: list-all-client-groups-with-their-member-counts-and-the-host-groups-bound-to-each-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive
-      - content: Replace the host groups attached to a client group. Clients in this
-          group receive the bound host groups instead of the inbound default
-          host pool; other clients are unaffected. An empty array clears the
-          bindings. Returns the saved host group IDs.
-        id: replace-the-host-groups-attached-to-a-client-group-clients-in-this-group-receive-the-bound-host-groups-instead-of-the-inbound-default-host-pool-other-clients-are-unaffected-an-empty-array-clears-the-bindings-returns-the-saved-host-group-ids
-      - content: Return just the email list of clients that currently belong to the
-          given group. Useful for fanning a single bulk action over an entire
-          group without round-tripping the full client list.
-        id: return-just-the-email-list-of-clients-that-currently-belong-to-the-given-group-useful-for-fanning-a-single-bulk-action-over-an-entire-group-without-round-tripping-the-full-client-list
-      - content: Create a new group, optionally with host rules bound to it. The group
-          becomes selectable in client forms and the filter drawer even before
-          any client is added to it. Host group IDs are validated before the
-          group is created. Errors if a group with the same name already exists.
-        id: create-a-new-group-optionally-with-host-rules-bound-to-it-the-group-becomes-selectable-in-client-forms-and-the-filter-drawer-even-before-any-client-is-added-to-it-host-group-ids-are-validated-before-the-group-is-created-errors-if-a-group-with-the-same-name-already-exists
-      - content: Rename a group and optionally replace its host rules in one
-          transaction. The new name is applied to the client_groups row AND
-          propagated to every matching client (both clients.group_name and the
-          client entry inside every owning inbound's settings JSON). Omit
-          hostGroupIds to leave the bindings unchanged; send an empty array to
-          clear them. Returns the number of clients whose label was updated.
-        id: rename-a-group-and-optionally-replace-its-host-rules-in-one-transaction-the-new-name-is-applied-to-the-client_groups-row-and-propagated-to-every-matching-client-both-clientsgroup_name-and-the-client-entry-inside-every-owning-inbounds-settings-json-omit-hostgroupids-to-leave-the-bindings-unchanged-send-an-empty-array-to-clear-them-returns-the-number-of-clients-whose-label-was-updated
-      - content: Remove a group. Deletes the client_groups row and clears the group
-          label from every matching client (both clients.group_name and the
-          inbound settings JSON). The clients themselves are NOT deleted — use
-          /bulkDel after filtering by group for that. Returns the count of
-          clients whose label was cleared.
-        id: remove-a-group-deletes-the-client_groups-row-and-clears-the-group-label-from-every-matching-client-both-clientsgroup_name-and-the-inbound-settings-json-the-clients-themselves-are-not-deleted--use-bulkdel-after-filtering-by-group-for-that-returns-the-count-of-clients-whose-label-was-cleared
-      - content: Reset only the group-level traffic counter shown on the groups page.
-          Snapshots the current up/down sum of the group's members as a baseline
-          so the group total reads zero, while leaving each client's own
-          counters (and their quotas) untouched. No Xray restart is triggered.
-          Creates the client_groups row if the group exists only as a derived
-          label.
-        id: reset-only-the-group-level-traffic-counter-shown-on-the-groups-page-snapshots-the-current-updown-sum-of-the-groups-members-as-a-baseline-so-the-group-total-reads-zero-while-leaving-each-clients-own-counters-and-their-quotas-untouched-no-xray-restart-is-triggered-creates-the-client_groups-row-if-the-group-exists-only-as-a-derived-label
       - content: Zero out a single client’s up/down counters. Re-enables a client its
           quota had disabled across every attached inbound and pushes the change
           to Xray (or the remote node) so depleted users can connect again
@@ -710,13 +603,13 @@ _openapi:
           does not change. nodes is the per-node upload/download accumulated
           since the last reset. changes is the metadata change log, newest
           first, capped at the newest 200 rows: one row per changed field
-          (subId, expiry, dataLimit, enable, limitIp, limitHwid, adTag, group,
+          (subId, expiry, dataLimit, enable, limitIp, limitHwid, adTag,
           renewalPlan) and a name row for a rename; source is panel | tgbot |
           auto-renew. A renamed client keeps its history under the new email.
           The history belongs to the client: once the client is deleted, its
           history is removed within five minutes. Requires an admin token or a
           panel login session."
-        id: usage-and-change-history-for-one-client-behind-the-edit-modals-history-button-lifetimeuplifetimedown-are-every-archived-window-plus-the-clients-live-counters-currentupcurrentdown-are-the-still-open-window-windows-lists-the-closed-cycles-newest-first-reason-reset--renew--earlier-one-is-archived-whenever-a-traffic-reset-or-an-auto-renewal-zeroes-the-clients-counters-the-newest-100-are-kept-and-older-ones-are-folded-into-a-single-earlier-row-so-the-lifetime-total-does-not-change-nodes-is-the-per-node-uploaddownload-accumulated-since-the-last-reset-changes-is-the-metadata-change-log-newest-first-capped-at-the-newest-200-rows-one-row-per-changed-field-subid-expiry-datalimit-enable-limitip-limithwid-adtag-group-renewalplan-and-a-name-row-for-a-rename-source-is-panel--tgbot--auto-renew-a-renamed-client-keeps-its-history-under-the-new-email-the-history-belongs-to-the-client-once-the-client-is-deleted-its-history-is-removed-within-five-minutes-requires-an-admin-token-or-a-panel-login-session
+        id: usage-and-change-history-for-one-client-behind-the-edit-modals-history-button-lifetimeuplifetimedown-are-every-archived-window-plus-the-clients-live-counters-currentupcurrentdown-are-the-still-open-window-windows-lists-the-closed-cycles-newest-first-reason-reset--renew--earlier-one-is-archived-whenever-a-traffic-reset-or-an-auto-renewal-zeroes-the-clients-counters-the-newest-100-are-kept-and-older-ones-are-folded-into-a-single-earlier-row-so-the-lifetime-total-does-not-change-nodes-is-the-per-node-uploaddownload-accumulated-since-the-last-reset-changes-is-the-metadata-change-log-newest-first-capped-at-the-newest-200-rows-one-row-per-changed-field-subid-expiry-datalimit-enable-limitip-limithwid-adtag-renewalplan-and-a-name-row-for-a-rename-source-is-panel--tgbot--auto-renew-a-renamed-client-keeps-its-history-under-the-new-email-the-history-belongs-to-the-client-once-the-client-is-deleted-its-history-is-removed-within-five-minutes-requires-an-admin-token-or-a-panel-login-session
       - content: Return every protocol URL (vless://, vmess://, trojan://, ss://,
           hysteria://, hy2://) for clients matching the subscription ID. Same
           result set as the configured subPath endpoint, but as a JSON array —
@@ -812,7 +705,7 @@ _openapi:
           (`inbound 7: <message>`), and several failures are reported together,
           one per line. `limitHwid` is applied only when every inbound
           succeeded, so re-run the call after fixing the failure.
-        heading: create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
+        heading: create-a-client-pass-squadid-and-the-squad-decides-its-keys-or-pass-inboundids-to-pick-them-by-hand-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
       - content: Uses the same calendar and catch-up calculation as auto-renew in the
           panel timezone. resetWeekday is 1 (Monday) to 7 (Sunday), 0 disables
           weekly mode; it cannot be combined with positive reset or resetDay.
@@ -918,7 +811,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/clients/list","method":"get"},{"path":"/panel/api/clients/attachCandidates","method":"get"},{"path":"/panel/api/clients/list/paged","method":"get"},{"path":"/panel/api/clients/get/{email}","method":"get"},{"path":"/panel/api/clients/get","method":"get"},{"path":"/panel/api/clients/get/subId/{subId}","method":"get"},{"path":"/panel/api/clients/get/tgId/{tgId}","method":"get"},{"path":"/panel/api/clients/add","method":"post"},{"path":"/panel/api/clients/renewalPreview","method":"post"},{"path":"/panel/api/clients/update/{email}","method":"post"},{"path":"/panel/api/clients/update","method":"post"},{"path":"/panel/api/clients/del/{email}","method":"post"},{"path":"/panel/api/clients/del","method":"post"},{"path":"/panel/api/clients/{email}/attach","method":"post"},{"path":"/panel/api/clients/{email}/detach","method":"post"},{"path":"/panel/api/clients/{email}/externalLinks","method":"post"},{"path":"/panel/api/clients/wireguardDevices","method":"get"},{"path":"/panel/api/clients/wireguardDevices","method":"post"},{"path":"/panel/api/clients/wireguardDevices/limit","method":"put"},{"path":"/panel/api/clients/wireguardDevices/{deviceId}","method":"patch"},{"path":"/panel/api/clients/wireguardDevices/{deviceId}","method":"delete"},{"path":"/panel/api/clients/resetAllTraffics","method":"post"},{"path":"/panel/api/clients/delDepleted","method":"post"},{"path":"/panel/api/clients/delOrphans","method":"post"},{"path":"/panel/api/clients/export","method":"get"},{"path":"/panel/api/clients/import","method":"post"},{"path":"/panel/api/clients/bulkAdjust","method":"post"},{"path":"/panel/api/clients/bulkEnable","method":"post"},{"path":"/panel/api/clients/bulkDisable","method":"post"},{"path":"/panel/api/clients/bulkDel","method":"post"},{"path":"/panel/api/clients/bulkCreate","method":"post"},{"path":"/panel/api/clients/groups/bulkAdd","method":"post"},{"path":"/panel/api/clients/groups/bulkRemove","method":"post"},{"path":"/panel/api/clients/bulkAttach","method":"post"},{"path":"/panel/api/clients/bulkAttach/{id}","method":"get"},{"path":"/panel/api/clients/bulkDetach","method":"post"},{"path":"/panel/api/clients/bulkResetTraffic","method":"post"},{"path":"/panel/api/clients/groups","method":"get"},{"path":"/panel/api/clients/groups/{name}/hosts","method":"post"},{"path":"/panel/api/clients/groups/{name}/emails","method":"get"},{"path":"/panel/api/clients/groups/create","method":"post"},{"path":"/panel/api/clients/groups/rename","method":"post"},{"path":"/panel/api/clients/groups/delete","method":"post"},{"path":"/panel/api/clients/groups/resetTraffic","method":"post"},{"path":"/panel/api/clients/resetTraffic/{email}","method":"post"},{"path":"/panel/api/clients/updateTraffic/{email}","method":"post"},{"path":"/panel/api/clients/ips/{email}","method":"post"},{"path":"/panel/api/clients/clearIps/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}/block","method":"post"},{"path":"/panel/api/clients/onlines","method":"post"},{"path":"/panel/api/clients/onlinesByGuid","method":"post"},{"path":"/panel/api/clients/clientIpsByGuid","method":"post"},{"path":"/panel/api/clients/activeInbounds","method":"post"},{"path":"/panel/api/clients/lastOnline","method":"post"},{"path":"/panel/api/clients/traffic/{email}","method":"get"},{"path":"/panel/api/clients/usageHistory/{email}","method":"get"},{"path":"/panel/api/clients/subLinks/{subId}","method":"get"},{"path":"/panel/api/clients/happLink/{id}","method":"post"},{"path":"/panel/api/clients/links/{email}","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/clients/list","method":"get"},{"path":"/panel/api/clients/attachCandidates","method":"get"},{"path":"/panel/api/clients/list/paged","method":"get"},{"path":"/panel/api/clients/get/{email}","method":"get"},{"path":"/panel/api/clients/get","method":"get"},{"path":"/panel/api/clients/get/subId/{subId}","method":"get"},{"path":"/panel/api/clients/get/tgId/{tgId}","method":"get"},{"path":"/panel/api/clients/add","method":"post"},{"path":"/panel/api/clients/renewalPreview","method":"post"},{"path":"/panel/api/clients/update/{email}","method":"post"},{"path":"/panel/api/clients/update","method":"post"},{"path":"/panel/api/clients/del/{email}","method":"post"},{"path":"/panel/api/clients/del","method":"post"},{"path":"/panel/api/clients/{email}/attach","method":"post"},{"path":"/panel/api/clients/{email}/detach","method":"post"},{"path":"/panel/api/clients/{email}/externalLinks","method":"post"},{"path":"/panel/api/clients/wireguardDevices","method":"get"},{"path":"/panel/api/clients/wireguardDevices","method":"post"},{"path":"/panel/api/clients/wireguardDevices/limit","method":"put"},{"path":"/panel/api/clients/wireguardDevices/{deviceId}","method":"patch"},{"path":"/panel/api/clients/wireguardDevices/{deviceId}","method":"delete"},{"path":"/panel/api/clients/resetAllTraffics","method":"post"},{"path":"/panel/api/clients/delDepleted","method":"post"},{"path":"/panel/api/clients/delOrphans","method":"post"},{"path":"/panel/api/clients/export","method":"get"},{"path":"/panel/api/clients/import","method":"post"},{"path":"/panel/api/clients/bulkAdjust","method":"post"},{"path":"/panel/api/clients/bulkEnable","method":"post"},{"path":"/panel/api/clients/bulkDisable","method":"post"},{"path":"/panel/api/clients/bulkDel","method":"post"},{"path":"/panel/api/clients/bulkCreate","method":"post"},{"path":"/panel/api/clients/bulkAttach","method":"post"},{"path":"/panel/api/clients/bulkAttach/{id}","method":"get"},{"path":"/panel/api/clients/bulkDetach","method":"post"},{"path":"/panel/api/clients/bulkResetTraffic","method":"post"},{"path":"/panel/api/clients/resetTraffic/{email}","method":"post"},{"path":"/panel/api/clients/updateTraffic/{email}","method":"post"},{"path":"/panel/api/clients/ips/{email}","method":"post"},{"path":"/panel/api/clients/clearIps/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}/block","method":"post"},{"path":"/panel/api/clients/onlines","method":"post"},{"path":"/panel/api/clients/onlinesByGuid","method":"post"},{"path":"/panel/api/clients/clientIpsByGuid","method":"post"},{"path":"/panel/api/clients/activeInbounds","method":"post"},{"path":"/panel/api/clients/lastOnline","method":"post"},{"path":"/panel/api/clients/traffic/{email}","method":"get"},{"path":"/panel/api/clients/usageHistory/{email}","method":"get"},{"path":"/panel/api/clients/subLinks/{subId}","method":"get"},{"path":"/panel/api/clients/happLink/{id}","method":"post"},{"path":"/panel/api/clients/links/{email}","method":"get"}]} showTitle />
     </>
   );
 }

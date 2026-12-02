@@ -58,6 +58,7 @@ export interface RawInboundRow {
   nodeId?: number | null;
   shareAddrStrategy?: string;
   shareAddr?: string;
+  sourceAccessPolicy?: string | null;
   subSortIndex?: number;
   excludeFromSub?: boolean;
   subMux?: string;
@@ -92,6 +93,7 @@ export interface WireInboundPayload {
   nodeId?: number;
   shareAddrStrategy: ShareAddrStrategy;
   shareAddr: string;
+  sourceAccessPolicy: string;
   subSortIndex: number;
   excludeFromSub: boolean;
   subMux: string;
@@ -240,6 +242,7 @@ export function rawInboundToFormValues(row: RawInboundRow): InboundFormValues {
     nodeId: row.nodeId ?? null,
     shareAddrStrategy: coerceShareAddrStrategy(row.shareAddrStrategy),
     shareAddr: row.shareAddr ?? '',
+    sourceAccessPolicy: row.sourceAccessPolicy ?? '',
     subSortIndex: row.subSortIndex == null || row.subSortIndex === 0 ? 1 : row.subSortIndex,
     excludeFromSub: row.excludeFromSub ?? false,
     subMux: row.subMux ?? '',
@@ -410,6 +413,7 @@ export function formValuesToWirePayload(
     tag: values.tag,
     shareAddrStrategy: values.shareAddrStrategy,
     shareAddr: values.shareAddr,
+    sourceAccessPolicy: values.sourceAccessPolicy,
     subSortIndex: values.subSortIndex,
     excludeFromSub: values.excludeFromSub,
     subMux: values.subMux,

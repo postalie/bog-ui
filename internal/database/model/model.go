@@ -77,16 +77,17 @@ type Inbound struct {
 	PreserveClientTraffic *bool `json:"preserveClientTraffic,omitempty" form:"preserveClientTraffic" gorm:"not null;default:false"` // Keep client usage during scheduled inbound resets
 
 	// Xray configuration fields
-	Listen            string   `json:"listen" form:"listen"`
-	Port              int      `json:"port" form:"port" validate:"gte=0,lte=65535" example:"443"`
-	Protocol          Protocol `json:"protocol" form:"protocol" validate:"required,oneof=vmess vless trojan shadowsocks wireguard hysteria http mixed tunnel tun mtproto amneziawg tuic masque" example:"vless"`
-	Settings          string   `json:"settings" form:"settings"`
-	StreamSettings    string   `json:"streamSettings" form:"streamSettings"`
-	Tag               string   `json:"tag" form:"tag" gorm:"unique" example:"in-443-tcp"`
-	Sniffing          string   `json:"sniffing" form:"sniffing"`
-	NodeID            *int     `json:"nodeId,omitempty" form:"nodeId" gorm:"index"`
-	ShareAddrStrategy string   `json:"shareAddrStrategy" form:"shareAddrStrategy" gorm:"column:share_addr_strategy;default:node" validate:"omitempty,oneof=node listen custom"`
-	ShareAddr         string   `json:"shareAddr" form:"shareAddr" gorm:"column:share_addr"`
+	Listen             string   `json:"listen" form:"listen"`
+	Port               int      `json:"port" form:"port" validate:"gte=0,lte=65535" example:"443"`
+	Protocol           Protocol `json:"protocol" form:"protocol" validate:"required,oneof=vmess vless trojan shadowsocks wireguard hysteria http mixed tunnel tun mtproto amneziawg tuic masque" example:"vless"`
+	Settings           string   `json:"settings" form:"settings"`
+	StreamSettings     string   `json:"streamSettings" form:"streamSettings"`
+	Tag                string   `json:"tag" form:"tag" gorm:"unique" example:"in-443-tcp"`
+	Sniffing           string   `json:"sniffing" form:"sniffing"`
+	NodeID             *int     `json:"nodeId,omitempty" form:"nodeId" gorm:"index"`
+	ShareAddrStrategy  string   `json:"shareAddrStrategy" form:"shareAddrStrategy" gorm:"column:share_addr_strategy;default:node" validate:"omitempty,oneof=node listen custom"`
+	ShareAddr          string   `json:"shareAddr" form:"shareAddr" gorm:"column:share_addr"`
+	SourceAccessPolicy *string  `json:"sourceAccessPolicy,omitempty" form:"sourceAccessPolicy" gorm:"type:text;default:''"`
 
 	DisableFlow bool `json:"disableFlow" form:"disableFlow" gorm:"column:disable_flow;default:false" example:"false"`
 
@@ -1567,6 +1568,8 @@ func (Squad) TableName() string { return "squads" }
 const (
 	SquadItemInbound  = "inbound"
 	SquadItemBalancer = "balancer"
+	SquadItemExternal = "external"
+	SquadItemRoute    = "route"
 
 	SquadFormatLinks = "links"
 	SquadFormatJSON  = "json"
@@ -1574,11 +1577,14 @@ const (
 
 // SquadItem is one slot of a squad's subscription order: a key, or a balancer over keys.
 type SquadItem struct {
-	Type       string `json:"type" example:"inbound"`
-	InboundId  int    `json:"inboundId,omitempty" example:"3"`
-	Remark     string `json:"remark,omitempty" example:"Auto"`
-	Strategy   string `json:"strategy,omitempty" example:"leastPing"`
-	InboundIds []int  `json:"inboundIds,omitempty" example:"[3,5]"`
+	Domains    []string `json:"domains,omitempty"`
+	Target     string   `json:"target,omitempty"`
+	URI        string   `json:"uri,omitempty"`
+	Type       string   `json:"type" example:"inbound"`
+	InboundId  int      `json:"inboundId,omitempty" example:"3"`
+	Remark     string   `json:"remark,omitempty" example:"Auto"`
+	Strategy   string   `json:"strategy,omitempty" example:"leastPing"`
+	InboundIds []int    `json:"inboundIds,omitempty" example:"[3,5]"`
 	// inboundId -> leastLoad cost: a higher cost is picked less often, absent means 1.
 	Costs map[int]float64 `json:"costs,omitempty"`
 }

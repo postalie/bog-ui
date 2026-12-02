@@ -80,6 +80,7 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   const items = useWatch({ control, name: 'items' }) ?? [];
   const subFormat = useWatch({ control, name: 'subFormat' }) ?? 'links';
   const hasBalancers = items.some((item) => item.type === 'balancer');
+  const hasRoutes = items.some((item) => item.type === 'route');
 
   useEffect(() => {
     if (open) {
@@ -95,7 +96,9 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     () => new Map(inboundOptions.map((option) => [option.id, option])),
     [inboundOptions],
   );
-  const keyIds = items.flatMap((item) => (item.type === 'inbound' ? [item.inboundId] : []));
+  const keyIds = items.flatMap((item) =>
+    item.type === 'inbound' || item.type === 'external' ? [item.inboundId] : [],
+  );
   const addableKeys = inboundOptions
     .filter((option) => SQUAD_KEY_PROTOCOLS.has(option.protocol ?? ''))
     .filter((option) => !keyIds.includes(option.id))
@@ -105,7 +108,12 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     }));
   const memberOptions = keyIds.map((id) => ({
     value: id,
-    label: inboundTitle(optionById.get(id), id),
+    label:
+      id < 0
+        ? items.flatMap((item) =>
+            item.type === 'external' && item.inboundId === id ? [item.remark] : [],
+          )[0] || t('bog.external.title')
+        : inboundTitle(optionById.get(id), id),
   }));
 
   const { drag, onPointerDown } = usePointerRowReorder({
@@ -121,10 +129,12 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   function removeItem(index: number) {
     const removed = getValues(`items.${index}`);
     remove(index);
-    if (removed?.type !== 'inbound') return;
+    if (removed?.type !== 'inbound' && removed?.type !== 'external') return;
     const next = getValues('items');
     const pruned: SquadItem[] = [];
     for (const item of next) {
+      if (item.type === 'route' && item.target === 'key' && item.inboundId === removed.inboundId)
+        continue;
       if (item.type !== 'balancer') {
         pruned.push(item);
         continue;
@@ -146,6 +156,11 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
       inboundIds: keyIds,
       costs: undefined,
     });
+  }
+
+  function addExternal() {
+    const id = Math.min(0, ...keyIds) - 1;
+    append({ type: 'external', inboundId: id, remark: t('bog.external.title'), uri: '' });
   }
 
   async function submit() {
@@ -206,12 +221,12 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                 ]}
               />
             </Form.Item>
-            {subFormat === 'links' && hasBalancers && (
+            {subFormat === 'links' && (hasBalancers || hasRoutes) && (
               <Alert
                 type="warning"
                 showIcon
                 className="squad-format-alert"
-                title={t('pages.squads.balancersNeedJson')}
+                title={t(hasRoutes ? 'bog.routing.jsonRequired' : 'pages.squads.balancersNeedJson')}
                 action={
                   <Button
                     size="small"
@@ -219,11 +234,13 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                     onClick={() =>
                       setValue(
                         'items',
-                        getValues('items').filter((item) => item.type !== 'balancer'),
+                        getValues('items').filter(
+                          (item) => item.type !== 'balancer' && item.type !== 'route',
+                        ),
                       )
                     }
                   >
-                    {t('pages.squads.dropBalancers')}
+                    {t(hasRoutes ? 'delete' : 'pages.squads.dropBalancers')}
                   </Button>
                 }
               />
@@ -289,6 +306,82 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                     </div>
                   );
                 }
+                if (item.type === 'route')
+                  return (
+                    <div
+                      key={field.id}
+                      data-row-key={index}
+                      className={`squad-row is-key${dragClass}`}
+                    >
+                      {handle}
+                      <div className="squad-row-main">
+                        <FormField
+                          name={`items.${index}.domains`}
+                          control={control}
+                          label={t('bog.routing.domains')}
+                        >
+                          <Select
+                            mode="tags"
+                            tagRender={selectTagRender}
+                            tokenSeparators={[',', '\n']}
+                          />
+                        </FormField>
+                        <Form.Item label={t('bog.routing.target')}>
+                          <Select
+                            aria-label={t('bog.routing.target')}
+                            value={item.target === 'key' ? `key:${item.inboundId}` : item.target}
+                            options={[
+                              { value: 'direct', label: 'Direct' },
+                              { value: 'block', label: 'Block' },
+                              ...memberOptions.map((option) => ({
+                                value: `key:${option.value}`,
+                                label: option.label,
+                              })),
+                            ]}
+                            onChange={(value) => {
+                              setValue(
+                                `items.${index}.target`,
+                                value.startsWith('key:') ? 'key' : (value as 'direct' | 'block'),
+                              );
+                              setValue(
+                                `items.${index}.inboundId`,
+                                value.startsWith('key:') ? Number(value.slice(4)) : 0,
+                              );
+                            }}
+                          />
+                        </Form.Item>
+                      </div>
+                      {removeButton}
+                    </div>
+                  );
+                if (item.type === 'external')
+                  return (
+                    <div
+                      key={field.id}
+                      data-row-key={index}
+                      className={`squad-row is-key${dragClass}`}
+                    >
+                      {handle}
+                      <span className="squad-row-pos bog-num">{index + 1}</span>
+                      <div className="squad-row-main">
+                        <FormField
+                          name={`items.${index}.remark`}
+                          control={control}
+                          label={t('pages.inbounds.remark')}
+                        >
+                          <Input />
+                        </FormField>
+                        <FormField
+                          name={`items.${index}.uri`}
+                          control={control}
+                          label={t('bog.external.uri')}
+                        >
+                          <Input.Password autoComplete="off" />
+                        </FormField>
+                      </div>
+                      {removeButton}
+                    </div>
+                  );
                 return (
                   <div
                     key={field.id}
@@ -402,6 +495,18 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                   onClick={addBalancer}
                 >
                   {t('pages.squads.addBalancer')}
+                </Button>
+              )}
+              <Button icon={<PlusOutlined aria-hidden />} onClick={addExternal}>
+                {t('bog.external.add')}
+              </Button>
+              {subFormat === 'json' && (
+                <Button
+                  onClick={() =>
+                    append({ type: 'route', domains: [], target: 'direct', inboundId: 0 })
+                  }
+                >
+                  {t('bog.routing.add')}
                 </Button>
               )}
             </div>

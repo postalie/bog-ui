@@ -17,6 +17,11 @@ export const AllSettingFieldsSchema = z
   .object({
     webListen: z.string().optional(),
     webDomain: z.string().optional(),
+    inboundDomain: z.string().optional(),
+    nginxEnabled: z.boolean().optional(),
+    acmeEmail: z.string().optional(),
+    asnNetworks: z.string().optional(),
+    compilePlugins: z.string().optional(),
     webPort: port.optional(),
     webCertFile: z.string().optional(),
     webKeyFile: z.string().optional(),
