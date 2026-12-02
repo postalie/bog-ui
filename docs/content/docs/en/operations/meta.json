@@ -1,0 +1,16 @@
+{
+  "title": "Operations",
+  "icon": "ServerCog",
+  "pages": [
+    "reverse-proxy",
+    "system-monitoring",
+    "multi-node",
+    "squads",
+    "outbounds-routing",
+    "backup-restore",
+    "telegram-bot",
+    "discord-bot",
+    "wechat-notifications",
+    "security"
+  ]
+}

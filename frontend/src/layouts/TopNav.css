@@ -1,0 +1,403 @@
+/* No band behind the navigation: the brand row scrolls away with the page and only the
+   capsule stays pinned, carrying its own background. */
+.bog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--bog-nav-h);
+  padding: 0 var(--bog-gutter);
+}
+
+/* Desktop: the dock overlays the brand row, so the capsule sits centred in it until the
+   page scrolls, then stays pinned near the top. */
+.bog-pill-dock {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--bog-nav-h);
+  margin-top: calc(-1 * var(--bog-nav-h));
+  pointer-events: none;
+}
+
+.bog-pill-dock > .bog-pill {
+  pointer-events: auto;
+}
+
+.bog-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+  color: var(--bog-text);
+  text-decoration: none;
+}
+
+.bog-brand:hover {
+  color: var(--bog-text);
+}
+
+.bog-brand-word {
+  font-family: var(--bog-font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 25px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* Group switcher: one pill track, current group lifted into a solid chip. */
+.bog-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  background: var(--bog-surface);
+  border: 1px solid var(--bog-line);
+  border-radius: 999px;
+  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.85);
+}
+
+.bog-pill-slot {
+  position: relative;
+  z-index: 1;
+}
+
+.bog-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bog-text-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.bog-pill-btn:hover,
+.bog-pill-btn.is-open {
+  color: var(--bog-text);
+  background: var(--bog-surface-2);
+}
+
+.bog-pill-btn.is-current,
+.bog-pill-btn.is-current:hover,
+.bog-pill-btn.is-current.is-open {
+  background: transparent;
+  color: var(--bog-bg);
+}
+
+.bog-pill-indicator {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--bog-text);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+}
+
+.bog-pill-btn:focus-visible {
+  outline: 2px solid var(--bog-accent);
+  outline-offset: 2px;
+}
+
+.bog-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bog-warn);
+  color: #1b1200;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bog-badge.is-critical {
+  background: var(--bog-danger);
+  color: #fff;
+}
+
+.bog-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  min-width: 340px;
+  padding: 8px;
+  /* Fully opaque: page text must never read through the open menu. */
+  background: var(--bog-surface-2);
+  border: 1px solid var(--bog-line-strong);
+  border-radius: 22px;
+  box-shadow:
+    0 36px 80px -24px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -4px);
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.bog-menu.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Invisible bridge so the pointer can travel from the pill to the menu. */
+.bog-menu::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 14px;
+}
+
+.bog-menu-entry {
+  border-radius: 16px;
+  transition: background 0.14s ease;
+}
+
+.bog-menu-entry + .bog-menu-entry {
+  margin-top: 2px;
+}
+
+.bog-menu-entry:not(.is-active):hover {
+  background: var(--bog-surface-3);
+}
+
+/* The current page is lifted into the same solid chip as the current group in the pill. */
+.bog-menu-entry.is-active {
+  background: var(--bog-text);
+}
+
+.bog-menu-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  color: var(--bog-text);
+  text-decoration: none;
+}
+
+.bog-menu-item:hover {
+  color: var(--bog-text);
+}
+
+.bog-menu-item:focus-visible,
+.bog-menu-section:focus-visible {
+  outline: 2px solid var(--bog-accent);
+  outline-offset: -2px;
+}
+
+.bog-menu-entry.is-active .bog-menu-item {
+  color: var(--bog-bg);
+}
+
+.bog-menu-title {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.bog-menu-desc {
+  font-size: 13px;
+  color: var(--bog-muted);
+  font-weight: 550;
+}
+
+.bog-menu-entry.is-active .bog-menu-desc {
+  color: color-mix(in srgb, var(--bog-bg) 62%, transparent);
+}
+
+.bog-menu-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+  padding: 0 12px 12px;
+}
+
+.bog-menu-section {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bog-surface-3);
+  color: var(--bog-text-2);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.bog-menu-section:hover {
+  color: var(--bog-text);
+}
+
+.bog-menu-entry.is-active .bog-menu-section {
+  background: color-mix(in srgb, var(--bog-bg) 10%, transparent);
+  color: var(--bog-bg);
+}
+
+.bog-menu-entry.is-active .bog-menu-section.is-active {
+  background: var(--bog-bg);
+  color: var(--bog-text);
+}
+
+.bog-top-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: end;
+}
+
+.bog-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 8px 0 16px;
+  min-width: 190px;
+  border: 1px solid var(--bog-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bog-surface) 88%, transparent);
+  color: var(--bog-text-2);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.16s ease;
+}
+
+.bog-search:hover {
+  border-color: var(--bog-line-strong);
+  color: var(--bog-text);
+}
+
+.bog-search-label {
+  flex: 1;
+  text-align: left;
+}
+
+.bog-search kbd {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bog-surface-2);
+  border: 1px solid var(--bog-line);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bog-muted);
+}
+
+.bog-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--bog-line);
+  border-radius: 50%;
+  background: var(--bog-surface);
+  color: var(--bog-text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.bog-avatar:hover {
+  border-color: var(--bog-line-strong);
+}
+
+.bog-account-menu {
+  min-width: 230px;
+}
+
+.bog-account-version {
+  padding: 8px 14px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bog-muted);
+}
+
+@media (max-width: 1180px) {
+  .bog-search {
+    min-width: 0;
+  }
+
+  .bog-search-label,
+  .bog-search kbd {
+    display: none;
+  }
+
+  .bog-search {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 1024px) {
+  .bog-top {
+    height: auto;
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+
+  .bog-pill-dock {
+    top: 8px;
+    height: auto;
+    margin-top: 0;
+    padding: 0 var(--bog-gutter) 10px;
+  }
+
+  .bog-pill {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bog-pill-btn {
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .bog-menu {
+    position: fixed;
+    top: calc(var(--bog-menu-top, 118px) + 8px);
+    left: 12px;
+    right: 12px;
+    min-width: 0;
+    max-height: calc(100dvh - var(--bog-menu-top, 118px) - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateY(-4px);
+  }
+
+  .bog-menu.is-open {
+    transform: none;
+  }
+}

@@ -1,0 +1,20 @@
+/* Cards across panel pages: flat surfaces with a hairline border, lift on hover. */
+.bog-shell .ant-card {
+  border-radius: var(--bog-radius);
+  background: var(--bog-surface);
+  box-shadow: none;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.bog-shell .ant-card.ant-card-hoverable:hover {
+  cursor: default;
+  box-shadow: none;
+  border-color: var(--bog-line-strong) !important;
+}
+
+.bog-shell .ant-card .ant-card-actions {
+  background: transparent;
+  border-top-color: var(--bog-line);
+}

@@ -1,0 +1,311 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { Dropdown } from 'antd';
+import type { MenuProps } from 'antd';
+import {
+  DesktopOutlined,
+  LogoutOutlined,
+  MoonFilled,
+  MoonOutlined,
+  SearchOutlined,
+  SunOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+
+import { HttpUtil } from '@/utils';
+import { formatPanelVersion } from '@/lib/panel-version';
+import { themeModeKey, useTheme } from '@/hooks/useTheme';
+import { usePulse } from '@/hooks/usePulse';
+import { useCommandPalette } from '@/components/command-palette/useCommandPalette';
+import { NAV_GROUPS, activeGroupKey, isItemActive, isSectionActive } from './navGroups';
+import type { NavGroup } from './navGroups';
+import BogMark from './BogMark';
+import './TopNav.css';
+
+const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
+const CLOSE_DELAY_MS = 140;
+
+export default function TopNav() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pathname, hash } = useLocation();
+  const { mode, isDark, isUltra, cycleTheme } = useTheme();
+  const { open: openPalette } = useCommandPalette();
+  const { attentionCount, criticalCount } = usePulse();
+
+  // The open menu is tied to the location it was opened on, so navigating closes it.
+  const here = `${pathname}${hash}`;
+  const [openState, setOpenState] = useState<{
+    key: string;
+    at: string;
+  } | null>(null);
+  const openKey = openState && openState.at === here ? openState.key : null;
+  const setOpenKey = useCallback(
+    (key: string | null) => setOpenState(key ? { key, at: here } : null),
+    [here],
+  );
+  const closeTimer = useRef<number | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const currentGroup = activeGroupKey(pathname, hash);
+
+  const cancelClose = useCallback(() => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }, []);
+
+  const scheduleClose = useCallback(() => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setOpenKey(null), CLOSE_DELAY_MS);
+  }, [cancelClose, setOpenKey]);
+
+  useEffect(() => {
+    if (!openKey) return;
+    const onDown = (event: MouseEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) setOpenKey(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenKey(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [openKey, setOpenKey]);
+
+  // The current-group chip slides between pills; positioned straight on the DOM node.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const indicator = indicatorRef.current;
+    if (!nav || !indicator) return;
+    const place = () => {
+      const target = currentGroup
+        ? nav.querySelector<HTMLElement>(`[data-group="${currentGroup}"]`)
+        : null;
+      if (!target) {
+        indicator.style.opacity = '0';
+        return;
+      }
+      indicator.style.opacity = '1';
+      indicator.style.width = `${target.offsetWidth}px`;
+      indicator.style.transform = `translateX(${target.offsetLeft}px)`;
+      // On phones the pill strip scrolls; keep the current group centred in view.
+      if (nav.scrollWidth > nav.clientWidth) {
+        nav.scrollTo({
+          left: target.offsetLeft - (nav.clientWidth - target.offsetWidth) / 2,
+          behavior: 'smooth',
+        });
+      }
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [currentGroup, attentionCount]);
+
+  // The phone menu is fixed-position and hangs under the capsule wherever it is pinned.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (nav && openKey) {
+      nav.style.setProperty('--bog-menu-top', `${nav.getBoundingClientRect().bottom}px`);
+    }
+  }, [openKey]);
+
+  const go = useCallback(
+    (to: string) => {
+      setOpenKey(null);
+      navigate(to);
+    },
+    [navigate, setOpenKey],
+  );
+
+  const onGroupKey = (event: ReactKeyboardEvent, group: NavGroup) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setOpenKey(group.key);
+      window.requestAnimationFrame(() => {
+        navRef.current?.querySelector<HTMLAnchorElement>(`#bog-menu-${group.key} a`)?.focus();
+      });
+    }
+  };
+
+  const themeIcon =
+    mode === 'system' ? (
+      <DesktopOutlined aria-hidden />
+    ) : !isDark ? (
+      <SunOutlined aria-hidden />
+    ) : isUltra ? (
+      <MoonFilled aria-hidden />
+    ) : (
+      <MoonOutlined aria-hidden />
+    );
+
+  const version = window.X_UI_CUR_VER ? formatPanelVersion(window.X_UI_CUR_VER) : '';
+
+  const accountItems: MenuProps['items'] = [
+    {
+      key: 'theme',
+      icon: themeIcon,
+      label: `${t('menu.theme')}: ${t(themeModeKey(mode, isUltra))}`,
+    },
+    { type: 'divider' },
+    {
+      key: 'logout',
+      icon: <LogoutOutlined aria-hidden />,
+      label: t('logout'),
+      danger: true,
+    },
+  ];
+
+  const onAccountClick: MenuProps['onClick'] = async ({ key, domEvent }) => {
+    if (key === 'theme') {
+      domEvent.preventDefault();
+      cycleTheme();
+      return;
+    }
+    if (key === 'logout') {
+      await HttpUtil.post('/logout');
+      window.location.href = window.X_UI_BASE_PATH || '/';
+    }
+  };
+
+  return (
+    <>
+      <header className="bog-top">
+        <a
+          className="bog-brand"
+          href="#/"
+          onClick={(event) => {
+            event.preventDefault();
+            go('/');
+          }}
+          aria-label="bog"
+        >
+          <BogMark />
+          <span className="bog-brand-word">bog</span>
+        </a>
+
+        <div className="bog-top-right">
+          <button type="button" className="bog-search" onClick={openPalette}>
+            <SearchOutlined aria-hidden />
+            <span className="bog-search-label">{t('bog.nav.search')}</span>
+            <kbd>{SHORTCUT_MODIFIER}+K</kbd>
+          </button>
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{ items: accountItems, onClick: onAccountClick }}
+            popupRender={(menuNode) => (
+              <div className="bog-account-menu">
+                {version && <div className="bog-account-version">bog · {version}</div>}
+                {menuNode}
+              </div>
+            )}
+          >
+            <button type="button" className="bog-avatar" aria-label={t('bog.nav.account')}>
+              <UserOutlined aria-hidden />
+            </button>
+          </Dropdown>
+        </div>
+      </header>
+      {/* Pinned on its own: only the capsule floats over the page, never a header band. */}
+      <div className="bog-pill-dock">
+        <nav ref={navRef} className="bog-pill" aria-label={t('bog.nav.label')}>
+          <span ref={indicatorRef} className="bog-pill-indicator" aria-hidden />
+          {NAV_GROUPS.map((group) => {
+            const isOpen = openKey === group.key;
+            const isCurrent = currentGroup === group.key;
+            const badge = group.key === 'pulse' && attentionCount > 0 ? attentionCount : 0;
+            return (
+              <div
+                key={group.key}
+                className="bog-pill-slot"
+                data-group={group.key}
+                onMouseEnter={() => {
+                  cancelClose();
+                  setOpenKey(group.key);
+                }}
+                onMouseLeave={scheduleClose}
+              >
+                <button
+                  type="button"
+                  className={`bog-pill-btn${isCurrent ? ' is-current' : ''}${isOpen ? ' is-open' : ''}`}
+                  aria-expanded={isOpen}
+                  aria-controls={`bog-menu-${group.key}`}
+                  onClick={() => setOpenKey(isOpen ? null : group.key)}
+                  onKeyDown={(event) => onGroupKey(event, group)}
+                >
+                  {t(group.titleKey)}
+                  {badge > 0 && (
+                    <span
+                      className={`bog-badge${criticalCount > 0 ? ' is-critical' : ''}`}
+                      aria-label={t('bog.nav.attention', { count: badge })}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </button>
+                <div
+                  id={`bog-menu-${group.key}`}
+                  className={`bog-menu${isOpen ? ' is-open' : ''}`}
+                  role="menu"
+                  hidden={!isOpen}
+                >
+                  {group.items.map((item) => {
+                    const active = isItemActive(item, pathname, hash);
+                    const sections = item.sections;
+                    return (
+                      <div key={item.to} className={`bog-menu-entry${active ? ' is-active' : ''}`}>
+                        <a
+                          role="menuitem"
+                          href={`#${item.to}`}
+                          className="bog-menu-item"
+                          aria-current={active && !sections?.length ? 'page' : undefined}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            go(item.to);
+                          }}
+                        >
+                          <span className="bog-menu-title">{t(item.titleKey)}</span>
+                          <span className="bog-menu-desc">{t(item.descKey)}</span>
+                        </a>
+                        {sections && sections.length > 1 && (
+                          <div className="bog-menu-sections">
+                            {sections.map((section) => {
+                              const on = isSectionActive(section, item, pathname, hash);
+                              return (
+                                <a
+                                  key={section.to}
+                                  role="menuitem"
+                                  href={`#${section.to}`}
+                                  className={`bog-menu-section${on ? ' is-active' : ''}`}
+                                  aria-current={on ? 'page' : undefined}
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    go(section.to);
+                                  }}
+                                >
+                                  {section.titleKey ? t(section.titleKey) : section.label}
+                                </a>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+      </div>
+    </>
+  );
+}

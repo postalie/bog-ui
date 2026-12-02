@@ -1,0 +1,208 @@
+/* The sign-in screen never scrolls the document: no rubber-band, no pull-to-refresh. */
+html.login-root,
+html.login-root body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.login-app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(380px, 1fr);
+  height: 100dvh;
+  background: var(--bog-bg);
+}
+
+/* ---------- Left: brand panel with the live globe ---------- */
+
+.login-hero {
+  position: relative;
+  margin: 16px 0 16px 16px;
+  border-radius: 32px;
+  border: 1px solid var(--bog-line);
+  background:
+    radial-gradient(90% 80% at 60% 40%, rgba(61, 107, 255, 0.16), transparent 70%),
+    linear-gradient(160deg, #0d1430 0%, #090c18 60%, #07080d 100%);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.login-hero .pulse-globe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+.login-hero-copy {
+  position: absolute;
+  left: clamp(28px, 4vw, 56px);
+  right: clamp(28px, 4vw, 56px);
+  bottom: clamp(28px, 4vw, 52px);
+}
+
+.login-hero-word {
+  display: block;
+  font-family: var(--bog-font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(96px, 13vw, 200px);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  /* Room for the italic g's descender, which runs far below the line box at this size. */
+  padding-bottom: 0.2em;
+  color: var(--bog-text);
+}
+
+.login-hero-copy p {
+  max-width: 26em;
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--bog-text-2);
+}
+
+/* ---------- Right: the form ---------- */
+
+.login-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 88px clamp(20px, 4vw, 56px) 40px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+.login-toolbar {
+  position: absolute;
+  top: 24px;
+  right: clamp(20px, 3vw, 32px);
+  display: flex;
+  gap: 10px;
+}
+
+.toolbar-btn.ant-btn {
+  background: var(--bog-surface);
+  border-color: var(--bog-line);
+  color: var(--bog-text);
+}
+
+.toolbar-btn.ant-btn:hover {
+  border-color: var(--bog-line-strong) !important;
+  color: var(--bog-text) !important;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  margin: auto 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-name {
+  font-family: var(--bog-font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: -0.05em;
+  color: var(--bog-text);
+}
+
+.welcome {
+  margin: 36px 0 0;
+  font-size: clamp(40px, 4.2vw, 56px);
+  color: var(--bog-text);
+}
+
+.login-subtitle {
+  margin: 14px 0 30px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bog-text-2);
+}
+
+.login-loading {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+}
+
+.login-form .ant-form-item {
+  margin-bottom: 18px;
+}
+
+.login-form .ant-form-item-label > label {
+  font-weight: 700;
+  color: var(--bog-text-2);
+}
+
+.login-form .ant-input-affix-wrapper-lg {
+  height: 52px;
+  border-radius: 16px;
+  padding-inline: 16px;
+}
+
+.login-form .ant-input-prefix {
+  margin-inline-end: 10px;
+  color: var(--bog-muted);
+}
+
+.login-form input.ant-input:-webkit-autofill,
+.login-form input.ant-input:-webkit-autofill:hover,
+.login-form input.ant-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--bog-text);
+  caret-color: var(--bog-text);
+  transition: background-color 9999s ease-out 0s;
+}
+
+.submit-row {
+  margin: 10px 0 0;
+}
+
+.submit-row .ant-btn-lg {
+  height: 54px;
+  font-size: 16px;
+}
+
+/* ---------- Narrow screens: globe becomes a quiet backdrop ---------- */
+
+@media (max-width: 900px) {
+  .login-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-hero {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--bog-bg);
+    opacity: 0.32;
+  }
+
+  .login-hero-copy {
+    display: none;
+  }
+
+  .login-side {
+    z-index: 1;
+    padding: 80px 20px max(28px, env(safe-area-inset-bottom));
+  }
+
+  .welcome {
+    margin-top: 28px;
+  }
+}

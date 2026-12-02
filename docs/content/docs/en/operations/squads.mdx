@@ -1,0 +1,100 @@
+---
+title: Squads
+description: Give clients a squad instead of picking keys — the squad decides their keys, their order and the client-side balancers in the JSON subscription.
+icon: Network
+---
+
+A **squad** is a client template: an ordered list of **keys** (inbounds) and
+**client-side balancers** built from those keys. A client in a squad gets
+exactly the squad's keys, in the squad's order. Edit the squad and every member
+is re-synced — keys that left are detached, new ones are attached.
+
+## In the panel
+
+**Users → Squads → New squad**
+
+1. Name the squad.
+2. Pick the **subscription format** — what a member's subscription link returns:
+   - **Share links** — plain `vless://`, `vmess://`, … links any client app imports;
+   - **JSON (Xray)** — ready Xray configs; only this format can carry balancers.
+3. **Add key** for every inbound the members should get.
+4. With JSON, **Add balancer** to build a client-side balancer from some of the keys:
+   - `leastPing` — the member with the lowest probe latency;
+   - `leastLoad` — the least loaded member, with an optional **cost** per key
+     (a higher cost is picked less often, empty means 1);
+   - `random`, `roundRobin`.
+5. Drag rows by the handle: the subscription lists keys and balancers in this order.
+
+Then open a client and choose the squad in the **Squad** field. New clients start
+in the first squad.
+
+<Callout>
+  A member's ordinary subscription link returns the squad's format — no separate
+  JSON link is needed. Each balancer becomes one extra config with
+  `routing.balancers` and a `burstObservatory`; its probe settings live in
+  **Settings → Subscription → Formats → Observatory**.
+</Callout>
+
+## Over the API
+
+All calls take an API token (`Authorization: Bearer <token>`) and a JSON body.
+
+### 1. Create a squad
+
+```bash
+curl -X POST https://panel.example.com/panel/api/squads \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "name": "premium",
+    "subFormat": "json",
+    "items": [
+      { "type": "balancer", "remark": "Auto", "strategy": "leastLoad",
+        "inboundIds": [3, 5], "costs": { "5": 2 } },
+      { "type": "inbound", "inboundId": 3 },
+      { "type": "inbound", "inboundId": 5 }
+    ]
+  }'
+```
+
+The response holds the squad with its `id`. `GET /panel/api/squads` lists them all.
+
+### 2. Create a user in the squad
+
+Pass `squadId` instead of `inboundIds` — the squad decides the keys:
+
+```bash
+curl -X POST https://panel.example.com/panel/api/clients/add \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{
+    "client": {
+      "email": "alice",
+      "totalGB": 53687091200,
+      "expiryTime": 1735689600000,
+      "enable": true
+    },
+    "squadId": 1
+  }'
+```
+
+Credentials (UUID, passwords, keys) are generated for every key of the squad.
+An unknown `squadId` rejects the call.
+
+### 3. Move existing users
+
+```bash
+curl -X POST https://panel.example.com/panel/api/squads/assign \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{ "squadId": 1, "emails": ["alice", "bob"] }'
+```
+
+`squadId: 0` takes users out of their squad; they keep their current keys, which
+are then managed by hand.
+
+### Rules
+
+- `subFormat` is `links` (default) or `json`; balancers need `json`.
+- A squad needs at least one key; a key can appear once.
+- Only inbounds that hand out clients can be keys (not `http`, `mixed`, `tunnel`).
+- A balancer may only use keys of its own squad.
+- A squad with members cannot be deleted — move them first.
+- Deleting an inbound removes it from every squad and balancer.

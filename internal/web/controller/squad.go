@@ -1,0 +1,143 @@
+package controller
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+)
+
+// SquadController manages squads: the keys and client-side balancers a client inherits.
+type SquadController struct {
+	squadService   service.SquadService
+	inboundService service.InboundService
+	xrayService    service.XrayService
+}
+
+// SquadBody is the editable part of a squad.
+type SquadBody struct {
+	Name      string            `json:"name" example:"premium"`
+	SubFormat string            `json:"subFormat" example:"json"`
+	Items     []model.SquadItem `json:"items"`
+}
+
+// SquadAssignBody moves clients into a squad; squadId 0 releases them to hand-picked keys.
+type SquadAssignBody struct {
+	SquadId int      `json:"squadId" example:"1"`
+	Emails  []string `json:"emails" example:"[\"alice\"]"`
+}
+
+func NewSquadController(g *gin.RouterGroup) *SquadController {
+	a := &SquadController{}
+	g = g.Group("/squads")
+	g.GET("", a.list)
+	g.GET("/:id", a.get)
+	g.POST("", a.create)
+	g.POST("/assign", a.assign)
+	g.POST("/:id", a.update)
+	g.POST("/:id/del", a.del)
+	return a
+}
+
+func squadID(c *gin.Context) (int, bool) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id < 1 {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), fmt.Errorf("invalid squad id %q", c.Param("id")))
+		return 0, false
+	}
+	return id, true
+}
+
+func (a *SquadController) list(c *gin.Context) {
+	squads, err := a.squadService.List()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, squads, nil)
+}
+
+func (a *SquadController) get(c *gin.Context) {
+	id, ok := squadID(c)
+	if !ok {
+		return
+	}
+	squad, err := a.squadService.Get(id)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, squad, nil)
+}
+
+func (a *SquadController) create(c *gin.Context) {
+	var body SquadBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	squad, err := a.squadService.Create(&model.Squad{Name: body.Name, SubFormat: body.SubFormat, Items: body.Items})
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.squads.toasts.saved"), squad, nil)
+}
+
+func (a *SquadController) update(c *gin.Context) {
+	id, ok := squadID(c)
+	if !ok {
+		return
+	}
+	var body SquadBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	squad, needRestart, err := a.squadService.Update(&a.inboundService, id, &model.Squad{Name: body.Name, SubFormat: body.SubFormat, Items: body.Items})
+	// Members already moved before a failure keep their new keys, and those still need it.
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	if squad != nil {
+		notifyClientsChanged()
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.squads.toasts.saved"), squad, nil)
+}
+
+func (a *SquadController) del(c *gin.Context) {
+	id, ok := squadID(c)
+	if !ok {
+		return
+	}
+	if err := a.squadService.Delete(id); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.squads.toasts.deleted"), id, nil)
+}
+
+func (a *SquadController) assign(c *gin.Context) {
+	var body SquadAssignBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	needRestart, err := a.squadService.Assign(&a.inboundService, body.Emails, body.SquadId)
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	notifyClientsChanged()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonMsgObj(c, I18nWeb(c, "pages.squads.toasts.assigned"), len(body.Emails), nil)
+}

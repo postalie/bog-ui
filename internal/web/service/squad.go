@@ -1,0 +1,367 @@
+package service
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+
+	"gorm.io/gorm"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+)
+
+const squadNameMaxLen = 64
+
+var squadBalancerStrategies = map[string]struct{}{
+	"leastLoad":  {},
+	"leastPing":  {},
+	"random":     {},
+	"roundRobin": {},
+}
+
+// squadKeyProtocols are the protocols a subscription can hand out, so the ones a key may use.
+var squadKeyProtocols = map[model.Protocol]struct{}{
+	model.VMESS: {}, model.VLESS: {}, model.Trojan: {}, model.Shadowsocks: {}, model.Hysteria: {},
+	model.WireGuard: {}, model.AmneziaWG: {}, model.MTProto: {}, model.TUIC: {}, model.MASQUE: {},
+}
+
+// SquadService manages squads. A member's keys always equal its squad's: every write that
+// changes either side reconciles the client_inbounds links through ClientService.
+type SquadService struct {
+	clientService ClientService
+}
+
+func (s *SquadService) List() ([]*model.Squad, error) {
+	var squads []*model.Squad
+	if err := database.GetDB().Order("name asc").Find(&squads).Error; err != nil {
+		return nil, err
+	}
+	var counts []struct {
+		SquadId int
+		Count   int
+	}
+	if err := database.GetDB().Model(&model.ClientRecord{}).
+		Select("squad_id, count(*) as count").Where("squad_id > 0").
+		Group("squad_id").Scan(&counts).Error; err != nil {
+		return nil, err
+	}
+	byId := make(map[int]int, len(counts))
+	for _, c := range counts {
+		byId[c.SquadId] = c.Count
+	}
+	for _, squad := range squads {
+		squad.Members = byId[squad.Id]
+	}
+	return squads, nil
+}
+
+func (s *SquadService) Get(id int) (*model.Squad, error) {
+	var squad model.Squad
+	if err := database.GetDB().First(&squad, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, common.NewErrorf("squad %d not found", id)
+		}
+		return nil, err
+	}
+	var members int64
+	if err := database.GetDB().Model(&model.ClientRecord{}).
+		Where("squad_id = ?", id).Count(&members).Error; err != nil {
+		return nil, err
+	}
+	squad.Members = int(members)
+	return &squad, nil
+}
+
+func (s *SquadService) validate(squad *model.Squad) error {
+	squad.Name = strings.TrimSpace(squad.Name)
+	if squad.Name == "" {
+		return common.NewError("squad name is required")
+	}
+	if len([]rune(squad.Name)) > squadNameMaxLen {
+		return common.NewErrorf("squad name too long (max %d)", squadNameMaxLen)
+	}
+	switch squad.SubFormat {
+	case "":
+		squad.SubFormat = model.SquadFormatLinks
+	case model.SquadFormatLinks, model.SquadFormatJSON:
+	default:
+		return common.NewErrorf("invalid squad subscription format %q", squad.SubFormat)
+	}
+	keys := make(map[int]struct{})
+	for i := range squad.Items {
+		item := &squad.Items[i]
+		if item.Type != model.SquadItemInbound {
+			continue
+		}
+		if _, dup := keys[item.InboundId]; dup {
+			return common.NewErrorf("inbound %d is listed twice", item.InboundId)
+		}
+		var inbound model.Inbound
+		if err := database.GetDB().Select("id", "protocol").First(&inbound, item.InboundId).Error; err != nil {
+			return common.NewErrorf("inbound %d not found", item.InboundId)
+		}
+		if _, ok := squadKeyProtocols[inbound.Protocol]; !ok {
+			return common.NewErrorf("inbound %d (%s) has no clients to hand out", item.InboundId, inbound.Protocol)
+		}
+		keys[item.InboundId] = struct{}{}
+		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId}
+	}
+	if len(keys) == 0 {
+		return common.NewError("a squad needs at least one key")
+	}
+	for i := range squad.Items {
+		item := &squad.Items[i]
+		switch item.Type {
+		case model.SquadItemInbound:
+		case model.SquadItemBalancer:
+			// Only an Xray JSON config can carry a balancer; share links have no place for one.
+			if squad.SubFormat != model.SquadFormatJSON {
+				return common.NewError("balancers need the JSON subscription format")
+			}
+			if err := validateSquadBalancer(item, keys); err != nil {
+				return err
+			}
+		default:
+			return common.NewErrorf("unknown squad item type %q", item.Type)
+		}
+	}
+	return nil
+}
+
+func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {
+	item.InboundId = 0
+	item.Remark = strings.TrimSpace(item.Remark)
+	if item.Remark == "" {
+		return common.NewError("balancer name is required")
+	}
+	if len(item.Remark) > 256 {
+		return common.NewError("balancer name too long (max 256)")
+	}
+	if item.Strategy == "" {
+		item.Strategy = "random"
+	}
+	if _, ok := squadBalancerStrategies[item.Strategy]; !ok {
+		return common.NewErrorf("invalid balancer strategy %q", item.Strategy)
+	}
+	item.InboundIds = uniqueInts(item.InboundIds)
+	if len(item.InboundIds) == 0 {
+		return common.NewErrorf("balancer %q needs at least one key", item.Remark)
+	}
+	for _, id := range item.InboundIds {
+		if _, ok := keys[id]; !ok {
+			return common.NewErrorf("balancer %q uses inbound %d, which is not a key of this squad", item.Remark, id)
+		}
+	}
+	if item.Strategy != "leastLoad" {
+		item.Costs = nil
+		return nil
+	}
+	for id, cost := range item.Costs {
+		if !slices.Contains(item.InboundIds, id) {
+			delete(item.Costs, id)
+			continue
+		}
+		// xray decodes costs as float32; anything outside that range makes it reject the config.
+		if cost <= 0 || cost > math.MaxFloat32 || cost < math.SmallestNonzeroFloat32 {
+			return common.NewErrorf("balancer %q: cost must be a positive number", item.Remark)
+		}
+	}
+	if len(item.Costs) == 0 {
+		item.Costs = nil
+	}
+	return nil
+}
+
+func (s *SquadService) Create(squad *model.Squad) (*model.Squad, error) {
+	squad.Id = 0
+	if err := s.validate(squad); err != nil {
+		return nil, err
+	}
+	if err := database.GetDB().Create(squad).Error; err != nil {
+		return nil, squadWriteError(err, squad.Name)
+	}
+	return squad, nil
+}
+
+// Update stores the squad and brings every member's keys in line with it.
+func (s *SquadService) Update(inboundSvc *InboundService, id int, squad *model.Squad) (*model.Squad, bool, error) {
+	if err := s.validate(squad); err != nil {
+		return nil, false, err
+	}
+	current, err := s.Get(id)
+	if err != nil {
+		return nil, false, err
+	}
+	current.Name = squad.Name
+	current.SubFormat = squad.SubFormat
+	current.Items = squad.Items
+	if err := database.GetDB().Save(current).Error; err != nil {
+		return nil, false, squadWriteError(err, squad.Name)
+	}
+	defer InvalidateSubData()
+	emails, err := squadMemberEmails(id)
+	if err != nil {
+		return current, false, err
+	}
+	needRestart, err := s.reconcile(inboundSvc, emails, current.KeyIds())
+	return current, needRestart, err
+}
+
+// Delete refuses a squad that still has members: their keys would lose their owner silently.
+func (s *SquadService) Delete(id int) error {
+	var members int64
+	if err := database.GetDB().Model(&model.ClientRecord{}).Where("squad_id = ?", id).Count(&members).Error; err != nil {
+		return err
+	}
+	if members > 0 {
+		return common.NewErrorf("squad still has %d client(s); move them to another squad first", members)
+	}
+	res := database.GetDB().Delete(&model.Squad{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return common.NewErrorf("squad %d not found", id)
+	}
+	return nil
+}
+
+// Assign moves clients into a squad (0 leaves them on their current keys, picked by hand
+// from then on) and gives each exactly the squad's keys.
+func (s *SquadService) Assign(inboundSvc *InboundService, emails []string, squadId int) (bool, error) {
+	if len(emails) == 0 {
+		return false, nil
+	}
+	var squad *model.Squad
+	if squadId > 0 {
+		var err error
+		if squad, err = s.Get(squadId); err != nil {
+			return false, err
+		}
+	}
+	for _, email := range emails {
+		if _, err := s.clientService.GetRecordByEmail(nil, email); err != nil {
+			return false, fmt.Errorf("%s: %w", email, err)
+		}
+	}
+	if err := database.GetDB().Model(&model.ClientRecord{}).Where("email IN ?", emails).
+		Update("squad_id", squadId).Error; err != nil {
+		return false, err
+	}
+	defer InvalidateSubData()
+	if squad == nil {
+		return false, nil
+	}
+	return s.reconcile(inboundSvc, emails, squad.KeyIds())
+}
+
+// reconcile detaches every key outside target and attaches the missing ones.
+func (s *SquadService) reconcile(inboundSvc *InboundService, emails []string, target []int) (bool, error) {
+	if len(emails) == 0 {
+		return false, nil
+	}
+	var extra []int
+	err := database.GetDB().Model(&model.ClientInbound{}).
+		Joins("JOIN clients ON clients.id = client_inbounds.client_id").
+		Where("clients.email IN ?", emails).
+		Distinct().Pluck("client_inbounds.inbound_id", &extra).Error
+	if err != nil {
+		return false, err
+	}
+	extra = slices.DeleteFunc(extra, func(id int) bool { return slices.Contains(target, id) })
+	needRestart := false
+	var problems []string
+	if len(extra) > 0 {
+		detached, nr, err := s.clientService.BulkDetach(inboundSvc, emails, extra)
+		if err != nil {
+			return nr, err
+		}
+		needRestart = nr
+		problems = append(problems, detached.Errors...)
+	}
+	attached, nr, err := s.clientService.BulkAttach(inboundSvc, emails, target)
+	needRestart = needRestart || nr
+	if err != nil {
+		return needRestart, err
+	}
+	problems = append(problems, attached.Errors...)
+	if len(problems) > 0 {
+		return needRestart, common.NewError(strings.Join(problems, "; "))
+	}
+	return needRestart, nil
+}
+
+// dropInboundFromSquads removes a deleted inbound from every squad's keys and balancers;
+// SQLite reuses freed ids, so a stale one would later hand members an unrelated inbound.
+func dropInboundFromSquads(tx *gorm.DB, id int) error {
+	var squads []model.Squad
+	if err := tx.Find(&squads).Error; err != nil {
+		return err
+	}
+	for i := range squads {
+		changed := false
+		items := squads[i].Items[:0]
+		for _, item := range squads[i].Items {
+			switch {
+			case item.Type == model.SquadItemInbound && item.InboundId == id:
+				changed = true
+				continue
+			case item.Type == model.SquadItemBalancer && slices.Contains(item.InboundIds, id):
+				changed = true
+				item.InboundIds = slices.DeleteFunc(item.InboundIds, func(x int) bool { return x == id })
+				delete(item.Costs, id)
+				if len(item.InboundIds) == 0 {
+					continue
+				}
+			}
+			items = append(items, item)
+		}
+		if !changed {
+			continue
+		}
+		squads[i].Items = items
+		if err := tx.Save(&squads[i]).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// applyPayloadSquad replaces a create payload's keys with its squad's.
+func applyPayloadSquad(payload *ClientCreatePayload) error {
+	if payload.SquadId <= 0 {
+		payload.SquadId = 0
+		return nil
+	}
+	var squad model.Squad
+	if err := database.GetDB().First(&squad, payload.SquadId).Error; err != nil {
+		return common.NewErrorf("squad %d not found", payload.SquadId)
+	}
+	payload.InboundIds = squad.KeyIds()
+	return nil
+}
+
+func setClientSquad(email string, squadId int) error {
+	if squadId <= 0 {
+		return nil
+	}
+	return database.GetDB().Model(&model.ClientRecord{}).Where("email = ?", email).
+		Update("squad_id", squadId).Error
+}
+
+func squadMemberEmails(id int) ([]string, error) {
+	var emails []string
+	err := database.GetDB().Model(&model.ClientRecord{}).Where("squad_id = ?", id).Pluck("email", &emails).Error
+	return emails, err
+}
+
+func squadWriteError(err error, name string) error {
+	if strings.Contains(strings.ToLower(err.Error()), "unique") {
+		return common.NewErrorf("squad name %q is already taken", name)
+	}
+	return err
+}
