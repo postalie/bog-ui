@@ -17,8 +17,8 @@ import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { useHandoutOutbounds } from '@/api/queries/useOutboundTags';
 import { useSquadMutations, useSquadsQuery } from '@/api/queries/useSquads';
 import type { Squad } from '@/schemas/squad';
-import SquadFormModal, { inboundMeta, inboundTitle } from './SquadFormModal';
-import SquadDetail from './SquadDetail';
+import SquadFormDrawer, { inboundMeta, inboundTitle } from './SquadFormDrawer';
+import SquadSettingsDrawer from './SquadSettingsDrawer';
 import './SquadsPage.css';
 
 export default function SquadsPage() {
@@ -65,159 +65,152 @@ export default function SquadsPage() {
       {messageHolder}
       {modalHolder}
       <Layout className="squads-page">
-        {detail ? (
-          <SquadDetail
-            squad={detail}
-            onBack={() => showSquad(null)}
-            onEditKeys={() => openForm(detail)}
-          />
-        ) : (
-          <>
-            <div className="squads-toolbar">
-              <p className="squads-intro">{t('pages.squads.intro')}</p>
-              <Button
-                type="primary"
-                icon={<PlusOutlined aria-hidden />}
-                onClick={() => openForm(null)}
-              >
-                {t('pages.squads.add')}
-              </Button>
+        <div className="squads-toolbar">
+          <p className="squads-intro">{t('pages.squads.intro')}</p>
+          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => openForm(null)}>
+            {t('pages.squads.add')}
+          </Button>
+        </div>
+        <Spin aria-live="off" spinning={!fetched} delay={200} size="large">
+          {fetchError ? (
+            <Result
+              status="error"
+              title={t('somethingWentWrong')}
+              subTitle={fetchError}
+              extra={
+                <Button loading={loading} onClick={() => refetch()}>
+                  {t('refresh')}
+                </Button>
+              }
+            />
+          ) : fetched && squads.length === 0 ? (
+            <div className="squads-empty">
+              <Empty description={t('pages.squads.empty')} />
             </div>
-            <Spin aria-live="off" spinning={!fetched} delay={200} size="large">
-              {fetchError ? (
-                <Result
-                  status="error"
-                  title={t('somethingWentWrong')}
-                  subTitle={fetchError}
-                  extra={
-                    <Button loading={loading} onClick={() => refetch()}>
-                      {t('refresh')}
-                    </Button>
-                  }
-                />
-              ) : fetched && squads.length === 0 ? (
-                <div className="squads-empty">
-                  <Empty description={t('pages.squads.empty')} />
-                </div>
-              ) : (
-                <div className="squads-grid">
-                  {squads.map((squad) => {
-                    const keyCount = squad.items.filter(
-                      (item) => item.type === 'inbound' || item.type === 'external',
-                    ).length;
-                    return (
-                      <article key={squad.id} className="squad-card">
-                        <header className="squad-card-head">
-                          <div>
-                            <h3 className="squad-card-name bog-display">
-                              <button
-                                type="button"
-                                className="squad-card-link"
-                                onClick={() => showSquad(squad)}
-                              >
-                                {squad.name}
-                              </button>
-                            </h3>
-                            <div className="squad-card-stats">
-                              <span>
-                                <TeamOutlined aria-hidden />{' '}
-                                {t('pages.squads.members', { count: squad.members })}
-                              </span>
-                              <span>
-                                <KeyOutlined aria-hidden />{' '}
-                                {t('pages.squads.keys', { count: keyCount })}
-                              </span>
-                              <span className={`squad-format is-${squad.subFormat}`}>
-                                {squad.subFormat === 'json'
-                                  ? t('pages.squads.formatJson')
-                                  : t('pages.squads.formatLinks')}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="squad-card-actions">
-                            <Button
-                              type="text"
-                              icon={<SettingOutlined aria-hidden />}
-                              aria-label={t('bog.squad.configure')}
-                              onClick={() => showSquad(squad)}
-                            />
-                            <Button
-                              type="text"
-                              icon={<EditOutlined aria-hidden />}
-                              aria-label={t('edit')}
-                              onClick={() => openForm(squad)}
-                            />
-                            <Tooltip
-                              title={
-                                squad.members > 0 ? t('pages.squads.deleteBlocked') : undefined
-                              }
-                            >
-                              <Button
-                                type="text"
-                                danger
-                                disabled={squad.members > 0}
-                                icon={<DeleteOutlined aria-hidden />}
-                                aria-label={t('delete')}
-                                onClick={() => confirmDelete(squad)}
-                              />
-                            </Tooltip>
-                          </div>
-                        </header>
-                        <ol className="squad-card-lineup">
-                          {squad.items.map((item, index) =>
-                            item.type === 'inbound' ? (
-                              <li key={`k${item.inboundId}`} className="squad-chip is-key">
-                                <span className="squad-chip-pos bog-num">{index + 1}</span>
-                                <span className="squad-chip-title">
-                                  {inboundTitle(optionById.get(item.inboundId), item.inboundId)}
-                                </span>
-                                <span className="squad-chip-meta">
-                                  {inboundMeta(optionById.get(item.inboundId))}
-                                </span>
-                              </li>
-                            ) : item.type === 'route' ? (
-                              <li key={`r${index}`} className="squad-chip is-key">
-                                <span className="squad-chip-title">{item.domains.join(', ')}</span>
-                                <span className="squad-chip-meta">
-                                  {item.target === 'key' ? `#${item.inboundId}` : item.target}
-                                </span>
-                              </li>
-                            ) : item.type === 'external' ? (
-                              <li key={`e${item.inboundId}`} className="squad-chip is-key">
-                                <span className="squad-chip-pos bog-num">{index + 1}</span>
-                                <span className="squad-chip-title">
-                                  {item.remark || item.outboundTag}
-                                </span>
-                                <span className="squad-chip-meta">
-                                  {outboundByTag.get(item.outboundTag)?.protocol ??
-                                    item.outboundTag}
-                                </span>
-                              </li>
-                            ) : (
-                              <li key={`b${index}`} className="squad-chip is-balancer">
-                                <span className="squad-chip-pos bog-num">{index + 1}</span>
-                                <ApartmentOutlined aria-hidden />
-                                <span className="squad-chip-title">{item.remark}</span>
-                                <span className="squad-chip-meta">
-                                  {t(
-                                    `pages.squads.strategy${item.strategy[0].toUpperCase()}${item.strategy.slice(1)}`,
-                                  )}
-                                  {' · '}
-                                  {t('pages.squads.keys', { count: item.inboundIds.length })}
-                                </span>
-                              </li>
-                            ),
-                          )}
-                        </ol>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </Spin>
-          </>
-        )}
-        <SquadFormModal open={formOpen} squad={editing} onClose={() => setFormOpen(false)} />
+          ) : (
+            <div className="squads-grid">
+              {squads.map((squad) => {
+                const keyCount = squad.items.filter(
+                  (item) => item.type === 'inbound' || item.type === 'external',
+                ).length;
+                return (
+                  <article key={squad.id} className="squad-card">
+                    <header className="squad-card-head">
+                      <div>
+                        <h3 className="squad-card-name bog-display">
+                          <button
+                            type="button"
+                            className="squad-card-link"
+                            onClick={() => showSquad(squad)}
+                          >
+                            {squad.name}
+                          </button>
+                        </h3>
+                        <div className="squad-card-stats">
+                          <span>
+                            <TeamOutlined aria-hidden />{' '}
+                            {t('pages.squads.members', {
+                              count: squad.members,
+                            })}
+                          </span>
+                          <span>
+                            <KeyOutlined aria-hidden />{' '}
+                            {t('pages.squads.keys', { count: keyCount })}
+                          </span>
+                          <span className={`squad-format is-${squad.subFormat}`}>
+                            {squad.subFormat === 'json'
+                              ? t('pages.squads.formatJson')
+                              : t('pages.squads.formatLinks')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="squad-card-actions">
+                        <Button
+                          type="text"
+                          icon={<SettingOutlined aria-hidden />}
+                          aria-label={t('bog.squad.configure')}
+                          onClick={() => showSquad(squad)}
+                        />
+                        <Button
+                          type="text"
+                          icon={<EditOutlined aria-hidden />}
+                          aria-label={t('edit')}
+                          onClick={() => openForm(squad)}
+                        />
+                        <Tooltip
+                          title={squad.members > 0 ? t('pages.squads.deleteBlocked') : undefined}
+                        >
+                          <Button
+                            type="text"
+                            danger
+                            disabled={squad.members > 0}
+                            icon={<DeleteOutlined aria-hidden />}
+                            aria-label={t('delete')}
+                            onClick={() => confirmDelete(squad)}
+                          />
+                        </Tooltip>
+                      </div>
+                    </header>
+                    <ol className="squad-card-lineup">
+                      {squad.items.map((item, index) =>
+                        item.type === 'inbound' ? (
+                          <li key={`k${item.inboundId}`} className="squad-chip is-key">
+                            <span className="squad-chip-pos bog-num">{index + 1}</span>
+                            <span className="squad-chip-title">
+                              {inboundTitle(optionById.get(item.inboundId), item.inboundId)}
+                            </span>
+                            <span className="squad-chip-meta">
+                              {inboundMeta(optionById.get(item.inboundId))}
+                            </span>
+                          </li>
+                        ) : item.type === 'route' ? (
+                          <li key={`r${index}`} className="squad-chip is-key">
+                            <span className="squad-chip-title">{item.domains.join(', ')}</span>
+                            <span className="squad-chip-meta">
+                              {item.target === 'key' ? `#${item.inboundId}` : item.target}
+                            </span>
+                          </li>
+                        ) : item.type === 'external' ? (
+                          <li key={`e${item.inboundId}`} className="squad-chip is-key">
+                            <span className="squad-chip-pos bog-num">{index + 1}</span>
+                            <span className="squad-chip-title">
+                              {item.remark || item.outboundTag}
+                            </span>
+                            <span className="squad-chip-meta">
+                              {outboundByTag.get(item.outboundTag)?.protocol ?? item.outboundTag}
+                            </span>
+                          </li>
+                        ) : (
+                          <li key={`b${index}`} className="squad-chip is-balancer">
+                            <span className="squad-chip-pos bog-num">{index + 1}</span>
+                            <ApartmentOutlined aria-hidden />
+                            <span className="squad-chip-title">{item.remark}</span>
+                            <span className="squad-chip-meta">
+                              {t(
+                                `pages.squads.strategy${item.strategy[0].toUpperCase()}${item.strategy.slice(1)}`,
+                              )}
+                              {' · '}
+                              {t('pages.squads.keys', {
+                                count: item.inboundIds.length,
+                              })}
+                            </span>
+                          </li>
+                        ),
+                      )}
+                    </ol>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </Spin>
+        <SquadSettingsDrawer
+          squad={detail}
+          open={detail !== null}
+          onClose={() => showSquad(null)}
+          onEditKeys={openForm}
+        />
+        <SquadFormDrawer open={formOpen} squad={editing} onClose={() => setFormOpen(false)} />
       </Layout>
     </ConfigProvider>
   );

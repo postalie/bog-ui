@@ -5,10 +5,10 @@ import type { FieldPath } from 'react-hook-form';
 import {
   Alert,
   Button,
+  Drawer,
   Form,
   Input,
   InputNumber,
-  Modal,
   Segmented,
   Select,
   Typography,
@@ -73,13 +73,13 @@ export function inboundMeta(option: InboundOption | undefined): string {
 
 const { Text } = Typography;
 
-interface SquadFormModalProps {
+interface SquadFormDrawerProps {
   open: boolean;
   squad: Squad | null;
   onClose: () => void;
 }
 
-export default function SquadFormModal({ open, squad, onClose }: SquadFormModalProps) {
+export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawerProps) {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
   const { data: inboundOptions = [] } = useInboundOptions();
@@ -90,10 +90,18 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   const listRef = useRef<HTMLDivElement>(null);
 
   const methods = useForm<SquadFormValues>({
-    defaultValues: { name: '', subFormat: 'links', items: [], settings: EMPTY_SQUAD_SETTINGS },
+    defaultValues: {
+      name: '',
+      subFormat: 'links',
+      items: [],
+      settings: EMPTY_SQUAD_SETTINGS,
+    },
   });
   const { control, reset, getValues, setValue, setError } = methods;
-  const { fields, append, remove, move } = useFieldArray({ control, name: 'items' });
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: 'items',
+  });
   const items = useWatch({ control, name: 'items' }) ?? [];
   const subFormat = useWatch({ control, name: 'subFormat' }) ?? 'links';
   const hasBalancers = items.some((item) => item.type === 'balancer');
@@ -192,7 +200,9 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       if (issue && issue.path.length > 0) {
-        setError(issue.path.join('.') as FieldPath<SquadFormValues>, { message: issue.message });
+        setError(issue.path.join('.') as FieldPath<SquadFormValues>, {
+          message: issue.message,
+        });
       }
       messageApi.error(t(issue?.message ?? 'somethingWentWrong'));
       return;
@@ -217,21 +227,22 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   return (
     <>
       {contextHolder}
-      <Modal
+      <Drawer
         open={open}
         title={squad ? t('pages.squads.edit') : t('pages.squads.add')}
-        width={760}
+        placement="right"
+        size="min(720px, 100vw)"
         destroyOnHidden
-        onCancel={onClose}
-        className="squad-form-modal"
-        footer={[
-          <Button key="cancel" onClick={onClose}>
-            {t('cancel')}
-          </Button>,
-          <Button key="save" type="primary" loading={saving} onClick={submit}>
-            {t('save')}
-          </Button>,
-        ]}
+        onClose={onClose}
+        className="squad-drawer squad-form-drawer"
+        footer={
+          <div className="squad-drawer-footer">
+            <Button onClick={onClose}>{t('cancel')}</Button>
+            <Button type="primary" loading={saving} onClick={submit}>
+              {t('save')}
+            </Button>
+          </div>
+        }
       >
         <FormProvider {...methods}>
           <Form layout="vertical" component="div">
@@ -479,7 +490,9 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                                       placeholder="1"
                                       value={costsField.value?.[String(id)] ?? null}
                                       onChange={(value) => {
-                                        const next = { ...(costsField.value ?? {}) };
+                                        const next = {
+                                          ...(costsField.value ?? {}),
+                                        };
                                         if (typeof value === 'number' && value > 0) {
                                           next[String(id)] = value;
                                         } else {
@@ -556,7 +569,12 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
               {subFormat === 'json' && (
                 <Button
                   onClick={() =>
-                    append({ type: 'route', domains: [], target: 'direct', inboundId: 0 })
+                    append({
+                      type: 'route',
+                      domains: [],
+                      target: 'direct',
+                      inboundId: 0,
+                    })
                   }
                 >
                   {t('bog.routing.add')}
@@ -565,7 +583,7 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
             </div>
           </Form>
         </FormProvider>
-      </Modal>
+      </Drawer>
     </>
   );
 }
