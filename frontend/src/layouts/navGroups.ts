@@ -99,8 +99,16 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'system',
     titleKey: 'bog.nav.system',
     items: [
-      { to: '/settings#domains', titleKey: 'bog.deployment.title', descKey: 'bog.deployment.help' },
-      { to: '/settings#plugins', titleKey: 'bog.plugins.title', descKey: 'bog.plugins.help' },
+      {
+        to: '/settings#domains',
+        titleKey: 'bog.deployment.title',
+        descKey: 'bog.nav.domainsDesc',
+      },
+      {
+        to: '/settings#plugins',
+        titleKey: 'bog.plugins.title',
+        descKey: 'bog.nav.pluginsDesc',
+      },
       {
         to: '/settings#general',
         titleKey: 'pages.settings.panelSettings',

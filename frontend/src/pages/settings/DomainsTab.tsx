@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, Input, Space, Switch, message } from 'antd';
+import { Button, Input, Switch, message } from 'antd';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { SettingListItem } from '@/components/ui';
 import { runDeploymentJob } from '@/api/deployment';
@@ -35,59 +36,68 @@ export default function DomainsTab({ allSetting, updateSetting, onApplied, canAp
     }
   }
   return (
-    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+    <>
       {holder}
-      <Alert
-        type="info"
-        showIcon
-        title={t('bog.deployment.title')}
-        description={t('bog.deployment.help')}
-      />
-      <SettingListItem title={t('bog.deployment.panel')}>
+      <SettingListItem paddings="small" title={t('bog.deployment.panel')}>
         <Input
           value={allSetting.webDomain}
+          placeholder="panel.example.com"
           onChange={(e) => updateSetting({ webDomain: e.target.value })}
         />
       </SettingListItem>
-      <SettingListItem title={t('bog.deployment.subscription')}>
+      <SettingListItem paddings="small" title={t('bog.deployment.subscription')}>
         <Input
           value={allSetting.subDomain}
+          placeholder="sub.example.com"
           onChange={(e) => updateSetting({ subDomain: e.target.value })}
         />
       </SettingListItem>
-      <SettingListItem title={t('bog.deployment.inbound')}>
+      <SettingListItem paddings="small" title={t('bog.deployment.inbound')}>
         <Input
           value={allSetting.inboundDomain}
+          placeholder="vpn.example.com"
           onChange={(e) => updateSetting({ inboundDomain: e.target.value })}
         />
       </SettingListItem>
-      <SettingListItem title={t('bog.deployment.nginx')}>
+      <SettingListItem paddings="small" title={t('bog.deployment.nginx')}>
         <Switch
           checked={allSetting.nginxEnabled}
           onChange={(nginxEnabled) => updateSetting({ nginxEnabled })}
         />
       </SettingListItem>
-      <SettingListItem title={t('bog.deployment.email')}>
+      <SettingListItem paddings="small" title={t('bog.deployment.email')}>
         <Input
           value={allSetting.acmeEmail}
+          placeholder="admin@example.com"
           onChange={(e) => updateSetting({ acmeEmail: e.target.value })}
         />
       </SettingListItem>
-      <Button
-        type="primary"
-        loading={busy}
-        disabled={!canApply || !allSetting.webDomain}
-        onClick={apply}
+      <SettingListItem
+        paddings="small"
+        title={t('bog.deployment.title')}
+        description={t('bog.deployment.help')}
       >
-        {t('bog.deployment.apply')}
-      </Button>
-      <SettingListItem title={t('bog.access.asnTitle')} description={t('bog.access.asnHelp')}>
+        <Button
+          type="primary"
+          icon={<SafetyCertificateOutlined aria-hidden />}
+          loading={busy}
+          disabled={!canApply || !allSetting.webDomain}
+          onClick={apply}
+        >
+          {t('bog.deployment.apply')}
+        </Button>
+      </SettingListItem>
+      <SettingListItem
+        paddings="small"
+        title={t('bog.access.asnTitle')}
+        description={t('bog.access.asnHelp')}
+      >
         <Input.TextArea
-          rows={8}
+          autoSize={{ minRows: 3, maxRows: 12 }}
           value={allSetting.asnNetworks}
           onChange={(e) => updateSetting({ asnNetworks: e.target.value })}
         />
       </SettingListItem>
-    </Space>
+    </>
   );
 }
