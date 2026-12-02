@@ -55,6 +55,10 @@ ReadWriteDirectories=-/etc/x-ui -/usr/local/x-ui -/var/log/x-ui
 # (#6796). Reopen only /proc/sys/net: kernel.* (core_pattern among them) stays read-only.
 # No ReadWriteDirectories alias needed: ProtectKernelTunables itself requires systemd 232.
 ReadWritePaths=-/proc/sys/net
+# The config check's one-click "open port" runs ufw, which saves its rules in /etc/ufw;
+# the rest of /etc stays read-only. "-" skips hosts without ufw.
+ReadWritePaths=-/etc/ufw
+ReadWriteDirectories=-/etc/ufw
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes
