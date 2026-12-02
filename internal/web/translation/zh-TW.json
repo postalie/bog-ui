@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "訂閱到期日期顯示為月底",
       "subCalendarExpireInclusiveDesc": "預設關閉。對於按每月 1 日續期、且到期時間為面板時區午夜的用戶端，訂閱到期時間回報為上月最後一秒。真實截止時間和續期不變。用戶端使用自身時區，可能提前一秒顯示過期。",
       "subHwidRejectWithConfig": "HWID 被拒絕時取代設定",
-      "subHwidRejectWithConfigDesc": "缺少 HWID 或達到裝置上限時，回傳 HTTP 200 和無法使用的節點，而非 404。相容的應用程式可在更新時取代已儲存的節點；已複製的設定仍然有效。刪除裝置會釋出名額，但不會永久封鎖該裝置。",
+      "subHwidRejectWithConfigDesc": "當缺少 HWID 或達到裝置上限時，回傳 HTTP 200 並附上下方的裝置狀態設定，而不是 404。相容的應用程式會在更新時取代已儲存的節點；已複製的設定仍然有效。刪除裝置會釋出一個名額。",
       "subInfoNodeEnable": "獨立資訊配置 / 提示節點",
-      "subInfoNodeEnableDesc": "啟用後，備註及剩餘流量/天數將作為單獨的 SOCKS 提示配置顯示在頂部；過期或流量耗盡時僅返回狀態提示。",
-      "subExpiredTemplate": "過期提示範本",
-      "subExpiredTemplateDesc": "使用者訂閱過期時提示配置的備註範本。",
-      "subTrafficDepletedTemplate": "流量耗盡範本",
-      "subTrafficDepletedTemplateDesc": "使用者訂閱流量用盡時提示配置的備註範本。",
+      "subInfoNodeEnableDesc": "在有效訂閱的頂部，以獨立的不可用設定顯示備註與剩餘流量/天數。",
+      "subExpiredTemplate": "訂閱已過期",
+      "subExpiredTemplateDesc": "訂閱過期後取代金鑰下發。",
+      "subTrafficDepletedTemplate": "流量已用盡",
+      "subTrafficDepletedTemplateDesc": "流量配額用盡後取代金鑰下發。",
+      "subStatusConfigsHint": "每行一個設定。分享連結會作為可用設定下發（名稱可使用變數）；一般文字會成為同名的不可用節點。留空即關閉該狀態。",
+      "subHwidRequiredTemplateDesc": "應用程式未傳送 HWID 時下發。",
+      "subHwidRequiredTemplate": "無 HWID",
+      "subDeviceBlockedTemplateDesc": "下發給你封鎖的裝置。",
+      "subDeviceBlockedTemplate": "已封鎖裝置",
+      "subDeviceLimitTemplateDesc": "下發給超出上限的新裝置。",
+      "subDeviceLimitTemplate": "裝置上限",
+      "subDisabledTemplateDesc": "訂閱的所有用戶端都被停用時取代金鑰下發。",
+      "subDisabledTemplate": "訂閱已停用",
       "subHappAutoDetect": "Happ 標頭自動識別",
       "subHappAutoDetectDesc": "當用戶端 User-Agent 顯示為 Happ 時，自動注入 Happ 路由與標頭。",
       "subHappProviderId": "提供者 ID",
@@ -2878,14 +2887,6 @@
     "settings": "設定"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "用戶端流量（最近 24 小時）",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

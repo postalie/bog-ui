@@ -121,6 +121,11 @@ type Status struct {
 		PktUp   uint64 `json:"pktUp"`
 		PktDown uint64 `json:"pktDown"`
 	} `json:"netIO"`
+	// ProxyIO is the rate clients move through proxy inbounds; NetIO counts the whole host.
+	ProxyIO struct {
+		Up   uint64 `json:"up"`
+		Down uint64 `json:"down"`
+	} `json:"proxyIO"`
 	NetTraffic struct {
 		Sent    uint64 `json:"sent"`
 		Recv    uint64 `json:"recv"`
@@ -782,6 +787,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	}
 
 	s.collectNetworkTraffic(status, lastStatus)
+	status.ProxyIO.Up, status.ProxyIO.Down = ProxyRate()
 
 	// TCP/UDP connections
 	status.TcpCount, err = sys.GetTCPCount()
@@ -871,6 +877,8 @@ func (s *ServerService) AppendStatusSample(t time.Time, status *Status) {
 	}
 	appendScopedMetric(status, "netUp", t, float64(status.NetIO.Up))
 	appendScopedMetric(status, "netDown", t, float64(status.NetIO.Down))
+	systemMetrics.append("proxyUp", t, float64(status.ProxyIO.Up))
+	systemMetrics.append("proxyDown", t, float64(status.ProxyIO.Down))
 	systemMetrics.append("diskRead", t, float64(status.DiskIO.Read))
 	systemMetrics.append("diskWrite", t, float64(status.DiskIO.Write))
 	if status.Disk.Total > 0 {

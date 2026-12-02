@@ -280,6 +280,15 @@
           "subClashUserAgentRegex": {
             "type": "string"
           },
+          "subDeviceBlockedTemplate": {
+            "type": "string"
+          },
+          "subDeviceLimitTemplate": {
+            "type": "string"
+          },
+          "subDisabledTemplate": {
+            "type": "string"
+          },
           "subDomain": {
             "type": "string"
           },
@@ -377,6 +386,9 @@
           },
           "subHwidRejectWithConfig": {
             "type": "boolean"
+          },
+          "subHwidRequiredTemplate": {
+            "type": "string"
           },
           "subIncyAnnounceUrl": {
             "type": "string"
@@ -714,6 +726,9 @@
           "subClashRules",
           "subClashURI",
           "subClashUserAgentRegex",
+          "subDeviceBlockedTemplate",
+          "subDeviceLimitTemplate",
+          "subDisabledTemplate",
           "subDomain",
           "subEnable",
           "subEnableRouting",
@@ -746,6 +761,7 @@
           "subHideSettings",
           "subHostSortMode",
           "subHwidRejectWithConfig",
+          "subHwidRequiredTemplate",
           "subIncyAnnounceUrl",
           "subIncyAppAutoDetect",
           "subIncyBannerBgColor",
@@ -1106,6 +1122,15 @@
           "subClashUserAgentRegex": {
             "type": "string"
           },
+          "subDeviceBlockedTemplate": {
+            "type": "string"
+          },
+          "subDeviceLimitTemplate": {
+            "type": "string"
+          },
+          "subDisabledTemplate": {
+            "type": "string"
+          },
           "subDomain": {
             "type": "string"
           },
@@ -1203,6 +1228,9 @@
           },
           "subHwidRejectWithConfig": {
             "type": "boolean"
+          },
+          "subHwidRequiredTemplate": {
+            "type": "string"
           },
           "subIncyAnnounceUrl": {
             "type": "string"
@@ -1547,6 +1575,9 @@
           "subClashRules",
           "subClashURI",
           "subClashUserAgentRegex",
+          "subDeviceBlockedTemplate",
+          "subDeviceLimitTemplate",
+          "subDisabledTemplate",
           "subDomain",
           "subEnable",
           "subEnableRouting",
@@ -1579,6 +1610,7 @@
           "subHideSettings",
           "subHostSortMode",
           "subHwidRejectWithConfig",
+          "subHwidRequiredTemplate",
           "subIncyAnnounceUrl",
           "subIncyAppAutoDetect",
           "subIncyBannerBgColor",
@@ -5928,6 +5960,9 @@
           "panelVersion": {
             "type": "string"
           },
+          "proxyIO": {
+            "description": "ProxyIO is the rate clients move through proxy inbounds; NetIO counts the whole host."
+          },
           "publicIP": {},
           "resourceScope": {
             "type": "string"
@@ -5967,6 +6002,7 @@
           "netTraffic",
           "panelGuid",
           "panelVersion",
+          "proxyIO",
           "publicIP",
           "swap",
           "tcpCount",
@@ -7999,6 +8035,7 @@
                     "networkInterface": null,
                     "panelGuid": "",
                     "panelVersion": "",
+                    "proxyIO": null,
                     "publicIP": null,
                     "resourceScope": "",
                     "swap": null,
@@ -8154,7 +8191,7 @@
             "name": "metric",
             "in": "path",
             "required": true,
-            "description": "cpu | mem | swap | netUp | netDown | pktUp | pktDown | diskRead | diskWrite | diskUsage | tcpCount | udpCount | online | load1 | load5 | load15.",
+            "description": "cpu | mem | swap | netUp | netDown | proxyUp | proxyDown | pktUp | pktDown | diskRead | diskWrite | diskUsage | tcpCount | udpCount | online | load1 | load5 | load15. proxyUp/proxyDown are the bytes per second clients move through proxy inbounds; netUp/netDown count the whole host.",
             "schema": {
               "type": "string"
             }
@@ -18804,6 +18841,7 @@
                 "tcpCount",
                 "udpCount",
                 "netIO",
+                "proxyIO",
                 "netTraffic",
                 "publicIP",
                 "appStats"
@@ -18995,6 +19033,24 @@
                     }
                   }
                 },
+                "proxyIO": {
+                  "type": "object",
+                  "required": [
+                    "up",
+                    "down"
+                  ],
+                  "description": "Bytes per second clients move through proxy inbounds (local Xray and nodes).",
+                  "properties": {
+                    "up": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "down": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                },
                 "netTraffic": {
                   "type": "object",
                   "required": [
@@ -19111,6 +19167,10 @@
                   "down": 2097152,
                   "pktUp": 100,
                   "pktDown": 200
+                },
+                "proxyIO": {
+                  "up": 524288,
+                  "down": 1048576
                 },
                 "netTraffic": {
                   "sent": 4096,

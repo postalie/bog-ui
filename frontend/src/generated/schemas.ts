@@ -254,6 +254,15 @@ export const SCHEMAS: Record<string, unknown> = {
       "subClashUserAgentRegex": {
         "type": "string"
       },
+      "subDeviceBlockedTemplate": {
+        "type": "string"
+      },
+      "subDeviceLimitTemplate": {
+        "type": "string"
+      },
+      "subDisabledTemplate": {
+        "type": "string"
+      },
       "subDomain": {
         "type": "string"
       },
@@ -351,6 +360,9 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "subHwidRejectWithConfig": {
         "type": "boolean"
+      },
+      "subHwidRequiredTemplate": {
+        "type": "string"
       },
       "subIncyAnnounceUrl": {
         "type": "string"
@@ -688,6 +700,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subClashRules",
       "subClashURI",
       "subClashUserAgentRegex",
+      "subDeviceBlockedTemplate",
+      "subDeviceLimitTemplate",
+      "subDisabledTemplate",
       "subDomain",
       "subEnable",
       "subEnableRouting",
@@ -720,6 +735,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHideSettings",
       "subHostSortMode",
       "subHwidRejectWithConfig",
+      "subHwidRequiredTemplate",
       "subIncyAnnounceUrl",
       "subIncyAppAutoDetect",
       "subIncyBannerBgColor",
@@ -1080,6 +1096,15 @@ export const SCHEMAS: Record<string, unknown> = {
       "subClashUserAgentRegex": {
         "type": "string"
       },
+      "subDeviceBlockedTemplate": {
+        "type": "string"
+      },
+      "subDeviceLimitTemplate": {
+        "type": "string"
+      },
+      "subDisabledTemplate": {
+        "type": "string"
+      },
       "subDomain": {
         "type": "string"
       },
@@ -1177,6 +1202,9 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "subHwidRejectWithConfig": {
         "type": "boolean"
+      },
+      "subHwidRequiredTemplate": {
+        "type": "string"
       },
       "subIncyAnnounceUrl": {
         "type": "string"
@@ -1521,6 +1549,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "subClashRules",
       "subClashURI",
       "subClashUserAgentRegex",
+      "subDeviceBlockedTemplate",
+      "subDeviceLimitTemplate",
+      "subDisabledTemplate",
       "subDomain",
       "subEnable",
       "subEnableRouting",
@@ -1553,6 +1584,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subHideSettings",
       "subHostSortMode",
       "subHwidRejectWithConfig",
+      "subHwidRequiredTemplate",
       "subIncyAnnounceUrl",
       "subIncyAppAutoDetect",
       "subIncyBannerBgColor",
@@ -5902,6 +5934,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "panelVersion": {
         "type": "string"
       },
+      "proxyIO": {
+        "description": "ProxyIO is the rate clients move through proxy inbounds; NetIO counts the whole host."
+      },
       "publicIP": {},
       "resourceScope": {
         "type": "string"
@@ -5941,6 +5976,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "netTraffic",
       "panelGuid",
       "panelVersion",
+      "proxyIO",
       "publicIP",
       "swap",
       "tcpCount",

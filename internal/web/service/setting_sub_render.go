@@ -15,6 +15,7 @@ type SubscriptionRenderSettings struct {
 	InfoNodeEnabled         bool
 	ExpiredTemplate         string
 	TrafficDepletedTemplate string
+	DisabledTemplate        string
 	CalendarExpireInclusive bool
 	CalendarExpireLocation  *time.Location
 	// PublicHost is subDomain, else webDomain: the address links fall back to.
@@ -26,7 +27,7 @@ type SubscriptionRenderSettings struct {
 func (s *SettingService) GetSubscriptionRenderSettings() SubscriptionRenderSettings {
 	keys := []string{
 		"subHostSortMode", "datepicker", "subShowIdentityOnAllLinks", "subInfoNodeEnable",
-		"subExpiredTemplate", "subTrafficDepletedTemplate", "subCalendarExpireInclusive", "timeLocation",
+		"subExpiredTemplate", "subTrafficDepletedTemplate", "subDisabledTemplate", "subCalendarExpireInclusive", "timeLocation",
 		"subDomain", "webDomain",
 	}
 	get := s.getString
@@ -62,6 +63,7 @@ func (s *SettingService) GetSubscriptionRenderSettings() SubscriptionRenderSetti
 	settings.InfoNodeEnabled = getBool("subInfoNodeEnable")
 	settings.ExpiredTemplate, _ = get("subExpiredTemplate")
 	settings.TrafficDepletedTemplate, _ = get("subTrafficDepletedTemplate")
+	settings.DisabledTemplate, _ = get("subDisabledTemplate")
 	settings.CalendarExpireInclusive = getBool("subCalendarExpireInclusive")
 	if settings.CalendarExpireInclusive {
 		if value, err := get("timeLocation"); err == nil {

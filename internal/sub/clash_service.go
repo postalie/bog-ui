@@ -164,13 +164,15 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 	traffic.Enable = hasEnabledClient
 	header := subReq.subscriptionUserinfo(traffic)
 
-	if mode, remark := subReq.resolveInfoNodeRemark(subId, emails, traffic, len(proxies) > 0); mode != infoNodeNone {
-		dummyProxy := (statusNode{remark: remark}).clashProxy()
-		if mode == infoNodeExpired || mode == infoNodeDepleted {
-			proxies = []map[string]any{dummyProxy}
-		} else {
-			proxies = append([]map[string]any{dummyProxy}, proxies...)
+	if status := subReq.resolveSubStatus(subId, emails, traffic, len(proxies) > 0); status.replacesKeys() {
+		proxies = s.statusProxies(status.configs, false, status.fallback)
+		if legacy {
+			if proxies = legacyClashProxies(proxies); len(proxies) == 0 {
+				proxies = []map[string]any{statusNode{remark: status.fallback}.clashProxy()}
+			}
 		}
+	} else if status.mode == infoNodeActive {
+		proxies = append(s.statusProxies(status.configs, false, ""), proxies...)
 	}
 
 	if len(proxies) == 0 {

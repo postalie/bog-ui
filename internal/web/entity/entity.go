@@ -65,6 +65,10 @@ type AllSetting struct {
 	SubCalendarExpireInclusive bool   `json:"subCalendarExpireInclusive" form:"subCalendarExpireInclusive"`
 	SubExpiredTemplate         string `json:"subExpiredTemplate" form:"subExpiredTemplate"`
 	SubTrafficDepletedTemplate string `json:"subTrafficDepletedTemplate" form:"subTrafficDepletedTemplate"`
+	SubDisabledTemplate        string `json:"subDisabledTemplate" form:"subDisabledTemplate"`
+	SubDeviceLimitTemplate     string `json:"subDeviceLimitTemplate" form:"subDeviceLimitTemplate"`
+	SubDeviceBlockedTemplate   string `json:"subDeviceBlockedTemplate" form:"subDeviceBlockedTemplate"`
+	SubHwidRequiredTemplate    string `json:"subHwidRequiredTemplate" form:"subHwidRequiredTemplate"`
 	Datepicker                 string `json:"datepicker" form:"datepicker"`
 
 	TgBotEnable     bool   `json:"tgBotEnable" form:"tgBotEnable"`

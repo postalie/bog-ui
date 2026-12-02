@@ -543,7 +543,7 @@ export const sections: readonly Section[] = [
             name: 'metric',
             in: 'path',
             type: 'string',
-            desc: 'cpu | mem | swap | netUp | netDown | pktUp | pktDown | diskRead | diskWrite | diskUsage | tcpCount | udpCount | online | load1 | load5 | load15.',
+            desc: 'cpu | mem | swap | netUp | netDown | proxyUp | proxyDown | pktUp | pktDown | diskRead | diskWrite | diskUsage | tcpCount | udpCount | online | load1 | load5 | load15. proxyUp/proxyDown are the bytes per second clients move through proxy inbounds; netUp/netDown count the whole host.',
           },
           {
             name: 'bucket',

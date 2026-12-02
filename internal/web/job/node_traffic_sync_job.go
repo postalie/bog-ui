@@ -172,6 +172,7 @@ func (j *NodeTrafficSyncJob) Run() {
 	// Derive per-node-inbound speed every tick (keeps the baseline fresh even
 	// with no dashboard open); only broadcast it when someone is watching.
 	inboundSpeed := j.nodeInboundSpeed()
+	service.RecordProxyTraffic("nodes", inboundSpeed, time.Duration(nodeInboundSpeedWindowMs)*time.Millisecond)
 
 	if !websocket.HasClients() {
 		return

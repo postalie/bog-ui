@@ -28,6 +28,16 @@ interface SubscriptionGeneralTabProps {
 }
 
 const PANEL_SETTINGS_TAB = '1';
+const STATUS_CONFIG_KEYS = [
+  'subExpiredTemplate',
+  'subTrafficDepletedTemplate',
+  'subDisabledTemplate',
+] as const;
+const DEVICE_STATUS_CONFIG_KEYS = [
+  'subDeviceLimitTemplate',
+  'subDeviceBlockedTemplate',
+  'subHwidRequiredTemplate',
+] as const;
 const HAPP_SETTINGS_TAB = '5';
 
 export default function SubscriptionGeneralTab({
@@ -106,6 +116,24 @@ export default function SubscriptionGeneralTab({
                   onChange={(v) => updateSetting({ subHwidRejectWithConfig: v })}
                 />
               </SettingListItem>
+              {allSetting.subHwidRejectWithConfig &&
+                DEVICE_STATUS_CONFIG_KEYS.map((key) => (
+                  <SettingListItem
+                    key={key}
+                    paddings="small"
+                    title={t(`pages.settings.${key}`)}
+                    description={t(`pages.settings.${key}Desc`)}
+                  >
+                    <RemarkTemplateField
+                      multiline
+                      rows={2}
+                      aria-label={t(`pages.settings.${key}`)}
+                      value={allSetting[key]}
+                      onChange={(v) => updateSetting({ [key]: v })}
+                      maxLength={8192}
+                    />
+                  </SettingListItem>
+                ))}
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.subHostSortMode')}
@@ -245,29 +273,29 @@ export default function SubscriptionGeneralTab({
                 />
               </SettingListItem>
 
-              <SettingListItem
-                paddings="small"
-                title={t('pages.settings.subExpiredTemplate')}
-                description={t('pages.settings.subExpiredTemplateDesc')}
-              >
-                <RemarkTemplateField
-                  value={allSetting.subExpiredTemplate}
-                  onChange={(v) => updateSetting({ subExpiredTemplate: v })}
-                  maxLength={256}
-                />
-              </SettingListItem>
-
-              <SettingListItem
-                paddings="small"
-                title={t('pages.settings.subTrafficDepletedTemplate')}
-                description={t('pages.settings.subTrafficDepletedTemplateDesc')}
-              >
-                <RemarkTemplateField
-                  value={allSetting.subTrafficDepletedTemplate}
-                  onChange={(v) => updateSetting({ subTrafficDepletedTemplate: v })}
-                  maxLength={256}
-                />
-              </SettingListItem>
+              <Alert
+                type="info"
+                showIcon
+                style={{ margin: '12px 20px' }}
+                title={t('pages.settings.subStatusConfigsHint')}
+              />
+              {STATUS_CONFIG_KEYS.map((key) => (
+                <SettingListItem
+                  key={key}
+                  paddings="small"
+                  title={t(`pages.settings.${key}`)}
+                  description={t(`pages.settings.${key}Desc`)}
+                >
+                  <RemarkTemplateField
+                    multiline
+                    rows={2}
+                    aria-label={t(`pages.settings.${key}`)}
+                    value={allSetting[key]}
+                    onChange={(v) => updateSetting({ [key]: v })}
+                    maxLength={8192}
+                  />
+                </SettingListItem>
+              ))}
 
               <SettingListItem
                 paddings="small"

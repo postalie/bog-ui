@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "HWID 拒否時に設定を置き換える",
-      "subHwidRejectWithConfigDesc": "HWID がない場合や端末数の上限に達した場合、404 の代わりに接続できないノードと HTTP 200 を返します。対応アプリは更新時に保存済みノードを置き換えられますが、コピー済みの設定は引き続き有効です。端末の削除は空きを作りますが、永久的なブロックにはなりません。",
+      "subHwidRejectWithConfigDesc": "HWID がない場合やデバイス上限に達した場合、404 の代わりに下のデバイス状態用設定を付けて HTTP 200 を返します。対応アプリは更新時に保存済みノードを置き換えます。コピー済みの設定は引き続き有効です。デバイスを削除すると枠が空きます。",
       "subInfoNodeEnable": "個別情報設定 / ダミーノード",
-      "subInfoNodeEnableDesc": "有効にすると、備考と残りの通信量/日数が上部の独立したSOCKSダミー構成として表示され、期限切れや通信量超過時はステータスのみが返されます。",
-      "subExpiredTemplate": "期限切れテンプレート",
-      "subExpiredTemplateDesc": "サブスクリプションの有効期限が切れた際のダミー構成用テンプレート。",
-      "subTrafficDepletedTemplate": "通信量超過テンプレート",
-      "subTrafficDepletedTemplateDesc": "サブスクリプションの通信量が上限に達した際のダミー構成用テンプレート。",
+      "subInfoNodeEnableDesc": "有効なサブスクリプションの先頭に、備考と残りの通信量/日数を別の非稼働設定として表示します。",
+      "subExpiredTemplate": "期限切れ",
+      "subExpiredTemplateDesc": "サブスクリプションの期限が切れたとき、キーの代わりに配信されます。",
+      "subTrafficDepletedTemplate": "通信量超過",
+      "subTrafficDepletedTemplateDesc": "通信量の上限に達したとき、キーの代わりに配信されます。",
+      "subStatusConfigsHint": "1 行に 1 つの設定。共有リンクは稼働する設定として配信され（名前に変数を使えます）、通常のテキストはその名前の非稼働ノードになります。空欄にするとこの状態はオフになります。",
+      "subHwidRequiredTemplateDesc": "アプリが HWID を送らないときに配信されます。",
+      "subHwidRequiredTemplate": "HWID なし",
+      "subDeviceBlockedTemplateDesc": "ブロックしたデバイスに配信されます。",
+      "subDeviceBlockedTemplate": "ブロック済みデバイス",
+      "subDeviceLimitTemplateDesc": "上限を超えた新しいデバイスに配信されます。",
+      "subDeviceLimitTemplate": "デバイス上限",
+      "subDisabledTemplateDesc": "サブスクリプションのすべてのクライアントが無効なとき、キーの代わりに配信されます。",
+      "subDisabledTemplate": "無効化",
       "subHappAutoDetect": "Happ ヘッダーの自動検出",
       "subHappAutoDetectDesc": "クライアントの User-Agent が Happ を示す場合、Happ のルーティングとヘッダーを自動的に挿入します。",
       "subHappProviderId": "プロバイダー ID",
@@ -2878,14 +2887,6 @@
     "settings": "設定"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "クライアント通信量（過去 24 時間）",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

@@ -28,7 +28,7 @@ async function fetchMetric(metric: string): Promise<RawPoint[]> {
 }
 
 async function fetchDayTraffic(): Promise<TrafficPoint[]> {
-  const [down, up] = await Promise.all([fetchMetric('netDown'), fetchMetric('netUp')]);
+  const [down, up] = await Promise.all([fetchMetric('proxyDown'), fetchMetric('proxyUp')]);
   const upByTime = new Map(up.map((p) => [p.t, p.v]));
   return down.map((p) => ({ t: p.t, down: p.v, up: upByTime.get(p.t) ?? 0 }));
 }

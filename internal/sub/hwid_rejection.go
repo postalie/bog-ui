@@ -3,6 +3,9 @@ package sub
 import (
 	"encoding/base64"
 	"net/http"
+	"strings"
+
+	"github.com/goccy/go-json"
 
 	"github.com/gin-gonic/gin"
 
@@ -18,8 +21,8 @@ const (
 	hwidClash
 )
 
-// A parseable dummy node lets subscription apps replace previously downloaded nodes.
-// Never reuse subscriber credentials or include a direct-connection fallback here.
+// Parseable configs let subscription apps replace saved nodes. Text lines never reuse
+// subscriber credentials or fall back to a direct connection; links are the admin's own.
 func (a *SUBController) writeHwidRejection(c *gin.Context, result service.HwidGateResult, format hwidResponseFormat) {
 	enabled, err := a.settingService.GetSubHwidRejectWithConfig()
 	if err != nil {
@@ -31,26 +34,42 @@ func (a *SUBController) writeHwidRejection(c *gin.Context, result service.HwidGa
 		c.Status(http.StatusNotFound)
 		return
 	}
-	remark := "Device limit reached"
+	limitTmpl, blockedTmpl, requiredTmpl, err := a.settingService.GetSubDeviceRejectedTemplates()
+	if err != nil {
+		writeSubError(c, err)
+		return
+	}
+	template, fallback := limitTmpl, "Device limit reached"
 	switch {
 	case result.Blocked:
-		remark = "Device blocked"
+		template, fallback = blockedTmpl, "Device blocked"
 	case result.NotSupported:
-		remark = "HWID required"
+		template, fallback = requiredTmpl, "HWID required"
 	}
-	node := statusNode{remark: remark, blocked: true}
+	configs := parseStatusConfigs(template, a.subService.statusContext(c.Param("subid")), fallback)
+	if len(configs) == 0 {
+		configs = []statusConfig{{remark: fallback}}
+	}
 	contentType := "text/plain; charset=utf-8"
 	var body string
 	switch format {
 	case hwidJSON, hwidJSONArray:
 		contentType = "application/json; charset=utf-8"
-		body = string(a.subJsonService.genStatusNodeConfig(node))
-		if format == hwidJSONArray || a.jsonAlwaysArray {
-			body = "[" + body + "]"
+		rendered := a.subJsonService.statusConfigs(configs, true, fallback)
+		var raw []byte
+		if len(rendered) == 1 && format == hwidJSON && !a.jsonAlwaysArray {
+			raw, err = json.MarshalIndent(rendered[0], "", "  ")
+		} else {
+			raw, err = json.MarshalIndent(rendered, "", "  ")
 		}
+		if err != nil {
+			writeSubError(c, err)
+			return
+		}
+		body = string(raw)
 	case hwidClash:
 		contentType = "application/yaml; charset=utf-8"
-		config := newClashConfig([]map[string]any{node.clashProxy()}, false)
+		config := newClashConfig(a.subClashService.statusProxies(configs, true, fallback), false)
 		yaml, err := marshalClashYAML(config)
 		if err != nil {
 			writeSubError(c, err)
@@ -58,11 +77,12 @@ func (a *SUBController) writeHwidRejection(c *gin.Context, result service.HwidGa
 		}
 		body = string(yaml)
 	default:
-		body = node.link() + "\n"
+		body = strings.Join(statusLinks(configs, true), "\n") + "\n"
 		if a.subEncrypt {
 			body = base64.StdEncoding.EncodeToString([]byte(body))
 		}
 	}
+	remark := configs[0].remark
 	c.Header("Profile-Update-Interval", a.updateInterval)
 	// Rejection headers can make apps discard a successful replacement response.
 	applyHwidHeaders(c, service.HwidGateResult{Active: result.Active})

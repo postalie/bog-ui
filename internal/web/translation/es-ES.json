@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Reemplazar configuraciones al rechazar el HWID",
-      "subHwidRejectWithConfigDesc": "Devolver HTTP 200 con un nodo no funcional en lugar de 404 si falta el HWID o se alcanza el límite de dispositivos. Las aplicaciones compatibles pueden reemplazar los nodos guardados al actualizar; las configuraciones copiadas siguen siendo válidas. Eliminar un dispositivo libera una plaza, pero no lo bloquea permanentemente.",
+      "subHwidRejectWithConfigDesc": "Devolver HTTP 200 con las configuraciones de dispositivo de abajo en lugar de 404 si falta el HWID o se alcanza el límite de dispositivos. Las apps compatibles reemplazan los nodos guardados al actualizar; las configuraciones copiadas siguen siendo válidas. Eliminar un dispositivo libera una plaza.",
       "subInfoNodeEnable": "Configuración de información separada / Nodo ficticio",
-      "subInfoNodeEnableDesc": "Si está activado, la información de tráfico y días restantes se muestra en un nodo SOCKS ficticio arriba, y las suscripciones caducadas o agotadas devuelven solo el estado.",
-      "subExpiredTemplate": "Plantilla de expirado",
-      "subExpiredTemplateDesc": "Plantilla para el nodo ficticio cuando la suscripción ha expirado.",
-      "subTrafficDepletedTemplate": "Plantilla de tráfico agotado",
-      "subTrafficDepletedTemplateDesc": "Plantilla para el nodo ficticio cuando el límite de tráfico se ha agotado.",
+      "subInfoNodeEnableDesc": "Mostrar las notas y el tráfico/días restantes como una configuración aparte no funcional al inicio de una suscripción activa.",
+      "subExpiredTemplate": "Suscripción caducada",
+      "subExpiredTemplateDesc": "Se sirve en lugar de las claves cuando la suscripción ha caducado.",
+      "subTrafficDepletedTemplate": "Tráfico agotado",
+      "subTrafficDepletedTemplateDesc": "Se sirve en lugar de las claves cuando se agota la cuota de tráfico.",
+      "subStatusConfigsHint": "Una configuración por línea. Un enlace se sirve como configuración funcional (su nombre admite variables); el texto simple se convierte en un nodo no funcional con ese nombre. Déjalo vacío para desactivar el estado.",
+      "subHwidRequiredTemplateDesc": "Se sirve cuando la app no envía HWID.",
+      "subHwidRequiredTemplate": "Sin HWID",
+      "subDeviceBlockedTemplateDesc": "Se sirve a un dispositivo que has bloqueado.",
+      "subDeviceBlockedTemplate": "Dispositivo bloqueado",
+      "subDeviceLimitTemplateDesc": "Se sirve a un dispositivo nuevo que supera el límite.",
+      "subDeviceLimitTemplate": "Límite de dispositivos",
+      "subDisabledTemplateDesc": "Se sirve en lugar de las claves cuando todos los clientes de la suscripción están desactivados.",
+      "subDisabledTemplate": "Suscripción desactivada",
       "subHappAutoDetect": "Detección automática de cabeceras de Happ",
       "subHappAutoDetectDesc": "Inyectar automáticamente el enrutamiento y las cabeceras de Happ cuando el User-Agent del cliente indica Happ.",
       "subHappProviderId": "ID del proveedor (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "Configuración"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Tráfico de clientes, últimas 24 horas",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

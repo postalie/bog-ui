@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Substituir configurações quando o HWID for rejeitado",
-      "subHwidRejectWithConfigDesc": "Retornar HTTP 200 com um nó sem conexão em vez de 404 quando faltar o HWID ou o limite de dispositivos for atingido. Aplicativos compatíveis podem substituir os nós salvos ao atualizar; configurações copiadas continuam válidas. Excluir um dispositivo libera uma vaga, mas não o bloqueia permanentemente.",
+      "subHwidRejectWithConfigDesc": "Retornar HTTP 200 com as configurações de dispositivo abaixo em vez de 404 quando o HWID estiver ausente ou o limite de dispositivos for atingido. Apps compatíveis substituem os nós salvos ao atualizar; configurações copiadas continuam válidas. Excluir um dispositivo libera uma vaga.",
       "subInfoNodeEnable": "Configuração de informações separada / Nó fictício",
-      "subInfoNodeEnableDesc": "Quando ativado, observações e tráfego/dias restantes são exibidos em uma configuração SOCKS fictícia no topo, e assinaturas expiradas/esgotadas retornam apenas o status.",
-      "subExpiredTemplate": "Modelo expirado",
-      "subExpiredTemplateDesc": "Modelo para a configuração fictícia quando a assinatura expirou.",
-      "subTrafficDepletedTemplate": "Modelo de tráfego esgotado",
-      "subTrafficDepletedTemplateDesc": "Modelo para a configuração fictícia quando a cota de tráfego foi esgotada.",
+      "subInfoNodeEnableDesc": "Mostrar observações e tráfego/dias restantes como uma configuração separada não funcional no topo de uma assinatura ativa.",
+      "subExpiredTemplate": "Assinatura expirada",
+      "subExpiredTemplateDesc": "Servido no lugar das chaves quando a assinatura expira.",
+      "subTrafficDepletedTemplate": "Tráfego esgotado",
+      "subTrafficDepletedTemplateDesc": "Servido no lugar das chaves quando a cota de tráfego se esgota.",
+      "subStatusConfigsHint": "Uma configuração por linha. Um link é servido como configuração funcional (o nome aceita variáveis); texto simples vira um nó não funcional com esse nome. Deixe vazio para desativar o status.",
+      "subHwidRequiredTemplateDesc": "Servido quando o app não envia HWID.",
+      "subHwidRequiredTemplate": "Sem HWID",
+      "subDeviceBlockedTemplateDesc": "Servido a um dispositivo que você bloqueou.",
+      "subDeviceBlockedTemplate": "Dispositivo bloqueado",
+      "subDeviceLimitTemplateDesc": "Servido a um novo dispositivo acima do limite.",
+      "subDeviceLimitTemplate": "Limite de dispositivos",
+      "subDisabledTemplateDesc": "Servido no lugar das chaves quando todos os clientes da assinatura estão desativados.",
+      "subDisabledTemplate": "Assinatura desativada",
       "subHappAutoDetect": "Detecção automática de cabeçalhos do Happ",
       "subHappAutoDetectDesc": "Injeta automaticamente o roteamento e os cabeçalhos do Happ quando o User-Agent do cliente indicar o Happ.",
       "subHappProviderId": "ID do provedor (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "Configurações"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Tráfego de clientes, últimas 24 horas",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

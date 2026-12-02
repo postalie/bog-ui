@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "جایگزینی پیکربندی هنگام رد شدن HWID",
-      "subHwidRejectWithConfigDesc": "اگر HWID موجود نباشد یا ظرفیت دستگاه‌ها پر شده باشد، به‌جای 404 پاسخ HTTP 200 با یک گره غیرفعال ارسال شود. برنامه‌های سازگار می‌توانند هنگام به‌روزرسانی گره‌های ذخیره‌شده را جایگزین کنند؛ پیکربندی‌های کپی‌شده معتبر می‌مانند. حذف دستگاه یک جایگاه آزاد می‌کند، اما آن را برای همیشه مسدود نمی‌کند.",
+      "subHwidRejectWithConfigDesc": "به‌جای 404، اگر HWID ارسال نشود یا سقف دستگاه‌ها پر شده باشد، HTTP 200 همراه با کانفیگ‌های وضعیت دستگاه زیر برگردانده شود. برنامه‌های سازگار هنگام به‌روزرسانی نودهای ذخیره‌شده را جایگزین می‌کنند؛ کانفیگ‌های کپی‌شده معتبر می‌مانند. حذف یک دستگاه یک جای خالی آزاد می‌کند.",
       "subInfoNodeEnable": "کانفیگ جداگانه اطلاعات / نود نمایشی",
-      "subInfoNodeEnableDesc": "در صورت فعال بودن، مشخصات و حجم/روزهای باقیمانده به عنوان یک کانفیگ مجزای ساکس در بالای لیست نمایش داده می‌شود و در صورت انقضا یا اتمام حجم فقط پیام وضعیت ارسال می‌شود.",
-      "subExpiredTemplate": "قالب پیام انقضا",
-      "subExpiredTemplateDesc": "قالب کانفیگ نمایشی زمانی که اشتراک کاربر منقضی شده است.",
-      "subTrafficDepletedTemplate": "قالب پیام اتمام حجم",
-      "subTrafficDepletedTemplateDesc": "قالب کانفیگ نمایشی زمانی که حجم اشتراک کاربر به پایان رسیده است.",
+      "subInfoNodeEnableDesc": "یادداشت‌ها و ترافیک/روزهای باقی‌مانده به‌صورت یک کانفیگ جداگانه و غیرفعال در ابتدای اشتراک فعال نمایش داده شود.",
+      "subExpiredTemplate": "اشتراک منقضی شده",
+      "subExpiredTemplateDesc": "پس از انقضای اشتراک به‌جای کلیدها ارائه می‌شود.",
+      "subTrafficDepletedTemplate": "ترافیک تمام شده",
+      "subTrafficDepletedTemplateDesc": "پس از تمام شدن سهمیه ترافیک به‌جای کلیدها ارائه می‌شود.",
+      "subStatusConfigsHint": "هر خط یک کانفیگ. لینک اشتراک‌گذاری به‌عنوان کانفیگ کارا ارائه می‌شود (نام آن می‌تواند متغیر داشته باشد)؛ متن ساده به نودی غیرفعال با همان نام تبدیل می‌شود. برای خاموش کردن وضعیت خالی بگذارید.",
+      "subHwidRequiredTemplateDesc": "وقتی برنامه HWID ارسال نکند ارائه می‌شود.",
+      "subHwidRequiredTemplate": "بدون HWID",
+      "subDeviceBlockedTemplateDesc": "به دستگاهی که مسدود کرده‌اید ارائه می‌شود.",
+      "subDeviceBlockedTemplate": "دستگاه مسدود",
+      "subDeviceLimitTemplateDesc": "به دستگاه جدیدی که از سقف فراتر رود ارائه می‌شود.",
+      "subDeviceLimitTemplate": "سقف دستگاه‌ها",
+      "subDisabledTemplateDesc": "وقتی همه کلاینت‌های اشتراک غیرفعال باشند به‌جای کلیدها ارائه می‌شود.",
+      "subDisabledTemplate": "اشتراک غیرفعال",
       "subHappAutoDetect": "تشخیص خودکار کلاینت Happ",
       "subHappAutoDetectDesc": "تزریق خودکار هدرها و روتینگ Happ هنگامی که User-Agent کلاینت مربوط به برنامه Happ باشد.",
       "subHappProviderId": "شناسه ارائه‌دهنده (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "تنظیمات"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "ترافیک کلاینت‌ها، ۲۴ ساعت گذشته",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

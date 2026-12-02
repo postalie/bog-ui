@@ -53,6 +53,7 @@ const statusPayloadSchema = {
     'tcpCount',
     'udpCount',
     'netIO',
+    'proxyIO',
     'netTraffic',
     'publicIP',
     'appStats',
@@ -99,6 +100,12 @@ const statusPayloadSchema = {
       type: 'object',
       required: ['up', 'down', 'pktUp', 'pktDown'],
       properties: { up: int64, down: int64, pktUp: int64, pktDown: int64 },
+    },
+    proxyIO: {
+      type: 'object',
+      required: ['up', 'down'],
+      description: 'Bytes per second clients move through proxy inbounds (local Xray and nodes).',
+      properties: { up: int64, down: int64 },
     },
     netTraffic: {
       type: 'object',
@@ -217,6 +224,7 @@ export function buildWebSocketEvents(
           tcpCount: 24,
           udpCount: 8,
           netIO: { up: 1048576, down: 2097152, pktUp: 100, pktDown: 200 },
+          proxyIO: { up: 524288, down: 1048576 },
           netTraffic: { sent: 4096, recv: 8192, pktSent: 10, pktRecv: 20 },
           publicIP: { ipv4: '192.0.2.1', ipv6: '2001:db8::1' },
           appStats: { threads: 16, mem: 67108864, uptime: 3600 },

@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Замінювати конфігурації при відмові за HWID",
-      "subHwidRejectWithConfigDesc": "Якщо HWID відсутній або досягнуто ліміту пристроїв, повертати HTTP 200 з неробочим вузлом замість 404. Сумісні програми можуть замінити збережені вузли при оновленні; скопійовані конфігурації залишаються чинними. Видалення пристрою звільняє місце, але не блокує його назавжди.",
+      "subHwidRejectWithConfigDesc": "Замість 404 повертати HTTP 200 з конфігами для пристроїв нижче, якщо HWID не передано або ліміт пристроїв досягнуто. Сумісні застосунки замінять збережені вузли під час оновлення; скопійовані конфіги залишаються робочими. Видалення пристрою звільняє слот.",
       "subInfoNodeEnable": "Окремий інфо-конфіг / фіктивний вузол",
-      "subInfoNodeEnableDesc": "Якщо увімкнено, примітка та залишок трафіку/днів відображаються окремим SOCKS-конфігом угорі, а після закінчення терміну/трафіку повертається лише статус.",
-      "subExpiredTemplate": "Шаблон закінчення терміну",
-      "subExpiredTemplateDesc": "Шаблон для фіктивного вузла, коли термін дії підписки закінчився.",
-      "subTrafficDepletedTemplate": "Шаблон вичерпання трафіку",
-      "subTrafficDepletedTemplateDesc": "Шаблон для фіктивного вузла, коли ліміт трафіку вичерпано.",
+      "subInfoNodeEnableDesc": "Показувати примітки та залишок трафіку/днів окремим неробочим конфігом на початку активної підписки.",
+      "subExpiredTemplate": "Підписка закінчилась",
+      "subExpiredTemplateDesc": "Віддається замість ключів, коли строк підписки минув.",
+      "subTrafficDepletedTemplate": "Трафік вичерпано",
+      "subTrafficDepletedTemplateDesc": "Віддається замість ключів, коли ліміт трафіку використано.",
+      "subStatusConfigsHint": "Один конфіг на рядок. Посилання віддається як робочий конфіг (у назві можна використовувати змінні), звичайний текст — як неробочий вузол із цією назвою. Порожнє поле вимикає статус.",
+      "subHwidRequiredTemplateDesc": "Віддається, якщо застосунок не передав HWID.",
+      "subHwidRequiredTemplate": "Немає HWID",
+      "subDeviceBlockedTemplateDesc": "Віддається заблокованому вами пристрою.",
+      "subDeviceBlockedTemplate": "Пристрій заблоковано",
+      "subDeviceLimitTemplateDesc": "Віддається новому пристрою понад ліміт.",
+      "subDeviceLimitTemplate": "Ліміт пристроїв",
+      "subDisabledTemplateDesc": "Віддається замість ключів, коли всі клієнти підписки вимкнені.",
+      "subDisabledTemplate": "Підписку вимкнено",
       "subHappAutoDetect": "Автовизначення заголовків Happ",
       "subHappAutoDetectDesc": "Автоматично додавати маршрутизацію та заголовки Happ, коли User-Agent клієнта вказує на Happ.",
       "subHappProviderId": "Ідентифікатор провайдера (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "Налаштування"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Трафік клієнтів за добу",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

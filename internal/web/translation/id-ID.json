@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Ganti konfigurasi saat HWID ditolak",
-      "subHwidRejectWithConfigDesc": "Kembalikan HTTP 200 dengan node yang tidak berfungsi alih-alih 404 jika HWID tidak ada atau batas perangkat tercapai. Aplikasi yang kompatibel dapat mengganti node tersimpan saat pembaruan; konfigurasi yang disalin tetap berlaku. Menghapus perangkat membebaskan slot, tetapi tidak memblokirnya secara permanen.",
+      "subHwidRejectWithConfigDesc": "Kembalikan HTTP 200 dengan konfigurasi status perangkat di bawah alih-alih 404 saat HWID tidak ada atau batas perangkat tercapai. Aplikasi yang kompatibel mengganti node tersimpan saat pembaruan; konfigurasi yang disalin tetap berlaku. Menghapus perangkat membebaskan slot.",
       "subInfoNodeEnable": "Konfigurasi Info Terpisah / Node Dummy",
-      "subInfoNodeEnableDesc": "Saat diaktifkan, catatan dan sisa kuota/hari disajikan sebagai konfigurasi SOCKS dummy terpisah di bagian atas, dan langganan kedaluwarsa/habis hanya mengembalikan status.",
-      "subExpiredTemplate": "Templat Kedaluwarsa",
-      "subExpiredTemplateDesc": "Templat untuk konfigurasi dummy saat akun langganan telah kedaluwarsa.",
-      "subTrafficDepletedTemplate": "Templat Kuota Habis",
-      "subTrafficDepletedTemplateDesc": "Templat untuk konfigurasi dummy saat kuota data langganan telah habis.",
+      "subInfoNodeEnableDesc": "Tampilkan catatan dan sisa trafik/hari sebagai konfigurasi terpisah yang tidak berfungsi di awal langganan aktif.",
+      "subExpiredTemplate": "Langganan kedaluwarsa",
+      "subExpiredTemplateDesc": "Diberikan sebagai pengganti kunci setelah langganan kedaluwarsa.",
+      "subTrafficDepletedTemplate": "Trafik habis",
+      "subTrafficDepletedTemplateDesc": "Diberikan sebagai pengganti kunci setelah kuota trafik habis.",
+      "subStatusConfigsHint": "Satu konfigurasi per baris. Tautan diberikan sebagai konfigurasi yang berfungsi (namanya boleh memakai variabel); teks biasa menjadi node tidak berfungsi dengan nama itu. Kosongkan untuk mematikan status.",
+      "subHwidRequiredTemplateDesc": "Diberikan saat aplikasi tidak mengirim HWID.",
+      "subHwidRequiredTemplate": "Tanpa HWID",
+      "subDeviceBlockedTemplateDesc": "Diberikan ke perangkat yang Anda blokir.",
+      "subDeviceBlockedTemplate": "Perangkat diblokir",
+      "subDeviceLimitTemplateDesc": "Diberikan ke perangkat baru yang melebihi batas.",
+      "subDeviceLimitTemplate": "Batas perangkat",
+      "subDisabledTemplateDesc": "Diberikan sebagai pengganti kunci saat semua klien langganan dinonaktifkan.",
+      "subDisabledTemplate": "Langganan dinonaktifkan",
       "subHappAutoDetect": "Deteksi Otomatis Header Happ",
       "subHappAutoDetectDesc": "Otomatis menyisipkan routing dan header Happ saat User-Agent klien menunjukkan Happ.",
       "subHappProviderId": "ID Penyedia (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "Pengaturan"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Trafik klien, 24 jam terakhir",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

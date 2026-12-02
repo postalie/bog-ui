@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "HWID reddedildiğinde yapılandırmaları değiştir",
-      "subHwidRejectWithConfigDesc": "HWID eksikse veya cihaz sınırına ulaşılmışsa 404 yerine çalışmayan bir düğümle HTTP 200 döndürür. Uyumlu uygulamalar güncellemede kayıtlı düğümleri değiştirebilir; kopyalanan yapılandırmalar geçerli kalır. Cihazı silmek yer açar ancak cihazı kalıcı olarak engellemez.",
+      "subHwidRejectWithConfigDesc": "HWID yoksa veya cihaz sınırına ulaşıldıysa 404 yerine aşağıdaki cihaz durum yapılandırmalarıyla HTTP 200 döndür. Uyumlu uygulamalar güncellemede kayıtlı düğümleri değiştirir; kopyalanan yapılandırmalar geçerli kalır. Bir cihazı silmek bir yuva açar.",
       "subInfoNodeEnable": "Ayrı Bilgi Yapılandırması / Sahte Düğüm",
-      "subInfoNodeEnableDesc": "Etkinleştirildiğinde, notlar ve kalan trafik/günler en üstte ayrı bir sahte SOCKS yapılandırması olarak sunulur; süresi dolmuş veya kotası bitmiş abonelikler yalnızca durum yapılandırmasını alır.",
-      "subExpiredTemplate": "Süresi Dolmuş Şablonu",
-      "subExpiredTemplateDesc": "Abonelik süresi dolduğunda sahte yapılandırma için kullanılacak şablon.",
-      "subTrafficDepletedTemplate": "Trafik Tükendi Şablonu",
-      "subTrafficDepletedTemplateDesc": "Abonelik trafik kotası bittiğinde sahte yapılandırma için kullanılacak şablon.",
+      "subInfoNodeEnableDesc": "Açıklamaları ve kalan trafik/günleri etkin bir aboneliğin başında ayrı, çalışmayan bir yapılandırma olarak göster.",
+      "subExpiredTemplate": "Abonelik süresi doldu",
+      "subExpiredTemplateDesc": "Abonelik süresi dolduğunda anahtarların yerine sunulur.",
+      "subTrafficDepletedTemplate": "Trafik bitti",
+      "subTrafficDepletedTemplateDesc": "Trafik kotası bittiğinde anahtarların yerine sunulur.",
+      "subStatusConfigsHint": "Her satıra bir yapılandırma. Bir paylaşım bağlantısı çalışan yapılandırma olarak sunulur (adında değişken kullanılabilir); düz metin bu adla çalışmayan bir düğüm olur. Durumu kapatmak için boş bırakın.",
+      "subHwidRequiredTemplateDesc": "Uygulama HWID göndermediğinde sunulur.",
+      "subHwidRequiredTemplate": "HWID yok",
+      "subDeviceBlockedTemplateDesc": "Engellediğiniz bir cihaza sunulur.",
+      "subDeviceBlockedTemplate": "Engellenen cihaz",
+      "subDeviceLimitTemplateDesc": "Sınırı aşan yeni bir cihaza sunulur.",
+      "subDeviceLimitTemplate": "Cihaz sınırı",
+      "subDisabledTemplateDesc": "Aboneliğin tüm istemcileri devre dışıyken anahtarların yerine sunulur.",
+      "subDisabledTemplate": "Abonelik devre dışı",
       "subHappAutoDetect": "Happ Başlıkları Otomatik Algılama",
       "subHappAutoDetectDesc": "İstemcinin User-Agent değeri Happ'i gösterdiğinde Happ yönlendirmesini ve başlıklarını otomatik olarak ekler.",
       "subHappProviderId": "Sağlayıcı Kimliği (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "Ayarlar"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "İstemci trafiği, son 24 saat",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

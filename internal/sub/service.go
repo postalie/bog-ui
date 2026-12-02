@@ -64,6 +64,7 @@ type SubService struct {
 	calendarExpireLocation     *time.Location
 	subExpiredTemplate         string
 	subTrafficDepletedTemplate string
+	subDisabledTemplate        string
 	inboundService             service.InboundService
 	settingService             service.SettingService
 	// nodesByID is populated per request from the Node table so
@@ -343,16 +344,10 @@ func (s *SubService) amneziaWGServerForLink(inbound *model.Inbound) *amneziawg.S
 	return parsed.Server
 }
 
-// loadRemarkSettings keeps the base remark fallbacks when settings are empty or unreadable.
+// loadRemarkSettings applies the render settings; an empty status template turns that status off.
 func (s *SubService) loadRemarkSettings(settings service.SubscriptionRenderSettings) {
 	if s.datepicker == "" {
 		s.datepicker = "gregorian"
-	}
-	if s.subExpiredTemplate == "" {
-		s.subExpiredTemplate = service.DefaultSubExpiredTemplate
-	}
-	if s.subTrafficDepletedTemplate == "" {
-		s.subTrafficDepletedTemplate = service.DefaultSubTrafficDepletedTemplate
 	}
 	if settings.Datepicker != "" {
 		s.datepicker = settings.Datepicker
@@ -363,12 +358,9 @@ func (s *SubService) loadRemarkSettings(settings service.SubscriptionRenderSetti
 	if settings.InfoNodeEnabled {
 		s.subInfoNodeEnable = true
 	}
-	if settings.ExpiredTemplate != "" {
-		s.subExpiredTemplate = settings.ExpiredTemplate
-	}
-	if settings.TrafficDepletedTemplate != "" {
-		s.subTrafficDepletedTemplate = settings.TrafficDepletedTemplate
-	}
+	s.subExpiredTemplate = settings.ExpiredTemplate
+	s.subTrafficDepletedTemplate = settings.TrafficDepletedTemplate
+	s.subDisabledTemplate = settings.DisabledTemplate
 }
 
 func isRoutableHost(host string) bool {
@@ -507,16 +499,26 @@ const (
 	infoNodeActive
 	infoNodeExpired
 	infoNodeDepleted
+	infoNodeDisabled
 )
 
-func (s *SubService) resolveInfoNodeRemark(subId string, uniqueEmails []string, traffic xray.ClientTraffic, hasEntries bool) (infoNodeMode, string) {
-	if !s.subInfoNodeEnable || !s.subscriptionBody {
-		return infoNodeNone, ""
-	}
-	nowSec := time.Now().Unix()
-	isExpired := traffic.ExpiryTime > 0 && traffic.ExpiryTime/1000 <= nowSec
-	isDepleted := traffic.Total > 0 && (traffic.Up+traffic.Down) >= traffic.Total
+// subStatus is what replaces (or, for an active subscription, precedes) the keys.
+type subStatus struct {
+	mode     infoNodeMode
+	configs  []statusConfig
+	fallback string
+}
 
+func (st subStatus) replacesKeys() bool {
+	return st.mode != infoNodeNone && st.mode != infoNodeActive
+}
+
+// resolveSubStatus picks the status configs for a subscription. An empty status template
+// turns that status off, and the subscriber keeps getting the keys.
+func (s *SubService) resolveSubStatus(subId string, uniqueEmails []string, traffic xray.ClientTraffic, hasEntries bool) subStatus {
+	if !s.subscriptionBody {
+		return subStatus{}
+	}
 	primaryEmail := ""
 	if len(uniqueEmails) > 0 {
 		primaryEmail = uniqueEmails[0]
@@ -525,43 +527,33 @@ func (s *SubService) resolveInfoNodeRemark(subId string, uniqueEmails []string, 
 		client: model.Client{Email: primaryEmail, SubID: subId},
 		stats:  traffic,
 	}
-
-	if isExpired {
-		tmpl := s.subExpiredTemplate
-		if tmpl == "" {
-			tmpl = service.DefaultSubExpiredTemplate
+	nowSec := time.Now().Unix()
+	status := func(mode infoNodeMode, template, fallback string) subStatus {
+		configs := parseStatusConfigs(template, ctx, fallback)
+		if len(configs) == 0 {
+			return subStatus{}
 		}
-		remark := expandRemarkVars(tmpl, ctx)
-		if strings.TrimSpace(remark) == "" {
-			remark = "Expired"
-		}
-		return infoNodeExpired, remark
+		return subStatus{mode: mode, configs: configs, fallback: fallback}
 	}
-
-	if isDepleted {
-		tmpl := s.subTrafficDepletedTemplate
-		if tmpl == "" {
-			tmpl = service.DefaultSubTrafficDepletedTemplate
-		}
-		remark := expandRemarkVars(tmpl, ctx)
-		if strings.TrimSpace(remark) == "" {
-			remark = "Traffic Depleted"
-		}
-		return infoNodeDepleted, remark
+	switch {
+	case traffic.ExpiryTime > 0 && traffic.ExpiryTime/1000 <= nowSec:
+		return status(infoNodeExpired, s.subExpiredTemplate, "Expired")
+	case traffic.Total > 0 && (traffic.Up+traffic.Down) >= traffic.Total:
+		return status(infoNodeDepleted, s.subTrafficDepletedTemplate, "Traffic depleted")
+	case !traffic.Enable:
+		return status(infoNodeDisabled, s.subDisabledTemplate, "Disabled")
 	}
-
-	if hasEntries {
-		tmpl := s.remarkTemplate
-		if tmpl == "" {
-			tmpl = service.DefaultRemarkTemplate
-		}
-		remark := expandRemarkVars(tmpl, ctx)
-		if strings.TrimSpace(remark) != "" {
-			return infoNodeActive, remark
-		}
+	if !s.subInfoNodeEnable || !hasEntries {
+		return subStatus{}
 	}
-
-	return infoNodeNone, ""
+	tmpl := s.remarkTemplate
+	if tmpl == "" {
+		tmpl = service.DefaultRemarkTemplate
+	}
+	if remark := strings.TrimSpace(expandRemarkVars(tmpl, ctx)); remark != "" {
+		return subStatus{mode: infoNodeActive, configs: []statusConfig{{remark: remark}}}
+	}
+	return subStatus{}
 }
 
 func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.ClientTraffic, error) {
@@ -686,12 +678,10 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 	traffic, lastOnline := s.AggregateTrafficByEmails(uniqueEmails)
 	traffic.Enable = hasEnabledClient
 
-	if mode, remark := s.resolveInfoNodeRemark(subId, uniqueEmails, traffic, len(result) > 0); mode != infoNodeNone {
-		dummyLink := (statusNode{remark: remark}).link()
-		if mode == infoNodeExpired || mode == infoNodeDepleted {
-			return []string{dummyLink}, emails, lastOnline, traffic, nil
-		}
-		result = append([]string{dummyLink}, result...)
+	if status := s.resolveSubStatus(subId, uniqueEmails, traffic, len(result) > 0); status.replacesKeys() {
+		return statusLinks(status.configs, false), emails, lastOnline, traffic, nil
+	} else if status.mode == infoNodeActive {
+		result = append(statusLinks(status.configs, false), result...)
 	}
 
 	return result, emails, lastOnline, traffic, nil

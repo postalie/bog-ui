@@ -358,13 +358,10 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	traffic.Enable = hasEnabledClient
 	header = subReq.subscriptionUserinfo(traffic)
 
-	if mode, remark := subReq.resolveInfoNodeRemark(subId, emails, traffic, len(configArray) > 0); mode != infoNodeNone {
-		dummyConfig := s.genStatusNodeConfig(statusNode{remark: remark})
-		if mode == infoNodeExpired || mode == infoNodeDepleted {
-			configArray = []json_util.RawMessage{dummyConfig}
-		} else {
-			configArray = append([]json_util.RawMessage{dummyConfig}, configArray...)
-		}
+	if status := subReq.resolveSubStatus(subId, emails, traffic, len(configArray) > 0); status.replacesKeys() {
+		configArray = s.statusConfigs(status.configs, false, status.fallback)
+	} else if status.mode == infoNodeActive {
+		configArray = append(s.statusConfigs(status.configs, false, ""), configArray...)
 	}
 
 	if len(configArray) == 0 {

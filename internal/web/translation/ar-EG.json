@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "استبدال الإعدادات عند رفض HWID",
-      "subHwidRejectWithConfigDesc": "إرجاع HTTP 200 مع عقدة غير عاملة بدلاً من 404 عند غياب HWID أو بلوغ حد الأجهزة. يمكن للتطبيقات المتوافقة استبدال العقد المحفوظة عند التحديث؛ وتبقى الإعدادات المنسوخة صالحة. حذف جهاز يحرر مكاناً لكنه لا يحظره نهائياً.",
+      "subHwidRejectWithConfigDesc": "رجّع HTTP 200 بإعدادات حالة الجهاز اللي تحت بدل 404 لما HWID يكون ناقص أو حد الأجهزة يتوصل. التطبيقات المتوافقة بتستبدل العقد المحفوظة عند التحديث؛ الإعدادات المنسوخة تفضل شغالة. حذف جهاز بيفضّي مكان.",
       "subInfoNodeEnable": "تكوين معلومات منفصل / عقدة وهمية",
-      "subInfoNodeEnableDesc": "عند التفعيل، يتم عرض الملاحظات وحركة المرور/الأيام المتبقية كتكوين SOCKS منفصل في الأعلى، وعند انتهاء الصلاحية أو نفاد البيانات يتم إرجاع تكوين الحالة فقط.",
-      "subExpiredTemplate": "قالب انتهاء الصلاحية",
-      "subExpiredTemplateDesc": "قالب التكوين الوهمي عند انتهاء صلاحية اشتراك المستخدم.",
-      "subTrafficDepletedTemplate": "قالب نفاد البيانات",
-      "subTrafficDepletedTemplateDesc": "قالب التكوين الوهمي عند استهلاك حصة بيانات المستخدم بالكامل.",
+      "subInfoNodeEnableDesc": "اعرض الملاحظات والترافيك/الأيام المتبقية كإعداد منفصل مش شغال في أول الاشتراك النشط.",
+      "subExpiredTemplate": "الاشتراك خلص",
+      "subExpiredTemplateDesc": "بيتبعت بدل المفاتيح لما مدة الاشتراك تخلص.",
+      "subTrafficDepletedTemplate": "الترافيك خلص",
+      "subTrafficDepletedTemplateDesc": "بيتبعت بدل المفاتيح لما حصة الترافيك تخلص.",
+      "subStatusConfigsHint": "إعداد واحد في كل سطر. رابط المشاركة بيتبعت كإعداد شغال (اسمه ممكن يستخدم متغيرات)؛ النص العادي بيبقى عقدة مش شغالة بالاسم ده. سيبه فاضي عشان تقفل الحالة.",
+      "subHwidRequiredTemplateDesc": "بيتبعت لما التطبيق ما يبعتش HWID.",
+      "subHwidRequiredTemplate": "مفيش HWID",
+      "subDeviceBlockedTemplateDesc": "بيتبعت لجهاز إنت حظرته.",
+      "subDeviceBlockedTemplate": "جهاز محظور",
+      "subDeviceLimitTemplateDesc": "بيتبعت لجهاز جديد فوق الحد.",
+      "subDeviceLimitTemplate": "حد الأجهزة",
+      "subDisabledTemplateDesc": "بيتبعت بدل المفاتيح لما كل عملاء الاشتراك يكونوا متوقفين.",
+      "subDisabledTemplate": "الاشتراك متوقف",
       "subHappAutoDetect": "اكتشاف ترويسات Happ تلقائيًا",
       "subHappAutoDetectDesc": "حقن توجيه Happ والترويسات تلقائيًا عندما يشير User-Agent الخاص بالعميل إلى Happ.",
       "subHappProviderId": "معرّف المزوّد (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "الإعدادات"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "ترافيك العملاء، آخر 24 ساعة",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

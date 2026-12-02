@@ -1661,13 +1661,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Заменять конфиги при отказе по HWID",
-      "subHwidRejectWithConfigDesc": "При отсутствии HWID или превышении лимита устройств возвращать HTTP 200 с нерабочим узлом вместо 404. Совместимые приложения смогут заменить сохранённые узлы при обновлении; скопированные конфиги сохраняют доступ. Удаление устройства освобождает место, но не блокирует его навсегда.",
+      "subHwidRejectWithConfigDesc": "Вместо 404 отдавать HTTP 200 с конфигами для устройств ниже, если HWID не передан или лимит устройств достигнут. Совместимые приложения заменят сохранённые узлы при обновлении; скопированные конфиги остаются рабочими. Удаление устройства освобождает слот.",
       "subInfoNodeEnable": "Отдельный инфо-конфиг / фиктивный узел",
-      "subInfoNodeEnableDesc": "Если включено, примечание и остаток трафика/дней отображаются отдельным SOCKS-конфигом вверху, а при истечении срока/трафика возвращается только статус.",
-      "subExpiredTemplate": "Шаблон истекшей подписки",
-      "subExpiredTemplateDesc": "Шаблон для фиктивного узла, когда срок действия подписки истек.",
-      "subTrafficDepletedTemplate": "Шаблон исчерпания трафика",
-      "subTrafficDepletedTemplateDesc": "Шаблон для фиктивного узла, когда лимит трафика исчерпан.",
+      "subInfoNodeEnableDesc": "Показывать примечания и остаток трафика/дней отдельным нерабочим конфигом в начале активной подписки.",
+      "subExpiredTemplate": "Подписка истекла",
+      "subExpiredTemplateDesc": "Отдаётся вместо ключей, когда срок подписки закончился.",
+      "subTrafficDepletedTemplate": "Трафик исчерпан",
+      "subTrafficDepletedTemplateDesc": "Отдаётся вместо ключей, когда лимит трафика израсходован.",
+      "subStatusConfigsHint": "Один конфиг на строку. Ссылка отдаётся как рабочий конфиг (в имени можно использовать переменные), обычный текст — как нерабочий узел с этим названием. Пустое поле отключает статус.",
+      "subHwidRequiredTemplateDesc": "Отдаётся, если приложение не передало HWID.",
+      "subHwidRequiredTemplate": "Нет HWID",
+      "subDeviceBlockedTemplateDesc": "Отдаётся заблокированному вами устройству.",
+      "subDeviceBlockedTemplate": "Устройство заблокировано",
+      "subDeviceLimitTemplateDesc": "Отдаётся новому устройству сверх лимита.",
+      "subDeviceLimitTemplate": "Лимит устройств",
+      "subDisabledTemplateDesc": "Отдаётся вместо ключей, когда все клиенты подписки отключены.",
+      "subDisabledTemplate": "Подписка отключена",
       "subHappAutoDetect": "Автоопределение заголовков Happ",
       "subHappAutoDetectDesc": "Автоматически добавлять заголовки и маршрутизацию для клиентов с User-Agent Happ.",
       "subHappProviderId": "Идентификатор провайдера (Provider ID)",
@@ -2890,14 +2899,6 @@
     "settings": "Настройки"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Как использовать ссылку",
-      "external": "Внешний сервер (в аутбаунды)",
-      "local": "Шаблон локального инбаунда",
-      "externalHelp": "Ссылка станет аутбаундом в «Сеть → Аутбаунды»: его можно выдать клиентам в скваде и использовать в маршрутизации. Локальный сертификат не нужен.",
-      "localHelp": "Транспорт и TLS ссылки переносятся в слушатель на этом сервере. SNI, сертификат и ключи остаются ваши.",
-      "add": "Добавить в аутбаунды"
-    },
     "routing": {
       "add": "Добавить правило маршрутизации",
       "domains": "Домены и geosite (domain:example.com, geosite:category)",
@@ -3017,7 +3018,7 @@
       "emptyBody": "Ноды отвечают, ядро работает, у всех клиентов есть трафик."
     },
     "traffic": {
-      "title": "Трафик за сутки",
+      "title": "Трафик клиентов за сутки",
       "now": "сейчас",
       "collecting": "Собираю историю — график заполнится в ближайшие часы.",
       "download": "Входящий",

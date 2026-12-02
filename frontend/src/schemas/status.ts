@@ -48,6 +48,7 @@ export const StatusSchema = z.object({
   loads: z.array(z.number()).optional(),
   mem: CurTotalInputSchema.optional(),
   netIO: NetIOSchema.optional(),
+  proxyIO: NetIOSchema.optional(),
   netTraffic: NetTrafficSchema.optional(),
   publicIP: PublicIPSchema.optional(),
   swap: CurTotalInputSchema.optional(),

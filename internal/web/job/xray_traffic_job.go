@@ -22,10 +22,13 @@ type XrayTrafficJob struct {
 	runMu           sync.Mutex
 	pending         *xrayTrafficSample
 	externalInform  externalTrafficInform
+	// lastSampleAt is when the previous committed sample was read from Xray.
+	lastSampleAt time.Time
 }
 
 type xrayTrafficSample struct {
 	id       string
+	at       time.Time
 	traffics []*xray.Traffic
 	clients  []*xray.ClientTraffic
 }
@@ -80,7 +83,7 @@ func (j *XrayTrafficJob) pollTraffic(collect func() ([]*xray.Traffic, []*xray.Cl
 		if err != nil {
 			return nil, false, false
 		}
-		j.pending = &xrayTrafficSample{id: uuid.NewString(), traffics: traffics, clients: clients}
+		j.pending = &xrayTrafficSample{id: uuid.NewString(), at: time.Now(), traffics: traffics, clients: clients}
 	}
 	sample = j.pending
 	needRestart, clientsDisabled, err := j.inboundService.AddXrayTrafficBatch(sample.id, sample.traffics, sample.clients)
@@ -107,6 +110,10 @@ func (j *XrayTrafficJob) Run() {
 		return
 	}
 	traffics, clientTraffics := sample.traffics, sample.clients
+	if !j.lastSampleAt.IsZero() {
+		service.RecordProxyTraffic("xray", traffics, sample.at.Sub(j.lastSampleAt))
+	}
+	j.lastSampleAt = sample.at
 	if clientsDisabled {
 		j.xrayService.ApplyPendingDepletionRestart()
 		websocket.BroadcastInvalidate(websocket.MessageTypeInbounds)

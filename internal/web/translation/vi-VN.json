@@ -1653,13 +1653,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Thay cấu hình khi HWID bị từ chối",
-      "subHwidRejectWithConfigDesc": "Trả về HTTP 200 với nút không hoạt động thay vì 404 khi thiếu HWID hoặc đạt giới hạn thiết bị. Ứng dụng tương thích có thể thay các nút đã lưu khi cập nhật; cấu hình đã sao chép vẫn còn hiệu lực. Xóa thiết bị giải phóng một chỗ nhưng không chặn thiết bị vĩnh viễn.",
+      "subHwidRejectWithConfigDesc": "Trả về HTTP 200 với các cấu hình trạng thái thiết bị bên dưới thay vì 404 khi thiếu HWID hoặc đạt giới hạn thiết bị. Ứng dụng tương thích sẽ thay các node đã lưu khi cập nhật; cấu hình đã sao chép vẫn hợp lệ. Xóa một thiết bị sẽ giải phóng một chỗ.",
       "subInfoNodeEnable": "Cấu hình thông tin riêng / Nút ảo",
-      "subInfoNodeEnableDesc": "Khi bật, ghi chú và lưu lượng/ngày còn lại sẽ hiển thị dưới dạng cấu hình SOCKS ảo riêng ở trên cùng, và đăng ký hết hạn/hết dung lượng chỉ trả về cấu hình trạng thái.",
-      "subExpiredTemplate": "Mẫu hết hạn",
-      "subExpiredTemplateDesc": "Mẫu cho cấu hình ảo khi tài khoản đăng ký đã hết hạn.",
-      "subTrafficDepletedTemplate": "Mẫu hết dung lượng",
-      "subTrafficDepletedTemplateDesc": "Mẫu cho cấu hình ảo khi tài khoản đăng ký đã dùng hết dung lượng.",
+      "subInfoNodeEnableDesc": "Hiển thị ghi chú và lưu lượng/ngày còn lại thành một cấu hình riêng không hoạt động ở đầu gói đăng ký đang hoạt động.",
+      "subExpiredTemplate": "Đăng ký hết hạn",
+      "subExpiredTemplateDesc": "Được trả thay cho các khóa khi đăng ký đã hết hạn.",
+      "subTrafficDepletedTemplate": "Hết lưu lượng",
+      "subTrafficDepletedTemplateDesc": "Được trả thay cho các khóa khi hết hạn mức lưu lượng.",
+      "subStatusConfigsHint": "Mỗi dòng một cấu hình. Liên kết chia sẻ được trả như cấu hình hoạt động (tên có thể dùng biến); văn bản thường thành node không hoạt động với tên đó. Để trống để tắt trạng thái.",
+      "subHwidRequiredTemplateDesc": "Được trả khi ứng dụng không gửi HWID.",
+      "subHwidRequiredTemplate": "Không có HWID",
+      "subDeviceBlockedTemplateDesc": "Được trả cho thiết bị bạn đã chặn.",
+      "subDeviceBlockedTemplate": "Thiết bị bị chặn",
+      "subDeviceLimitTemplateDesc": "Được trả cho thiết bị mới vượt giới hạn.",
+      "subDeviceLimitTemplate": "Giới hạn thiết bị",
+      "subDisabledTemplateDesc": "Được trả thay cho các khóa khi mọi client của đăng ký đều bị tắt.",
+      "subDisabledTemplate": "Đăng ký bị tắt",
       "subHappAutoDetect": "Tự động nhận diện header Happ",
       "subHappAutoDetectDesc": "Tự động chèn định tuyến và header Happ khi User-Agent của ứng dụng khách cho thấy đó là Happ.",
       "subHappProviderId": "ID nhà cung cấp (Provider ID)",
@@ -2878,14 +2887,6 @@
     "settings": "Cài đặt"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Lưu lượng client, 24 giờ qua",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

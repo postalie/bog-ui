@@ -80,6 +80,9 @@ export interface AllSetting {
   subClashRules: string;
   subClashURI: string;
   subClashUserAgentRegex: string;
+  subDeviceBlockedTemplate: string;
+  subDeviceLimitTemplate: string;
+  subDisabledTemplate: string;
   subDomain: string;
   subEnable: boolean;
   subEnableRouting: boolean;
@@ -112,6 +115,7 @@ export interface AllSetting {
   subHideSettings: boolean;
   subHostSortMode: string;
   subHwidRejectWithConfig: boolean;
+  subHwidRequiredTemplate: string;
   subIncyAnnounceUrl: string;
   subIncyAppAutoDetect: boolean;
   subIncyBannerBgColor: string;
@@ -277,6 +281,9 @@ export interface AllSettingView {
   subClashRules: string;
   subClashURI: string;
   subClashUserAgentRegex: string;
+  subDeviceBlockedTemplate: string;
+  subDeviceLimitTemplate: string;
+  subDisabledTemplate: string;
   subDomain: string;
   subEnable: boolean;
   subEnableRouting: boolean;
@@ -309,6 +316,7 @@ export interface AllSettingView {
   subHideSettings: boolean;
   subHostSortMode: string;
   subHwidRejectWithConfig: boolean;
+  subHwidRequiredTemplate: string;
   subIncyAnnounceUrl: string;
   subIncyAppAutoDetect: boolean;
   subIncyBannerBgColor: string;
@@ -1344,6 +1352,7 @@ export interface Status {
   networkInterface?: NetworkTrafficSelection | null;
   panelGuid: string;
   panelVersion: string;
+  proxyIO: unknown;
   publicIP: unknown;
   resourceScope?: string;
   swap: unknown;

@@ -36,6 +36,10 @@ export class AllSetting {
   subExpiredTemplate = '⛔ {{EMAIL}} | Expired: {{EXPIRE_DATE}}';
   subTrafficDepletedTemplate =
     '🚫 {{EMAIL}} | Traffic Depleted | {{TRAFFIC_USED}}/{{TRAFFIC_TOTAL}}';
+  subDisabledTemplate = '⛔ {{EMAIL}} | Disabled';
+  subDeviceLimitTemplate = 'Device limit reached';
+  subDeviceBlockedTemplate = 'Device blocked';
+  subHwidRequiredTemplate = 'HWID required';
   datepicker: 'gregorian' | 'jalalian' = 'gregorian';
   tgBotEnable = false;
   tgBotToken = '';

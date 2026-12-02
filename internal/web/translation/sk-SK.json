@@ -1774,13 +1774,22 @@
       "subCalendarExpireInclusive": "Zobrazenie konca mesačnej platnosti v odbere",
       "subCalendarExpireInclusiveDesc": "Predvolene vypnuté. Pri obnove v 1. deň mesiaca o polnoci v pásme panelu hlási hlavička odberu ako koniec platnosti poslednú sekundu predchádzajúceho mesiaca. Skutočné ukončenie a obnovovanie sa nemení. Klienti používajú vlastné časové pásmo a môžu odber považovať za neplatný o sekundu skôr.",
       "subHwidRejectWithConfig": "Nahradiť konfigurácie pri odmietnutí HWID",
-      "subHwidRejectWithConfigDesc": "Pri chýbajúcom HWID alebo dosiahnutí limitu zariadení vrátiť HTTP 200 s nefunkčným uzlom namiesto 404. Kompatibilné aplikácie môžu pri aktualizácii nahradiť uložené uzly; skopírované konfigurácie zostávajú platné. Odstránenie zariadenia uvoľní miesto, ale nezablokuje ho natrvalo.",
+      "subHwidRejectWithConfigDesc": "Namiesto 404 vrátiť HTTP 200 s konfiguráciami pre zariadenia nižšie, ak chýba HWID alebo je dosiahnutý limit zariadení. Kompatibilné aplikácie pri aktualizácii nahradia uložené uzly; skopírované konfigurácie zostávajú platné. Odstránenie zariadenia uvoľní miesto.",
       "subInfoNodeEnable": "Samostatný informačný profil",
-      "subInfoNodeEnableDesc": "Názov a zostávajúce dáta/dni sa zobrazia hore ako samostatný nefunkčný profil SOCKS. Odbery so skončenou platnosťou alebo vyčerpaným limitom potom vrátia iba stavový profil.",
-      "subExpiredTemplate": "Šablóna skončenej platnosti",
-      "subExpiredTemplateDesc": "Šablóna informačného profilu pre účet so skončenou platnosťou.",
-      "subTrafficDepletedTemplate": "Šablóna vyčerpaného limitu",
-      "subTrafficDepletedTemplateDesc": "Šablóna informačného profilu pre účet s vyčerpaným dátovým limitom.",
+      "subInfoNodeEnableDesc": "Zobraziť poznámky a zostávajúce dáta/dni ako samostatnú nefunkčnú konfiguráciu na začiatku aktívneho predplatného.",
+      "subExpiredTemplate": "Predplatné vypršalo",
+      "subExpiredTemplateDesc": "Poskytuje sa namiesto kľúčov po vypršaní predplatného.",
+      "subTrafficDepletedTemplate": "Dáta vyčerpané",
+      "subTrafficDepletedTemplateDesc": "Poskytuje sa namiesto kľúčov po vyčerpaní dátového limitu.",
+      "subStatusConfigsHint": "Jedna konfigurácia na riadok. Odkaz sa poskytne ako funkčná konfigurácia (v názve možno použiť premenné), obyčajný text ako nefunkčný uzol s týmto názvom. Prázdne pole stav vypne.",
+      "subHwidRequiredTemplateDesc": "Poskytuje sa, keď aplikácia neposiela HWID.",
+      "subHwidRequiredTemplate": "Bez HWID",
+      "subDeviceBlockedTemplateDesc": "Poskytuje sa zariadeniu, ktoré ste zablokovali.",
+      "subDeviceBlockedTemplate": "Zablokované zariadenie",
+      "subDeviceLimitTemplateDesc": "Poskytuje sa novému zariadeniu nad limit.",
+      "subDeviceLimitTemplate": "Limit zariadení",
+      "subDisabledTemplateDesc": "Poskytuje sa namiesto kľúčov, keď sú všetci klienti predplatného vypnutí.",
+      "subDisabledTemplate": "Predplatné vypnuté",
       "subHappAutoDetect": "Automaticky rozpoznať hlavičky Happ",
       "subHappAutoDetectDesc": "Automaticky pridať smerovanie a hlavičky Happ, ak hlavička User-Agent označuje Happ.",
       "subHappProviderId": "ID poskytovateľa",
@@ -2878,14 +2887,6 @@
     "settings": "Nastavenia"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Dáta klientov za posledných 24 hodín",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",

@@ -2,7 +2,6 @@ import { ChoiceSelect } from '@/components/form/ChoiceSelect';
 import { useEffect, useRef, useState, useId } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
 
 import dayjs from 'dayjs';
 import {
@@ -100,8 +99,6 @@ import { useSecurityActions } from './useSecurityActions';
 import { isValidSubscriptionDomain, useSubscriptionDomain } from './useSubscriptionDomain';
 import { IMPORTABLE_PROTOCOLS, importSecurity, importTransport } from './importShareLink';
 import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
-import { templateWithLinkOutbound } from './linkOutbound';
-import { keys } from '@/api/queryKeys';
 import { useInboundFallbacks } from './useInboundFallbacks';
 import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
@@ -412,42 +409,11 @@ export default function InboundFormModal({
   });
 
   const [linkInput, setLinkInput] = useState('');
-  const [linkPurpose, setLinkPurpose] = useState<'external' | 'local'>('external');
-  const [savingExternal, setSavingExternal] = useState(false);
-  const queryClient = useQueryClient();
-  const externalLinkPending = linkPurpose === 'external' && linkInput.trim() !== '';
 
-  // A remote server becomes an outbound (no listener, no local certificate) that squads
-  // can hand out; only a local template copies the link onto this inbound.
+  // Only copies the link's transport and TLS onto this inbound; remote servers belong in Outbounds.
   const importShareLink = async () => {
     const link = linkInput.trim();
     if (!link) return;
-    if (linkPurpose === 'external') {
-      if (savingExternal) return;
-      setSavingExternal(true);
-      try {
-        const prepared = await templateWithLinkOutbound(link, String(getV('remark') ?? '').trim());
-        if (!prepared) {
-          messageApi.error(t('pages.inbounds.advanced.importUnsupported'));
-          return;
-        }
-        const msg = await configCheck.run((force) =>
-          HttpUtil.post(
-            `/panel/api/xray/update${force ? '?force=true' : ''}`,
-            { xraySetting: prepared.template, outboundTestUrl: prepared.testUrl },
-            { silent: true },
-          ),
-        );
-        if (msg?.success) {
-          await queryClient.invalidateQueries({ queryKey: keys.xray.config() });
-          setLinkInput('');
-          onClose();
-        }
-      } finally {
-        setSavingExternal(false);
-      }
-      return;
-    }
     const parsed = await parseOutboundLink(link);
     const theirProtocol = String(parsed?.protocol ?? '');
     if (!parsed || !IMPORTABLE_PROTOCOLS.has(theirProtocol)) {
@@ -613,7 +579,6 @@ export default function InboundFormModal({
     setScanResult(null);
     setActiveTab('basic');
     setLinkInput('');
-    setLinkPurpose(mode === 'edit' ? 'local' : 'external');
     const initialTag = (initial.tag ?? '') as string;
     autoTagRef.current = isAutoInboundTag(initialTag, {
       port: initial.port ?? 0,
@@ -1351,33 +1316,12 @@ export default function InboundFormModal({
               label: t('pages.inbounds.advanced.all'),
               children: (
                 <>
-                  <Radio.Group
-                    aria-label={t('bog.externalImport.purpose')}
-                    value={linkPurpose}
-                    onChange={(event) => setLinkPurpose(event.target.value)}
-                    options={[
-                      { value: 'external', label: t('bog.externalImport.external') },
-                      { value: 'local', label: t('bog.externalImport.local') },
-                    ]}
-                  />
-                  <div className="advanced-editor-meta">
-                    {t(
-                      linkPurpose === 'external'
-                        ? 'bog.externalImport.externalHelp'
-                        : 'bog.externalImport.localHelp',
-                    )}
-                  </div>
                   <Input.Search
                     className="advanced-link-import"
                     aria-label={t('pages.inbounds.advanced.importLink')}
                     value={linkInput}
                     placeholder="vless:// vmess:// trojan:// ss:// hysteria2://"
-                    enterButton={t(
-                      linkPurpose === 'external'
-                        ? 'bog.externalImport.add'
-                        : 'pages.inbounds.advanced.importButton',
-                    )}
-                    loading={savingExternal}
+                    enterButton={t('pages.inbounds.advanced.importButton')}
                     onChange={(e) => setLinkInput(e.target.value)}
                     onSearch={importShareLink}
                   />
@@ -1465,12 +1409,12 @@ export default function InboundFormModal({
       <Modal
         open={open}
         title={title}
-        okText={externalLinkPending ? t('bog.externalImport.add') : okText}
+        okText={okText}
         cancelText={t('close')}
-        confirmLoading={saving || savingExternal}
+        confirmLoading={saving}
         mask={{ closable: false }}
         width={780}
-        onOk={externalLinkPending ? importShareLink : submit}
+        onOk={submit}
         onCancel={onClose}
         destroyOnHidden
         modalRender={(content) => (

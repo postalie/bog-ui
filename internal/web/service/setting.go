@@ -44,6 +44,10 @@ const (
 	DefaultRemarkTemplate             = "{{INBOUND}}-{{EMAIL}}|📊{{TRAFFIC_LEFT}}|⏳{{DAYS_LEFT}}D"
 	DefaultSubExpiredTemplate         = "⛔ {{EMAIL}} | Expired: {{EXPIRE_DATE}}"
 	DefaultSubTrafficDepletedTemplate = "🚫 {{EMAIL}} | Traffic Depleted | {{TRAFFIC_USED}}/{{TRAFFIC_TOTAL}}"
+	DefaultSubDisabledTemplate        = "⛔ {{EMAIL}} | Disabled"
+	DefaultSubDeviceLimitTemplate     = "Device limit reached"
+	DefaultSubDeviceBlockedTemplate   = "Device blocked"
+	DefaultSubHwidRequiredTemplate    = "HWID required"
 	DefaultTrustedProxyCIDRs          = "127.0.0.1/32,::1/128"
 	maxRegexLength                    = 2048
 )
@@ -103,6 +107,10 @@ var defaultValueMap = map[string]string{
 	"subCalendarExpireInclusive":  "false",
 	"subExpiredTemplate":          DefaultSubExpiredTemplate,
 	"subTrafficDepletedTemplate":  DefaultSubTrafficDepletedTemplate,
+	"subDisabledTemplate":         DefaultSubDisabledTemplate,
+	"subDeviceLimitTemplate":      DefaultSubDeviceLimitTemplate,
+	"subDeviceBlockedTemplate":    DefaultSubDeviceBlockedTemplate,
+	"subHwidRequiredTemplate":     DefaultSubHwidRequiredTemplate,
 	"timeLocation":                "Local",
 	"tgBotEnable":                 "false",
 	"tgBotToken":                  "",
@@ -852,12 +860,17 @@ func (s *SettingService) GetSubCalendarExpireInclusive() (bool, error) {
 	return s.getBool("subCalendarExpireInclusive")
 }
 
-func (s *SettingService) GetSubExpiredTemplate() (string, error) {
-	return s.getString("subExpiredTemplate")
-}
-
-func (s *SettingService) GetSubTrafficDepletedTemplate() (string, error) {
-	return s.getString("subTrafficDepletedTemplate")
+// GetSubDeviceRejectedTemplates returns the status configs served for a rejected HWID,
+// keyed by reason: device limit, blocked device, missing HWID.
+func (s *SettingService) GetSubDeviceRejectedTemplates() (limit, blocked, required string, err error) {
+	if limit, err = s.getString("subDeviceLimitTemplate"); err != nil {
+		return
+	}
+	if blocked, err = s.getString("subDeviceBlockedTemplate"); err != nil {
+		return
+	}
+	required, err = s.getString("subHwidRequiredTemplate")
+	return
 }
 
 func (s *SettingService) GetSecret() ([]byte, error) {

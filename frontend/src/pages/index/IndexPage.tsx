@@ -142,9 +142,10 @@ export default function IndexPage() {
   );
 
   const onlineNow = pulse.summary?.onlineCount ?? 0;
-  const down = formatBitrate(status.netIO.down);
-  const up = formatBitrate(status.netIO.up);
-  const trafficNow = status.netIO.down + status.netIO.up;
+  // Client traffic, not the host NIC: SSH, nginx and the panel itself move bytes with nobody online.
+  const down = formatBitrate(status.proxyIO.down);
+  const up = formatBitrate(status.proxyIO.up);
+  const trafficNow = status.proxyIO.down + status.proxyIO.up;
 
   return (
     <ConfigProvider theme={antdThemeConfig}>

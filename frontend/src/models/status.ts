@@ -77,6 +77,7 @@ interface StatusInput extends Pick<ParsedStatusInput, 'resourceScope' | 'unavail
   loads?: number[];
   mem?: { current?: number; total?: number };
   netIO?: NetIO;
+  proxyIO?: NetIO;
   netTraffic?: NetTraffic;
   publicIP?: PublicIP;
   swap?: { current?: number; total?: number };
@@ -106,6 +107,7 @@ export class Status {
   loads: number[] = [0, 0, 0];
   mem: CurTotal = new CurTotal(0, 0);
   netIO: NetIO = { up: 0, down: 0 };
+  proxyIO: NetIO = { up: 0, down: 0 };
   netTraffic: NetTraffic = { sent: 0, recv: 0 };
   publicIP: PublicIP = { ipv4: 0, ipv6: 0 };
   swap: CurTotal = new CurTotal(0, 0);
@@ -131,6 +133,7 @@ export class Status {
     this.loads = (data.loads || [0, 0, 0]).map((v) => NumberFormatter.toFixed(v, 2));
     this.mem = new CurTotal(data.mem?.current ?? 0, data.mem?.total ?? 0);
     this.netIO = data.netIO ?? this.netIO;
+    this.proxyIO = data.proxyIO ?? this.proxyIO;
     this.netTraffic = data.netTraffic ?? this.netTraffic;
     this.publicIP = data.publicIP ?? this.publicIP;
     this.swap = new CurTotal(data.swap?.current ?? 0, data.swap?.total ?? 0);

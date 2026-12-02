@@ -1774,13 +1774,22 @@
       "subCalendarExpireInclusive": "Month-end subscription expiry display",
       "subCalendarExpireInclusiveDesc": "Default off. For clients renewing on day 1 with a midnight cutoff in the panel timezone, report the previous month's last second in subscription expiry headers. Actual cutoff and renewals are unchanged. Clients use their own timezone and may consider the subscription expired one second early.",
       "subHwidRejectWithConfig": "Replace configs when HWID is rejected",
-      "subHwidRejectWithConfigDesc": "Return HTTP 200 with a non-working node instead of 404 when HWID is missing or the device limit is reached. Compatible apps can replace saved nodes on update; copied configs remain valid. Deleting a device frees a slot and does not permanently ban it.",
+      "subHwidRejectWithConfigDesc": "Return HTTP 200 with the device status configs below instead of 404 when HWID is missing or the device limit is reached. Compatible apps replace saved nodes on update; copied configs remain valid. Deleting a device frees a slot.",
       "subInfoNodeEnable": "Separate Info Config / Dummy Node",
-      "subInfoNodeEnableDesc": "When enabled, remarks and remaining traffic/days are served as a separate dummy SOCKS config at the top, and expired/depleted subscriptions return only the status config.",
-      "subExpiredTemplate": "Expired Template",
-      "subExpiredTemplateDesc": "Template for the dummy config when the subscriber account has expired.",
-      "subTrafficDepletedTemplate": "Traffic Depleted Template",
-      "subTrafficDepletedTemplateDesc": "Template for the dummy config when subscriber traffic quota is exhausted.",
+      "subInfoNodeEnableDesc": "Show remarks and remaining traffic/days as a separate non-working config at the top of an active subscription.",
+      "subExpiredTemplate": "Expired subscription",
+      "subExpiredTemplateDesc": "Served instead of the keys once the subscription has expired.",
+      "subTrafficDepletedTemplate": "Traffic used up",
+      "subTrafficDepletedTemplateDesc": "Served instead of the keys once the traffic quota is used up.",
+      "subStatusConfigsHint": "One config per line. A share link is served as a working config (its name may use variables); plain text becomes a non-working node with that name. Leave empty to turn the status off.",
+      "subHwidRequiredTemplateDesc": "Served when the app sends no HWID.",
+      "subHwidRequiredTemplate": "No HWID",
+      "subDeviceBlockedTemplateDesc": "Served to a device you blocked.",
+      "subDeviceBlockedTemplate": "Blocked device",
+      "subDeviceLimitTemplateDesc": "Served to a new device over the device limit.",
+      "subDeviceLimitTemplate": "Device limit reached",
+      "subDisabledTemplateDesc": "Served instead of the keys when every client of the subscription is disabled.",
+      "subDisabledTemplate": "Disabled subscription",
       "subHappAutoDetect": "Happ Header Auto-Detection",
       "subHappAutoDetectDesc": "Automatically inject Happ routing and headers when client User-Agent indicates Happ.",
       "subHappProviderId": "Provider ID",
@@ -2878,14 +2887,6 @@
     "settings": "Settings"
   },
   "bog": {
-    "externalImport": {
-      "purpose": "Use share link as",
-      "external": "Remote server (to Outbounds)",
-      "local": "Local inbound template",
-      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
-      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
-      "add": "Add to Outbounds"
-    },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
@@ -2997,7 +2998,7 @@
       "emptyBody": "Nodes respond, the core is running and every client has traffic left."
     },
     "traffic": {
-      "title": "Traffic, last 24 hours",
+      "title": "Client traffic, last 24 hours",
       "now": "now",
       "collecting": "Collecting history — the chart fills in over the next hours.",
       "download": "Download",
