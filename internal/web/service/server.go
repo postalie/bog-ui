@@ -126,6 +126,8 @@ type Status struct {
 		Up   uint64 `json:"up"`
 		Down uint64 `json:"down"`
 	} `json:"proxyIO"`
+	// Country is the ISO code geoip.dat gives this panel's public IP; empty until looked up.
+	Country string `json:"country,omitempty"`
 	// Firewall lists the ports this panel serves that ufw keeps closed.
 	Firewall   []FirewallClosedPort `json:"firewall,omitempty"`
 	NetTraffic struct {
@@ -232,6 +234,19 @@ func (s *ServerService) LastStatus() *Status {
 	s.lastStatusMu.RLock()
 	defer s.lastStatusMu.RUnlock()
 	return s.lastStatus
+}
+
+// SyncFirewallStatus copies the closed-port list into the cached snapshot, so a status read
+// right after a port is opened no longer lists it.
+func (s *ServerService) SyncFirewallStatus() {
+	s.lastStatusMu.Lock()
+	defer s.lastStatusMu.Unlock()
+	if s.lastStatus == nil {
+		return
+	}
+	next := *s.lastStatus
+	next.Firewall = FirewallClosedPorts()
+	s.lastStatus = &next
 }
 
 // CurrentStatus never reports "no status yet": the @2s ticker leaves LastStatus
@@ -805,6 +820,9 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 
 	s.resolvePublicIPsInBackground()
 	status.PublicIP.IPv4, status.PublicIP.IPv6 = s.publicIPs()
+	if status.Country = HostCountry(status.PublicIP.IPv4); status.Country == "" {
+		status.Country = HostCountry(status.PublicIP.IPv6)
+	}
 
 	// Xray status
 	if s.xrayService.IsXrayRunning() {

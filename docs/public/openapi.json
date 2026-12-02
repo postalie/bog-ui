@@ -3160,10 +3160,10 @@
         "type": "object"
       },
       "FirewallClosedPort": {
-        "description": "FirewallClosedPort is a port this panel serves (itself, subscriptions or a local inbound)\nthat ufw keeps closed, so nothing from outside reaches it.",
+        "description": "FirewallClosedPort is a port this panel serves (subscriptions or a local inbound) that ufw\nkeeps closed, so nothing from outside reaches it.",
         "properties": {
           "kind": {
-            "description": "Kind is panel, sub or inbound; Name is the inbound's remark (or tag).",
+            "description": "Kind is sub or inbound; Name is the inbound's remark (or tag).",
             "example": "sub",
             "type": "string"
           },
@@ -4931,6 +4931,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "country": {
+            "description": "Country is the ISO code geoip.dat gives the node's address; empty until looked up.",
+            "example": "NL",
+            "type": "string"
+          },
           "cpuPct": {
             "example": 12.5,
             "type": "number"
@@ -6029,6 +6034,10 @@
             "description": "AmneziaWG gates the overview's AmneziaWG log view: Configured stays true\nwhile an inbound exists but its embedded interface isn't up yet, which\nis exactly when that view's event lines are worth reading."
           },
           "appStats": {},
+          "country": {
+            "description": "Country is the ISO code geoip.dat gives this panel's public IP; empty until looked up.",
+            "type": "string"
+          },
           "cpu": {
             "type": "number"
           },
@@ -8133,6 +8142,7 @@
                   "obj": {
                     "amneziawg": null,
                     "appStats": null,
+                    "country": "",
                     "cpu": 0,
                     "cpuCores": 0,
                     "cpuSpeedMhz": 0,
@@ -13515,6 +13525,7 @@
                       "clientCount": 25,
                       "configDirty": false,
                       "configDirtyAt": 0,
+                      "country": "NL",
                       "cpuPct": 12.5,
                       "createdAt": 1700000000,
                       "depletedCount": 1,
@@ -13721,6 +13732,7 @@
                     "clientCount": 25,
                     "configDirty": false,
                     "configDirtyAt": 0,
+                    "country": "NL",
                     "cpuPct": 12.5,
                     "createdAt": 1700000000,
                     "depletedCount": 1,
@@ -13876,6 +13888,7 @@
                     "clientCount": 25,
                     "configDirty": false,
                     "configDirtyAt": 0,
+                    "country": "NL",
                     "cpuPct": 12.5,
                     "createdAt": 1700000000,
                     "depletedCount": 1,
@@ -19258,9 +19271,13 @@
                     }
                   }
                 },
+                "country": {
+                  "type": "string",
+                  "description": "ISO country code geoip.dat gives this panel's public IP; omitted until looked up."
+                },
                 "firewall": {
                   "type": "array",
-                  "description": "Ports this panel serves (panel, subscription, local inbounds) that ufw keeps closed; omitted when none.",
+                  "description": "Ports this panel serves (subscription, local inbounds) that ufw keeps closed; omitted when none.",
                   "items": {
                     "type": "object",
                     "required": [
@@ -19272,7 +19289,6 @@
                       "kind": {
                         "type": "string",
                         "enum": [
-                          "panel",
                           "sub",
                           "inbound"
                         ]
@@ -19435,6 +19451,7 @@
                   "up": 524288,
                   "down": 1048576
                 },
+                "country": "NL",
                 "firewall": [
                   {
                     "kind": "sub",
@@ -19798,6 +19815,7 @@
                   "clientCount": 25,
                   "configDirty": false,
                   "configDirtyAt": 0,
+                  "country": "NL",
                   "cpuPct": 12.5,
                   "createdAt": 1700000000,
                   "depletedCount": 1,

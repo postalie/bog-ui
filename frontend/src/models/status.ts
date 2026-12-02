@@ -71,7 +71,7 @@ export type FirewallClosedPort = NonNullable<ParsedStatusInput['firewall']>[numb
 
 interface StatusInput extends Pick<
   ParsedStatusInput,
-  'resourceScope' | 'unavailableMetrics' | 'firewall'
+  'resourceScope' | 'unavailableMetrics' | 'firewall' | 'country'
 > {
   networkInterface?: ParsedStatusInput['networkInterface'];
   cpu?: number;
@@ -114,6 +114,7 @@ export class Status {
   netIO: NetIO = { up: 0, down: 0 };
   proxyIO: NetIO = { up: 0, down: 0 };
   firewall: FirewallClosedPort[] = [];
+  country = '';
   netTraffic: NetTraffic = { sent: 0, recv: 0 };
   publicIP: PublicIP = { ipv4: 0, ipv6: 0 };
   swap: CurTotal = new CurTotal(0, 0);
@@ -141,6 +142,7 @@ export class Status {
     this.netIO = data.netIO ?? this.netIO;
     this.proxyIO = data.proxyIO ?? this.proxyIO;
     this.firewall = data.firewall ?? [];
+    this.country = data.country ?? '';
     this.netTraffic = data.netTraffic ?? this.netTraffic;
     this.publicIP = data.publicIP ?? this.publicIP;
     this.swap = new CurTotal(data.swap?.current ?? 0, data.swap?.total ?? 0);

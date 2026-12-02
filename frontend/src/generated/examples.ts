@@ -1290,6 +1290,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "clientCount": 25,
     "configDirty": false,
     "configDirtyAt": 0,
+    "country": "NL",
     "cpuPct": 12.5,
     "createdAt": 1700000000,
     "depletedCount": 1,
@@ -1602,6 +1603,7 @@ export const EXAMPLES: Record<string, unknown> = {
   "Status": {
     "amneziawg": null,
     "appStats": null,
+    "country": "",
     "cpu": 0,
     "cpuCores": 0,
     "cpuSpeedMhz": 0,

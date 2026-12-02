@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -17,11 +18,13 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
 
-// ufwRule is one inbound rule of `ufw status verbose` that applies to every source.
+// ufwRule is one inbound rule of `ufw status verbose`. A restricted one only matches some
+// sources or one interface, so it never decides what an arbitrary client gets.
 type ufwRule struct {
-	ranges [][2]int
-	proto  string // "" matches tcp and udp
-	allow  bool
+	ranges     [][2]int
+	proto      string // "" matches tcp and udp
+	allow      bool
+	restricted bool
 }
 
 type ufwState struct {
@@ -75,8 +78,8 @@ func parseUfwStatus(out string) ufwState {
 	return state
 }
 
-// parseUfwRule reads "To  Action  From" columns; rules for one source address, an
-// interface or an app profile name are left out, as are outgoing ones and v6 duplicates.
+// parseUfwRule reads "To  Action  From" columns, such as "80,443/tcp (Nginx Full) ALLOW IN
+// Anywhere" or "2053/tcp on wg0 ALLOW IN 203.0.113.5"; outgoing rules and v6 duplicates are left out.
 func parseUfwRule(line string) (ufwRule, bool) {
 	if i := strings.Index(line, "#"); i >= 0 {
 		line = line[:i]
@@ -87,15 +90,24 @@ func parseUfwRule(line string) (ufwRule, bool) {
 			cols = append(cols, col)
 		}
 	}
-	if len(cols) < 3 || strings.Contains(cols[0], "(v6)") || !strings.HasPrefix(cols[2], "Anywhere") {
+	if len(cols) < 3 || strings.Contains(cols[0], "(v6)") || strings.Contains(cols[2], "(v6)") {
 		return ufwRule{}, false
 	}
 	action := strings.Fields(cols[1])
 	if len(action) == 0 || (len(action) > 1 && action[1] != "IN") {
 		return ufwRule{}, false
 	}
-	rule := ufwRule{allow: action[0] == "ALLOW" || action[0] == "LIMIT"}
+	rule := ufwRule{
+		allow:      action[0] == "ALLOW" || action[0] == "LIMIT",
+		restricted: cols[2] != "Anywhere",
+	}
 	to := cols[0]
+	if app := strings.Index(to, " ("); app >= 0 {
+		to = to[:app]
+	}
+	if iface := strings.Index(to, " on "); iface >= 0 {
+		to, rule.restricted = to[:iface], true
+	}
 	if to == "Anywhere" {
 		rule.ranges = [][2]int{{1, 65535}}
 		return rule, true
@@ -122,19 +134,32 @@ func parseUfwRule(line string) (ufwRule, bool) {
 	return rule, true
 }
 
+func (r ufwRule) covers(port int, proto string) bool {
+	if r.proto != "" && r.proto != proto {
+		return false
+	}
+	for _, span := range r.ranges {
+		if port >= span[0] && port <= span[1] {
+			return true
+		}
+	}
+	return false
+}
+
 // allows applies ufw's own order: the first matching rule decides, then the default policy.
+// A port opened to some sources or one interface only is a choice the operator made, not a fault.
 func (s ufwState) allows(port int, proto string) bool {
 	if !s.active {
 		return true
 	}
 	for _, rule := range s.rules {
-		if rule.proto != "" && rule.proto != proto {
-			continue
+		if rule.restricted && rule.allow && rule.covers(port, proto) {
+			return true
 		}
-		for _, r := range rule.ranges {
-			if port >= r[0] && port <= r[1] {
-				return rule.allow
-			}
+	}
+	for _, rule := range s.rules {
+		if !rule.restricted && rule.covers(port, proto) {
+			return rule.allow
 		}
 	}
 	return s.defaultAllowIn
@@ -181,10 +206,10 @@ func (s ufwState) closedRule(port int, transports transportBits) (rule, proto st
 	return rule, proto, true
 }
 
-// FirewallClosedPort is a port this panel serves (itself, subscriptions or a local inbound)
-// that ufw keeps closed, so nothing from outside reaches it.
+// FirewallClosedPort is a port this panel serves (subscriptions or a local inbound) that ufw
+// keeps closed, so nothing from outside reaches it.
 type FirewallClosedPort struct {
-	// Kind is panel, sub or inbound; Name is the inbound's remark (or tag).
+	// Kind is sub or inbound; Name is the inbound's remark (or tag).
 	Kind  string `json:"kind" example:"sub"`
 	Name  string `json:"name,omitempty" example:"VLESS-443"`
 	Port  int    `json:"port" example:"2096"`
@@ -201,6 +226,7 @@ var firewallStatus struct {
 	ports      []FirewallClosedPort
 	at         time.Time
 	refreshing bool
+	generation int
 }
 
 // FirewallClosedPorts returns the last reading at once and starts a new one when it is stale.
@@ -209,11 +235,16 @@ func FirewallClosedPorts() []FirewallClosedPort {
 	defer firewallStatus.Unlock()
 	if time.Since(firewallStatus.at) >= firewallStatusTTL && !firewallStatus.refreshing {
 		firewallStatus.refreshing = true
+		started := firewallStatus.generation
 		go func() {
 			ports := collectFirewallClosedPorts()
 			firewallStatus.Lock()
-			firewallStatus.ports, firewallStatus.at, firewallStatus.refreshing = ports, time.Now(), false
-			firewallStatus.Unlock()
+			defer firewallStatus.Unlock()
+			firewallStatus.refreshing = false
+			// A port opened meanwhile already stored a newer list; this one predates it.
+			if firewallStatus.generation == started {
+				firewallStatus.ports, firewallStatus.at = ports, time.Now()
+			}
 		}()
 	}
 	return slices.Clone(firewallStatus.ports)
@@ -223,6 +254,7 @@ func refreshFirewallStatus() {
 	ports := collectFirewallClosedPorts()
 	firewallStatus.Lock()
 	firewallStatus.ports, firewallStatus.at = ports, time.Now()
+	firewallStatus.generation++
 	firewallStatus.Unlock()
 }
 
@@ -245,17 +277,15 @@ func collectFirewallClosedPorts() []FirewallClosedPort {
 		closed = append(closed, FirewallClosedPort{Kind: kind, Name: name, Port: port, Proto: proto, Rule: rule})
 	}
 
-	settings := &SettingService{}
-	webPort, err := settings.GetPort()
-	if err == nil {
-		webListen, _ := settings.GetListen()
-		add("panel", "", webPort, transportTCP, webListen)
+	// The panel's own port is left out: whoever reads Pulse reaches it, so a closed one sits
+	// behind a proxy or tunnel on purpose, and opening it would expose the admin panel.
+	listeners, err := livePanelListeners()
+	if err != nil {
+		logger.Warning("firewall status: read panel listeners failed:", err)
 	}
-	// With the same port as the panel, subscriptions are served by the panel's own listener.
-	if subEnable, _ := settings.GetSubEnable(); subEnable {
-		if subPort, err := settings.GetSubPort(); err == nil && subPort != webPort {
-			subListen, _ := settings.GetSubListen()
-			add("sub", "", subPort, transportTCP, subListen)
+	for _, listener := range listeners {
+		if listener.name == subListenerName && !subBehindProxy(listener.port) {
+			add("sub", "", listener.port, transportTCP, listener.bind.listen)
 		}
 	}
 
@@ -269,6 +299,10 @@ func collectFirewallClosedPorts() []FirewallClosedPort {
 		return closed
 	}
 	for _, ib := range inbounds {
+		// A tun inbound is a local interface; its port field opens no socket.
+		if ib.Protocol == "tun" {
+			continue
+		}
 		name := ib.Remark
 		if name == "" {
 			name = ib.Tag
@@ -276,6 +310,24 @@ func collectFirewallClosedPorts() []FirewallClosedPort {
 		add("inbound", name, ib.Port, inboundTransports(ib.Protocol, ib.StreamSettings, ib.Settings), ib.Listen)
 	}
 	return closed
+}
+
+// subBehindProxy reports a subscription URI set to another port than the sub listener:
+// clients reach it through a reverse proxy, and ufw closing the listener is deliberate.
+func subBehindProxy(subPort int) bool {
+	raw, err := (&SettingService{}).GetSubURI()
+	if err != nil || strings.TrimSpace(raw) == "" {
+		return false
+	}
+	uri, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || uri.Host == "" {
+		return false
+	}
+	port := uri.Port()
+	if port == "" {
+		port = map[string]string{"https": "443", "http": "80"}[uri.Scheme]
+	}
+	return port != strconv.Itoa(subPort)
 }
 
 func listenIsLocal(listen string) bool {

@@ -3134,10 +3134,10 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "FirewallClosedPort": {
-    "description": "FirewallClosedPort is a port this panel serves (itself, subscriptions or a local inbound)\nthat ufw keeps closed, so nothing from outside reaches it.",
+    "description": "FirewallClosedPort is a port this panel serves (subscriptions or a local inbound) that ufw\nkeeps closed, so nothing from outside reaches it.",
     "properties": {
       "kind": {
-        "description": "Kind is panel, sub or inbound; Name is the inbound's remark (or tag).",
+        "description": "Kind is sub or inbound; Name is the inbound's remark (or tag).",
         "example": "sub",
         "type": "string"
       },
@@ -4905,6 +4905,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "country": {
+        "description": "Country is the ISO code geoip.dat gives the node's address; empty until looked up.",
+        "example": "NL",
+        "type": "string"
+      },
       "cpuPct": {
         "example": 12.5,
         "type": "number"
@@ -6003,6 +6008,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "AmneziaWG gates the overview's AmneziaWG log view: Configured stays true\nwhile an inbound exists but its embedded interface isn't up yet, which\nis exactly when that view's event lines are worth reading."
       },
       "appStats": {},
+      "country": {
+        "description": "Country is the ISO code geoip.dat gives this panel's public IP; empty until looked up.",
+        "type": "string"
+      },
       "cpu": {
         "type": "number"
       },

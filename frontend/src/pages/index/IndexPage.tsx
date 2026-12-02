@@ -144,6 +144,7 @@ export default function IndexPage() {
         id: node.guid || String(node.id),
         label: node.name || node.address || `#${node.id}`,
         online: node.status !== 'offline',
+        country: node.country,
       })),
     [pulse.enabledNodes],
   );
@@ -194,7 +195,12 @@ export default function IndexPage() {
                       onDetails={() => setSysHistoryOpen(true)}
                     />
                     <section className="pulse-live" aria-label={t('bog.live.title')}>
-                      <PulseGlobe nodes={globeNodes} clients={onlineNow} isDark={isDark} />
+                      <PulseGlobe
+                        nodes={globeNodes}
+                        clients={onlineNow}
+                        hubCountry={status.country}
+                        isDark={isDark}
+                      />
                       <div className="pulse-live-stats">
                         <div className="pulse-live-number bog-display">
                           {formatCount(onlineNow)}

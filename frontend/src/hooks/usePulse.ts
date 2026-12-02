@@ -114,9 +114,7 @@ export function usePulse() {
         title:
           closed.kind === 'inbound'
             ? t('bog.pulse.firewallInbound', { name: closed.name ?? '', rule: closed.rule })
-            : t(closed.kind === 'sub' ? 'bog.pulse.firewallSub' : 'bog.pulse.firewallPanel', {
-                rule: closed.rule,
-              }),
+            : t('bog.pulse.firewallSub', { rule: closed.rule }),
         detail: t('bog.pulse.firewallDetail'),
         action: { kind: 'openFirewallPort', port: closed.port, proto: closed.proto ?? '' },
         actionLabel: t('bog.pulse.openPort'),

@@ -14,6 +14,8 @@ export const NodeRecordSchema = z
     enable: z.boolean().optional(),
     status: z.string().optional(),
     latencyMs: z.number().optional(),
+    // ISO country of the node address, from the panel's geoip.dat.
+    country: z.string().optional(),
     cpuPct: z.number().optional(),
     memPct: z.number().optional(),
     netDown: z.number().optional(),

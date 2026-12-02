@@ -101,15 +101,20 @@ const statusPayloadSchema = {
       required: ['up', 'down', 'pktUp', 'pktDown'],
       properties: { up: int64, down: int64, pktUp: int64, pktDown: int64 },
     },
+    country: {
+      type: 'string',
+      description:
+        "ISO country code geoip.dat gives this panel's public IP; omitted until looked up.",
+    },
     firewall: {
       type: 'array',
       description:
-        'Ports this panel serves (panel, subscription, local inbounds) that ufw keeps closed; omitted when none.',
+        'Ports this panel serves (subscription, local inbounds) that ufw keeps closed; omitted when none.',
       items: {
         type: 'object',
         required: ['kind', 'port', 'rule'],
         properties: {
-          kind: { type: 'string', enum: ['panel', 'sub', 'inbound'] },
+          kind: { type: 'string', enum: ['sub', 'inbound'] },
           name: { type: 'string' },
           port: { type: 'integer' },
           proto: { type: 'string', enum: ['tcp', 'udp'] },
@@ -241,6 +246,7 @@ export function buildWebSocketEvents(
           udpCount: 8,
           netIO: { up: 1048576, down: 2097152, pktUp: 100, pktDown: 200 },
           proxyIO: { up: 524288, down: 1048576 },
+          country: 'NL',
           firewall: [{ kind: 'sub', port: 2096, proto: 'tcp', rule: '2096/tcp' }],
           netTraffic: { sent: 4096, recv: 8192, pktSent: 10, pktRecv: 20 },
           publicIP: { ipv4: '192.0.2.1', ipv6: '2001:db8::1' },

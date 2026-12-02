@@ -59,6 +59,7 @@ func (a *ServerController) allowFirewallPort(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "configCheck.portOpenFailed"), err)
 		return
 	}
+	a.serverService.SyncFirewallStatus()
 	jsonMsg(c, I18nWeb(c, "configCheck.portOpened"), nil)
 }
 

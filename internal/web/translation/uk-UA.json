@@ -2968,7 +2968,6 @@
       "expiringDetail": "Renew them before access stops.",
       "resourceHigh": "{name} at {value}%",
       "resourceHighDetail": "The server is close to its limit; connections may slow down.",
-      "firewallPanel": "Порт панелі {rule} закритий ufw",
       "firewallSub": "Порт підписки {rule} закритий ufw",
       "firewallInbound": "Інбаунд «{name}»: порт {rule} закритий ufw",
       "firewallDetail": "Файрвол відкидає підключення ззовні — поки порт не відкрито, до нього ніхто не достукається.",

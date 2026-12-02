@@ -1,17 +1,20 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { hashUnit } from './format';
+import { COUNTRY_CENTERS } from './countryCenters';
 import { LAND_MASK, LAND_POINTS } from './landMask';
 
 export interface GlobeNode {
   id: string;
   label: string;
   online: boolean;
+  country?: string;
 }
 
 interface PulseGlobeProps {
   nodes: GlobeNode[];
   clients: number;
+  hubCountry?: string;
   isDark: boolean;
 }
 
@@ -47,6 +50,28 @@ function landPoint(seed: string, salt: number): Vec3 {
   return LAND[Math.floor(hashUnit(seed, salt) * LAND.length)];
 }
 
+// Same axes the land mask was rasterised with: lng 0 faces +z, lng 90 faces +x.
+function latLngPoint(lat: number, lng: number): Vec3 {
+  const phi = (lat * Math.PI) / 180;
+  const lambda = (lng * Math.PI) / 180;
+  return {
+    x: Math.cos(phi) * Math.sin(lambda),
+    y: Math.sin(phi),
+    z: Math.cos(phi) * Math.cos(lambda),
+  };
+}
+
+// A small per-node offset keeps several nodes in one country from stacking on one dot.
+function countryPoint(country: string | undefined, seed: string): Vec3 | null {
+  const center = country ? COUNTRY_CENTERS[country.toUpperCase()] : undefined;
+  if (!center) return null;
+  const spread = 1.6;
+  return latLngPoint(
+    center[0] + (hashUnit(seed, 11) - 0.5) * spread,
+    center[1] + (hashUnit(seed, 13) - 0.5) * spread,
+  );
+}
+
 function rotate(p: Vec3, yaw: number, pitch: number): Vec3 {
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
@@ -65,9 +90,9 @@ function arcMid(a: Vec3, b: Vec3): Vec3 {
   return { x: (m.x / len) * lift, y: (m.y / len) * lift, z: (m.z / len) * lift };
 }
 
-export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) {
+export default function PulseGlobe({ nodes, clients, hubCountry = '', isDark }: PulseGlobeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stateRef = useRef({ nodes, clients, isDark });
+  const stateRef = useRef({ nodes, clients, hubCountry, isDark });
   const redrawRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -85,6 +110,7 @@ export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) 
     let pitch = 0.6;
     let velocity = { yaw: 0, pitch: 0 };
     let drag: { x: number; y: number; id: number } | null = null;
+    let aimed = false;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -97,7 +123,19 @@ export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) 
     };
 
     const draw = (now: number) => {
-      const { nodes: list, clients: clientCount, isDark: dark } = stateRef.current;
+      const {
+        nodes: list,
+        clients: clientCount,
+        hubCountry: home,
+        isDark: dark,
+      } = stateRef.current;
+      const homeCenter = COUNTRY_CENTERS[home.toUpperCase()];
+      // Turn to the panel's own country once it is known, unless the user already spun the globe.
+      if (!aimed && homeCenter) {
+        aimed = true;
+        yaw = (-homeCenter[1] * Math.PI) / 180;
+        pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, (homeCenter[0] * Math.PI) / 180));
+      }
       const dt = Math.min(now - last, 64);
       last = now;
       if (!drag) {
@@ -158,7 +196,9 @@ export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) 
         ctx.fillRect(p.x - 0.9, p.y - 0.9, 1.8, 1.8);
       }
 
-      const hubBase = landPoint('panel-hub', 7);
+      const hubBase = homeCenter
+        ? latLngPoint(homeCenter[0], homeCenter[1])
+        : landPoint('panel-hub', 7);
       const hub = project(hubBase);
       const sparks = Math.min(MAX_CLIENT_SPARKS, Math.max(0, Math.round(clientCount)));
       for (let i = 0; i < sparks; i++) {
@@ -173,7 +213,7 @@ export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) 
 
       ctx.font = "700 12px 'Manrope Variable', sans-serif";
       for (const node of list) {
-        const base = landPoint(node.id, 3);
+        const base = countryPoint(node.country, node.id) ?? landPoint(node.id, 3);
         const p = project(base);
         const mid = project(arcMid(hubBase, base));
         const front = p.z > 0;
@@ -232,6 +272,7 @@ export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) 
     };
 
     const onDown = (event: PointerEvent) => {
+      aimed = true;
       drag = { x: event.clientX, y: event.clientY, id: event.pointerId };
       velocity = { yaw: 0, pitch: 0 };
       canvas.setPointerCapture(event.pointerId);
@@ -283,9 +324,9 @@ export default function PulseGlobe({ nodes, clients, isDark }: PulseGlobeProps) 
   }, []);
 
   useLayoutEffect(() => {
-    stateRef.current = { nodes, clients, isDark };
+    stateRef.current = { nodes, clients, hubCountry, isDark };
     redrawRef.current?.();
-  }, [nodes, clients, isDark]);
+  }, [nodes, clients, hubCountry, isDark]);
 
   return <canvas ref={canvasRef} className="pulse-globe" aria-hidden />;
 }

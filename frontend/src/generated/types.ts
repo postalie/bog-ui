@@ -1119,6 +1119,7 @@ export interface NodeView {
   clientCount: number;
   configDirty: boolean;
   configDirtyAt: number;
+  country?: string;
   cpuPct: number;
   createdAt: number;
   depletedCount: number;
@@ -1364,6 +1365,7 @@ export interface SquadSettings {
 export interface Status {
   amneziawg: unknown;
   appStats: unknown;
+  country?: string;
   cpu: number;
   cpuCores: number;
   cpuSpeedMhz: number;

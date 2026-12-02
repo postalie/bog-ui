@@ -1196,6 +1196,7 @@ export const NodeViewSchema = z.object({
   clientCount: z.number().int(),
   configDirty: z.boolean(),
   configDirtyAt: z.number().int(),
+  country: z.string().optional(),
   cpuPct: z.number(),
   createdAt: z.number().int(),
   depletedCount: z.number().int(),
@@ -1459,6 +1460,7 @@ export type SquadSettings = z.infer<typeof SquadSettingsSchema>;
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),
   appStats: z.unknown(),
+  country: z.string().optional(),
   cpu: z.number(),
   cpuCores: z.number().int(),
   cpuSpeedMhz: z.number(),

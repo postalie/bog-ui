@@ -30,30 +30,32 @@ type NodeView struct {
 	LastHeartbeat       int64    `json:"lastHeartbeat" example:"1700000000"`
 	HeartbeatAgeMillis  *int64   `json:"heartbeatAgeMillis,omitempty" example:"1250"`
 	LatencyMs           int      `json:"latencyMs" example:"42"`
-	XrayVersion         string   `json:"xrayVersion" example:"25.10.31"`
-	PanelVersion        string   `json:"panelVersion" example:"v3.x.x"`
-	CpuPct              float64  `json:"cpuPct" example:"12.5"`
-	MemPct              float64  `json:"memPct" example:"45.2"`
-	UptimeSecs          uint64   `json:"uptimeSecs" example:"86400"`
-	UnavailableMetrics  []string `json:"unavailableMetrics,omitempty"`
-	NetUp               uint64   `json:"netUp" example:"2097152"`
-	NetDown             uint64   `json:"netDown" example:"1048576"`
-	LastError           string   `json:"lastError" example:""`
-	XrayState           string   `json:"xrayState" example:"running"`
-	XrayError           string   `json:"xrayError" example:""`
-	ConfigDirty         bool     `json:"configDirty" example:"false"`
-	ConfigDirtyAt       int64    `json:"configDirtyAt" example:"0"`
-	InboundCount        int      `json:"inboundCount" example:"3"`
-	ClientCount         int      `json:"clientCount" example:"25"`
-	OnlineCount         int      `json:"onlineCount" example:"5"`
-	OnlineTotalCount    int      `json:"onlineTotalCount" example:"9"`
-	ActiveCount         int      `json:"activeCount" example:"20"`
-	DisabledCount       int      `json:"disabledCount" example:"2"`
-	DepletedCount       int      `json:"depletedCount" example:"1"`
-	ParentGuid          string   `json:"parentGuid,omitempty" example:""`
-	Transitive          bool     `json:"transitive,omitempty" example:"false"`
-	CreatedAt           int64    `json:"createdAt" example:"1700000000"`
-	UpdatedAt           int64    `json:"updatedAt" example:"1700003600"`
+	// Country is the ISO code geoip.dat gives the node's address; empty until looked up.
+	Country            string   `json:"country,omitempty" example:"NL"`
+	XrayVersion        string   `json:"xrayVersion" example:"25.10.31"`
+	PanelVersion       string   `json:"panelVersion" example:"v3.x.x"`
+	CpuPct             float64  `json:"cpuPct" example:"12.5"`
+	MemPct             float64  `json:"memPct" example:"45.2"`
+	UptimeSecs         uint64   `json:"uptimeSecs" example:"86400"`
+	UnavailableMetrics []string `json:"unavailableMetrics,omitempty"`
+	NetUp              uint64   `json:"netUp" example:"2097152"`
+	NetDown            uint64   `json:"netDown" example:"1048576"`
+	LastError          string   `json:"lastError" example:""`
+	XrayState          string   `json:"xrayState" example:"running"`
+	XrayError          string   `json:"xrayError" example:""`
+	ConfigDirty        bool     `json:"configDirty" example:"false"`
+	ConfigDirtyAt      int64    `json:"configDirtyAt" example:"0"`
+	InboundCount       int      `json:"inboundCount" example:"3"`
+	ClientCount        int      `json:"clientCount" example:"25"`
+	OnlineCount        int      `json:"onlineCount" example:"5"`
+	OnlineTotalCount   int      `json:"onlineTotalCount" example:"9"`
+	ActiveCount        int      `json:"activeCount" example:"20"`
+	DisabledCount      int      `json:"disabledCount" example:"2"`
+	DepletedCount      int      `json:"depletedCount" example:"1"`
+	ParentGuid         string   `json:"parentGuid,omitempty" example:""`
+	Transitive         bool     `json:"transitive,omitempty" example:"false"`
+	CreatedAt          int64    `json:"createdAt" example:"1700000000"`
+	UpdatedAt          int64    `json:"updatedAt" example:"1700003600"`
 }
 
 func toNodeView(n *model.Node) *NodeView {
@@ -80,6 +82,7 @@ func toNodeView(n *model.Node) *NodeView {
 		Status:              n.Status,
 		LastHeartbeat:       n.LastHeartbeat,
 		LatencyMs:           n.LatencyMs,
+		Country:             HostCountry(n.Address),
 		XrayVersion:         n.XrayVersion,
 		PanelVersion:        n.PanelVersion,
 		CpuPct:              n.CpuPct,
