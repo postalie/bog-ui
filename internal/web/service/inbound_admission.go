@@ -9,9 +9,10 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
-// admitLocalInbound checks an enabled local inbound before it is stored: the core loads it,
-// its port is free and open, its certificate fits, and the running config with it passes the
-// core's own test run. replacedTag is the tag an edited inbound runs under; ForceApply skips all.
+// admitLocalInbound checks an enabled local inbound before it is stored: the core loads it, its
+// port is free and open, its certificate fits, the running config with it passes the core's test
+// run and a test client gets generate_204 through it. replacedTag is the tag an edited inbound
+// runs under; ForceApply skips all.
 func (s *InboundService) admitLocalInbound(runtimeInbound *model.Inbound, replacedTag string) error {
 	if s.FromNodeSync || s.ForceApply || runtimeInbound == nil || runtimeInbound.NodeID != nil ||
 		servedOutsideXray(runtimeInbound.Protocol) {
@@ -41,6 +42,11 @@ func (s *InboundService) admitLocalInbound(runtimeInbound *model.Inbound, replac
 	problems = append(problems, firewallProblems(config.Tag, config.Port, configTransports(config), configListen(config.Listen))...)
 	if len(problems) == 0 && running != nil {
 		if problem, failed := testRunningConfigWith(running, config, replacedTag); failed {
+			problems = append(problems, problem)
+		}
+	}
+	if len(problems) == 0 {
+		if problem, failed := probeInbound(runtimeInbound, config); failed {
 			problems = append(problems, problem)
 		}
 	}

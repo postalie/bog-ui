@@ -74,3 +74,44 @@ export function useOutboundTagGroups(opts?: { excludeBlackhole?: boolean }) {
     },
   });
 }
+
+// Mirrors squadHandoutProtocols and link.ShareLinkProtocols in Go: outbounds that dial a remote
+// server can be handed to clients, and only these have a share link for "links" squads.
+export const SQUAD_HANDOUT_PROTOCOLS = new Set([
+  'vless',
+  'vmess',
+  'trojan',
+  'shadowsocks',
+  'hysteria',
+  'wireguard',
+  'socks',
+  'http',
+]);
+export const SHARE_LINK_PROTOCOLS = new Set([
+  'vless',
+  'vmess',
+  'trojan',
+  'shadowsocks',
+  'hysteria',
+]);
+
+export interface HandoutOutbound {
+  tag: string;
+  protocol: string;
+}
+
+// Template outbounds a squad can give to its clients as an external key.
+export function useHandoutOutbounds() {
+  return useQuery({
+    queryKey: keys.xray.config(),
+    queryFn: fetchXrayConfig,
+    staleTime: Infinity,
+    select: (data): HandoutOutbound[] =>
+      (data?.xraySetting?.outbounds ?? []).flatMap((o) => {
+        const ob = o as { tag?: string; protocol?: string } | null;
+        return ob?.tag && SQUAD_HANDOUT_PROTOCOLS.has(ob.protocol ?? '')
+          ? [{ tag: ob.tag, protocol: ob.protocol ?? '' }]
+          : [];
+      }),
+  });
+}

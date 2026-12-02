@@ -261,7 +261,7 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 			hasInactiveExternal = true
 			continue
 		}
-		outbound := parsedExternalOutbound(external.Value)
+		outbound := squadExternalOutbound(external)
 		if outbound == nil {
 			continue
 		}

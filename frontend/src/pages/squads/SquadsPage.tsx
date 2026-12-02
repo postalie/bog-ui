@@ -12,7 +12,7 @@ import {
 
 import { useTheme } from '@/hooks/useTheme';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
-import { useExternalInboundsQuery } from '@/api/queries/useExternalInbounds';
+import { useHandoutOutbounds } from '@/api/queries/useOutboundTags';
 import { useSquadMutations, useSquadsQuery } from '@/api/queries/useSquads';
 import type { Squad } from '@/schemas/squad';
 import SquadFormModal, { inboundMeta, inboundTitle } from './SquadFormModal';
@@ -25,8 +25,8 @@ export default function SquadsPage() {
   const [modal, modalHolder] = Modal.useModal();
   const { squads, fetched, fetchError, loading, refetch } = useSquadsQuery();
   const { data: inboundOptions = [] } = useInboundOptions();
-  const { data: externalInbounds = [] } = useExternalInboundsQuery();
-  const externalById = new Map(externalInbounds.map((inbound) => [inbound.id, inbound]));
+  const { data: handoutOutbounds = [] } = useHandoutOutbounds();
+  const outboundByTag = new Map(handoutOutbounds.map((ob) => [ob.tag, ob]));
   const { remove } = useSquadMutations();
   const [editing, setEditing] = useState<Squad | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -152,11 +152,11 @@ export default function SquadsPage() {
                           <li key={`e${item.inboundId}`} className="squad-chip is-key">
                             <span className="squad-chip-pos bog-num">{index + 1}</span>
                             <span className="squad-chip-title">
-                              {item.remark ||
-                                externalById.get(item.externalInboundId)?.name ||
-                                t('bog.external.title')}
+                              {item.remark || item.outboundTag}
                             </span>
-                            <span className="squad-chip-meta">VLESS</span>
+                            <span className="squad-chip-meta">
+                              {outboundByTag.get(item.outboundTag)?.protocol ?? item.outboundTag}
+                            </span>
                           </li>
                         ) : (
                           <li key={`b${index}`} className="squad-chip is-balancer">

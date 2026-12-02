@@ -241,42 +241,6 @@ export const sections: readonly Section[] = [
     endpoints: [
       {
         method: 'GET',
-        path: '/panel/api/inbounds/external',
-        summary:
-          'List saved external VLESS inbounds. These records do not create local Xray listeners.',
-        responseSchema: 'ExternalInbound',
-        responseSchemaArray: true,
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/inbounds/external',
-        summary:
-          'Save an external VLESS inbound. JSON body: name, uri, enable. Returns the new record.',
-        params: [
-          { name: 'name', in: 'body (json)', type: 'string' },
-          { name: 'uri', in: 'body (json)', type: 'string' },
-          { name: 'enable', in: 'body (json)', type: 'boolean' },
-        ],
-        responseSchema: 'ExternalInbound',
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/inbounds/external/:id',
-        summary:
-          'Replace a saved external inbound. JSON body: name, uri, enable. Referencing squads resolve the current URI on subscription fetch; a disabled record contributes no link.',
-        params: [{ name: 'id', in: 'path', type: 'integer' }],
-        responseSchema: 'ExternalInbound',
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/inbounds/external/:id/del',
-        summary:
-          'Delete an external inbound. Rejected while a squad references it; remove the squad item first.',
-        params: [{ name: 'id', in: 'path', type: 'integer' }],
-      },
-
-      {
-        method: 'GET',
         path: '/panel/api/inbounds/list',
         summary:
           'List every inbound owned by the authenticated user, including each inbound’s clientStats traffic counters. settings, streamSettings, and sniffing are returned as nested JSON objects (no escaped strings); legacy callers that send them back as JSON-encoded strings are still accepted on write.',
@@ -3202,7 +3166,7 @@ export const sections: readonly Section[] = [
     id: 'squads',
     title: 'Squads',
     description:
-      'A squad is a client template. Its items are an ordered list of keys (`{"type":"inbound","inboundId":3}`) and client-side balancers over those keys (`{"type":"balancer","remark":"Auto","strategy":"leastPing","inboundIds":[3,5]}`). Every member gets exactly the keys of the squad, in item order. subFormat decides what a member subscription link returns: links (share links, the default) or json (Xray JSON configs). Balancers need json: each becomes one extra config with routing.balancers and a burstObservatory. Strategies: leastPing, leastLoad, random, roundRobin. On leastLoad, `costs` maps an inbound id to a positive cost: a higher cost is picked less often, absent means 1. Saving a squad re-syncs the keys of all its members; deleting an inbound removes it from every squad.\n\nExternal VLESS keys use `{"type":"external","inboundId":-1,"uri":"vless://...","remark":"Remote"}`: use a distinct negative ID, also accepted by balancer inboundIds and costs. External-only squads are supported. To reuse a saved external inbound, set externalInboundId to its ID from GET /panel/api/inbounds/external and omit uri. Keep a distinct negative inboundId for the squad item; balancers and routes use that item ID. The URI is resolved from the catalog on fetch, so edits propagate to all referencing squads. JSON client routes use `{"type":"route","domains":["domain:example.com","geosite:category"],"target":"key","inboundId":-1}`; target can also be direct or block. Routes are evaluated in item order before the global JSON routing rules and apply to each member profile and balancer. A key route adds that key as a separate outbound. A missing usable outbound fails generation. External-key quotas and revocation must also be enforced on the external server.\n\nTypical flow: create a squad once, then create users with POST /panel/api/clients/add and `"squadId"` instead of `inboundIds`.',
+      'A squad is a client template. Its items are an ordered list of keys (`{"type":"inbound","inboundId":3}`) and client-side balancers over those keys (`{"type":"balancer","remark":"Auto","strategy":"leastPing","inboundIds":[3,5]}`). Every member gets exactly the keys of the squad, in item order. subFormat decides what a member subscription link returns: links (share links, the default) or json (Xray JSON configs). Balancers need json: each becomes one extra config with routing.balancers and a burstObservatory. Strategies: leastPing, leastLoad, random, roundRobin. On leastLoad, `costs` maps an inbound id to a positive cost: a higher cost is picked less often, absent means 1. Saving a squad re-syncs the keys of all its members; deleting an inbound removes it from every squad.\n\nExternal keys hand out an outbound of the Xray template: `{"type":"external","inboundId":-1,"outboundTag":"ext-remote","remark":"Remote"}`. Use a distinct negative inboundId per item; balancer inboundIds, costs and key routes name the item by it. External-only squads are supported. The outbound is read from the template on every subscription fetch, so editing it under Outbounds updates every squad. A json squad gets the outbound object itself (vless, vmess, trojan, shadowsocks, hysteria, wireguard, socks, http); a links squad gets its share link, so only vless, vmess, trojan, shadowsocks and hysteria fit there. Saving an Xray template that drops or renames a handed-out outbound is refused. JSON client routes use `{"type":"route","domains":["domain:example.com","geosite:category"],"target":"key","inboundId":-1}`; target can also be direct or block. Routes are evaluated in item order before the global JSON routing rules and apply to each member profile and balancer. A key route adds that key as a separate outbound. A missing usable outbound fails generation. Quotas and revocation of an external key must be enforced on the server it points to.\n\nTypical flow: create a squad once, then create users with POST /panel/api/clients/add and `"squadId"` instead of `inboundIds`.',
     endpoints: [
       {
         method: 'GET',

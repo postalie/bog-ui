@@ -2200,7 +2200,8 @@
         "server": "Server",
         "city": "City",
         "allCities": "All Cities",
-        "moveToTop": "Move to top"
+        "moveToTop": "Move to top",
+        "handedOutBy": "Handed to clients by squads"
       },
       "outboundSub": {
         "manage": "Subscriptions",
@@ -2575,7 +2576,13 @@
       },
       "balancersNeedJson": "Balancers only work in the JSON format; with share links the squad cannot be saved.",
       "dropBalancers": "Remove balancers",
-      "errBalancersNeedJson": "Balancers need the JSON format"
+      "errBalancersNeedJson": "Balancers need the JSON format",
+      "addOutbound": "Hand out an outbound",
+      "outbound": "Outbound",
+      "outboundMissing": "not found among outbounds",
+      "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
+      "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "errOutbound": "Pick an outbound"
     }
   },
   "tgbot": {
@@ -2873,35 +2880,17 @@
   "bog": {
     "externalImport": {
       "purpose": "Use share link as",
-      "external": "External connection",
+      "external": "Remote server (to Outbounds)",
       "local": "Local inbound template",
-      "externalHelp": "Save the remote VLESS endpoint for subscriptions, client balancers and routing. A local TLS certificate is not required.",
-      "localHelp": "Copy transport and TLS settings to a listener on this server. Configure your own server certificate and private key before saving a TLS inbound."
-    },
-    "externalCatalog": {
-      "title": "External inbounds",
-      "add": "Add external inbound",
-      "edit": "Edit external inbound",
-      "help": "Save a VLESS link from another server, then select it in a squad. Changes apply to subscriptions, client balancers and routing rules.",
-      "invalidName": "Enter a name up to 256 characters.",
-      "invalidLink": "Enter a valid VLESS share link.",
-      "deleteConfirm": "Delete external inbound {name}?",
-      "address": "Address",
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "reference": "Saved external inbound",
-      "select": "Select external inbound"
+      "externalHelp": "The link becomes an outbound under Network → Outbounds: hand it to clients in a squad or use it in routing. No local certificate is needed.",
+      "localHelp": "The link's transport and TLS move into a listener on this server. Your SNI, certificate and keys stay.",
+      "add": "Add to Outbounds"
     },
     "routing": {
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
       "target": "Traffic destination",
       "jsonRequired": "Balancers and client routing require JSON subscriptions."
-    },
-    "external": {
-      "title": "External VLESS",
-      "uri": "VLESS share link from another server",
-      "add": "Add external VLESS"
     },
     "access": {
       "title": "Source access",
@@ -3053,7 +3042,8 @@
       "template": "Template",
       "tls": "Certificate",
       "error": "Error",
-      "firewall": "Firewall"
+      "firewall": "Firewall",
+      "probe": "Live test"
     },
     "leadMustFix": "The panel cannot store this config; fix it first:",
     "titleFailed": "Could not save",
@@ -3065,7 +3055,8 @@
       "core_rejected": "Xray does not accept these settings. What exactly is wrong is in its answer below.",
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
-      "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}"
+      "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

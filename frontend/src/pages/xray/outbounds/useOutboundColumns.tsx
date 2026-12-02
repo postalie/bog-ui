@@ -28,6 +28,7 @@ import type {
 import type { OutboundRow } from './outbounds-tab-types';
 import CountryPill from './CountryPill';
 import TestResultPopover from './TestResultPopover';
+import HandoutBadge from './HandoutBadge';
 import {
   effectiveTestMode,
   countryFlag,
@@ -170,6 +171,7 @@ export function useOutboundColumns({
             </Tooltip>
             <div className="protocol-line">
               <Tag color="green">{record.protocol}</Tag>
+              <HandoutBadge tag={record.tag} />
               {[Protocols.VMess, Protocols.VLESS, Protocols.Trojan, Protocols.Shadowsocks].some(
                 (id) => isOutboundProtocol(record, id),
               ) && (

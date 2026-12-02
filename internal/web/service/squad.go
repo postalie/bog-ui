@@ -93,28 +93,29 @@ func (s *SquadService) validate(squad *model.Squad) error {
 		return common.NewErrorf("invalid squad subscription format %q", squad.SubFormat)
 	}
 	keys := make(map[int]struct{})
+	var outbounds map[string]map[string]any
 	for i := range squad.Items {
 		item := &squad.Items[i]
 		if item.Type == model.SquadItemExternal {
-			item.URI = strings.TrimSpace(item.URI)
+			// External keys sit at negative ids so balancers and routes can name them like inbounds.
 			if item.InboundId >= 0 || item.InboundId < -1000000000 {
 				return common.NewError("external key IDs must be negative")
 			}
 			if _, duplicate := keys[item.InboundId]; duplicate {
 				return common.NewError("duplicate external key ID")
 			}
-			if item.ExternalInboundId < 0 {
-				return common.NewError("invalid external inbound reference")
-			}
-			if item.ExternalInboundId > 0 {
-				var external model.ExternalInbound
-				if err := database.GetDB().First(&external, item.ExternalInboundId).Error; err != nil {
-					return common.NewError("external inbound not found")
+			item.OutboundTag = strings.TrimSpace(item.OutboundTag)
+			if outbounds == nil {
+				var err error
+				if outbounds, err = (&SettingService{}).TemplateOutbounds(); err != nil {
+					return err
 				}
-				item.URI = ""
-			} else if err := validateExternalVLESSLink(item.URI); err != nil {
+			}
+			if err := CheckSquadOutbound(outbounds[item.OutboundTag], item.OutboundTag, squad.SubFormat); err != nil {
 				return err
 			}
+			item.Remark = strings.TrimSpace(item.Remark)
+			*item = model.SquadItem{Type: model.SquadItemExternal, InboundId: item.InboundId, OutboundTag: item.OutboundTag, Remark: item.Remark}
 			keys[item.InboundId] = struct{}{}
 			continue
 		}

@@ -16,6 +16,7 @@ const SOURCE_COLORS: Record<string, string> = {
   bind: 'orange',
   tls: 'gold',
   firewall: 'orange',
+  probe: 'volcano',
   xray: 'red',
   build: 'volcano',
   template: 'magenta',

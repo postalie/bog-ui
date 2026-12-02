@@ -1577,24 +1577,17 @@ const (
 
 // SquadItem is one slot of a squad's subscription order: a key, or a balancer over keys.
 type SquadItem struct {
-	ExternalInboundId int      `json:"externalInboundId,omitempty"`
-	Domains           []string `json:"domains,omitempty"`
-	Target            string   `json:"target,omitempty"`
-	URI               string   `json:"uri,omitempty"`
-	Type              string   `json:"type" example:"inbound"`
-	InboundId         int      `json:"inboundId,omitempty" example:"3"`
-	Remark            string   `json:"remark,omitempty" example:"Auto"`
-	Strategy          string   `json:"strategy,omitempty" example:"leastPing"`
-	InboundIds        []int    `json:"inboundIds,omitempty" example:"[3,5]"`
+	// OutboundTag names the Xray template outbound an "external" key hands to clients.
+	OutboundTag string   `json:"outboundTag,omitempty" example:"ext-remote"`
+	Domains     []string `json:"domains,omitempty"`
+	Target      string   `json:"target,omitempty"`
+	Type        string   `json:"type" example:"inbound"`
+	InboundId   int      `json:"inboundId,omitempty" example:"3"`
+	Remark      string   `json:"remark,omitempty" example:"Auto"`
+	Strategy    string   `json:"strategy,omitempty" example:"leastPing"`
+	InboundIds  []int    `json:"inboundIds,omitempty" example:"[3,5]"`
 	// inboundId -> leastLoad cost: a higher cost is picked less often, absent means 1.
 	Costs map[int]float64 `json:"costs,omitempty"`
-}
-
-type ExternalInbound struct {
-	Id     int    `json:"id" gorm:"primaryKey;autoIncrement" example:"1"`
-	Name   string `json:"name" example:"Remote VLESS"`
-	URI    string `json:"uri"`
-	Enable bool   `json:"enable" gorm:"not null;default:false"`
 }
 
 // KeyIds is the squad's keys in subscription order.

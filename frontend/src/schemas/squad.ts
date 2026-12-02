@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ExternalInboundLinkSchema } from '@/schemas/external-inbound';
 
 export const SquadStrategySchema = z.enum(['leastPing', 'leastLoad', 'random', 'roundRobin']);
 export type SquadStrategy = z.infer<typeof SquadStrategySchema>;
@@ -43,21 +42,13 @@ export const SquadItemSchema = z.discriminatedUnion('type', [
     target: z.enum(['direct', 'block', 'key']),
     inboundId: z.number().int().default(0),
   }),
-  z
-    .object({
-      type: z.literal('external'),
-      inboundId: z.number().int().negative().min(-1000000000),
-      uri: z.string().trim().default(''),
-      externalInboundId: z.number().int().nonnegative().default(0),
-      remark: z.string().default(''),
-    })
-    .refine(
-      (item) => item.externalInboundId > 0 || ExternalInboundLinkSchema.safeParse(item.uri).success,
-      {
-        message: 'bog.externalCatalog.invalidLink',
-        path: ['uri'],
-      },
-    ),
+  // An Xray template outbound handed to clients; its negative id lets balancers and routes name it.
+  z.object({
+    type: z.literal('external'),
+    inboundId: z.number().int().negative().min(-1000000000),
+    outboundTag: z.string().trim().min(1, 'pages.squads.errOutbound'),
+    remark: z.string().default(''),
+  }),
   SquadKeyItemSchema,
   SquadBalancerItemSchema,
 ]);

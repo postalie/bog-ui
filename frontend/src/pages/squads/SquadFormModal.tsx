@@ -2,7 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Controller, FormProvider, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import type { FieldPath } from 'react-hook-form';
-import { Alert, Button, Form, Input, InputNumber, Modal, Segmented, Select, message } from 'antd';
+import {
+  Alert,
+  Button,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Segmented,
+  Select,
+  Typography,
+  message,
+} from 'antd';
 import {
   ApartmentOutlined,
   DeleteOutlined,
@@ -16,7 +27,7 @@ import { FormField } from '@/components/form/rhf';
 import { selectTagRender } from '@/components/form';
 import { usePointerRowReorder } from '@/hooks/usePointerRowReorder';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
-import { useExternalInboundsQuery } from '@/api/queries/useExternalInbounds';
+import { SHARE_LINK_PROTOCOLS, useHandoutOutbounds } from '@/api/queries/useOutboundTags';
 import { useSquadMutations } from '@/api/queries/useSquads';
 import {
   SquadFormSchema,
@@ -59,6 +70,8 @@ export function inboundMeta(option: InboundOption | undefined): string {
   return [option.protocol, option.port].filter(Boolean).join(' · ');
 }
 
+const { Text } = Typography;
+
 interface SquadFormModalProps {
   open: boolean;
   squad: Squad | null;
@@ -69,8 +82,8 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
   const { data: inboundOptions = [] } = useInboundOptions();
-  const { data: externalInbounds = [] } = useExternalInboundsQuery();
-  const externalById = new Map(externalInbounds.map((inbound) => [inbound.id, inbound]));
+  const { data: handoutOutbounds = [] } = useHandoutOutbounds();
+  const outboundByTag = new Map(handoutOutbounds.map((ob) => [ob.tag, ob]));
   const { create, update } = useSquadMutations();
   const [saving, setSaving] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -115,9 +128,9 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
       id < 0
         ? items.flatMap((item) =>
             item.type === 'external' && item.inboundId === id
-              ? [item.remark || externalById.get(item.externalInboundId)?.name]
+              ? [item.remark || item.outboundTag]
               : [],
-          )[0] || t('bog.external.title')
+          )[0] || String(id)
         : inboundTitle(optionById.get(id), id),
   }));
 
@@ -163,23 +176,11 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     });
   }
 
-  function addExternal() {
-    const id = Math.min(0, ...keyIds) - 1;
-    append({
-      type: 'external',
-      inboundId: id,
-      externalInboundId: 0,
-      remark: t('bog.external.title'),
-      uri: '',
-    });
-  }
-
-  function addExternalReference(externalInboundId: number) {
+  function addOutbound(outboundTag: string) {
     append({
       type: 'external',
       inboundId: Math.min(0, ...keyIds) - 1,
-      externalInboundId,
-      uri: '',
+      outboundTag,
       remark: '',
     });
   }
@@ -392,21 +393,17 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                         >
                           <Input />
                         </FormField>
-                        {item.externalInboundId > 0 ? (
-                          <div>
-                            {t('bog.externalCatalog.reference')}:{' '}
-                            {externalById.get(item.externalInboundId)?.name ??
-                              `#${item.externalInboundId}`}
-                          </div>
-                        ) : (
-                          <FormField
-                            name={`items.${index}.uri`}
-                            control={control}
-                            label={t('bog.external.uri')}
-                          >
-                            <Input.Password autoComplete="off" />
-                          </FormField>
-                        )}
+                        <div className="squad-row-outbound">
+                          {t('pages.squads.outbound')}: <code>{item.outboundTag}</code>{' '}
+                          {outboundByTag.get(item.outboundTag)?.protocol ?? (
+                            <Text type="danger">{t('pages.squads.outboundMissing')}</Text>
+                          )}
+                        </div>
+                        {subFormat === 'links' &&
+                          outboundByTag.has(item.outboundTag) &&
+                          !SHARE_LINK_PROTOCOLS.has(
+                            outboundByTag.get(item.outboundTag)?.protocol ?? '',
+                          ) && <Text type="warning">{t('pages.squads.outboundNeedsJson')}</Text>}
                       </div>
                       {removeButton}
                     </div>
@@ -526,24 +523,25 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                   {t('pages.squads.addBalancer')}
                 </Button>
               )}
-              <Button icon={<PlusOutlined aria-hidden />} onClick={addExternal}>
-                {t('bog.external.add')}
-              </Button>
-              <Select<number>
-                aria-label={t('bog.externalCatalog.select')}
-                placeholder={t('bog.externalCatalog.select')}
+              <Select<string>
+                aria-label={t('pages.squads.addOutbound')}
+                placeholder={t('pages.squads.addOutbound')}
                 value={null}
-                style={{ minWidth: 200 }}
-                options={externalInbounds
+                style={{ minWidth: 220 }}
+                options={handoutOutbounds
                   .filter(
-                    (record) =>
-                      record.enable &&
+                    (ob) =>
                       !items.some(
-                        (item) => item.type === 'external' && item.externalInboundId === record.id,
+                        (item) => item.type === 'external' && item.outboundTag === ob.tag,
                       ),
                   )
-                  .map((record) => ({ value: record.id, label: record.name }))}
-                onChange={addExternalReference}
+                  .map((ob) => ({
+                    value: ob.tag,
+                    label: `${ob.tag} — ${ob.protocol}`,
+                    disabled: subFormat === 'links' && !SHARE_LINK_PROTOCOLS.has(ob.protocol),
+                  }))}
+                onChange={addOutbound}
+                notFoundContent={t('pages.squads.noOutbounds')}
               />
               {subFormat === 'json' && (
                 <Button

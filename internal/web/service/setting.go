@@ -35,6 +35,8 @@ import (
 //go:embed config.json
 var xrayTemplateConfig string
 
+func init() { database.DefaultXrayTemplate = xrayTemplateConfig }
+
 const (
 	DefaultSubClashUserAgentRegex     = `(?i)(clash|mihomo|rabbit-hole)`
 	DefaultExternalSubUserAgent       = "v2rayNG/1.8.5"

@@ -2,6 +2,7 @@ import { ChoiceSelect } from '@/components/form/ChoiceSelect';
 import { useEffect, useRef, useState, useId } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 
 import dayjs from 'dayjs';
 import {
@@ -99,8 +100,8 @@ import { useSecurityActions } from './useSecurityActions';
 import { isValidSubscriptionDomain, useSubscriptionDomain } from './useSubscriptionDomain';
 import { IMPORTABLE_PROTOCOLS, importSecurity, importTransport } from './importShareLink';
 import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
-import { useExternalInboundMutations } from '@/api/queries/useExternalInbounds';
-import { ExternalInboundFormSchema } from '@/schemas/external-inbound';
+import { templateWithLinkOutbound } from './linkOutbound';
+import { keys } from '@/api/queryKeys';
 import { useInboundFallbacks } from './useInboundFallbacks';
 import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
@@ -412,41 +413,38 @@ export default function InboundFormModal({
 
   const [linkInput, setLinkInput] = useState('');
   const [linkPurpose, setLinkPurpose] = useState<'external' | 'local'>('external');
-  const externalMutation = useExternalInboundMutations();
+  const [savingExternal, setSavingExternal] = useState(false);
+  const queryClient = useQueryClient();
   const externalLinkPending = linkPurpose === 'external' && linkInput.trim() !== '';
 
-  // External links retain the remote TLS endpoint; only local templates need server keys.
+  // A remote server becomes an outbound (no listener, no local certificate) that squads
+  // can hand out; only a local template copies the link onto this inbound.
   const importShareLink = async () => {
     const link = linkInput.trim();
     if (!link) return;
     if (linkPurpose === 'external') {
-      if (externalMutation.saving) return;
-      let name = String(getV('remark') ?? '').trim();
+      if (savingExternal) return;
+      setSavingExternal(true);
       try {
-        const url = new URL(link);
-        if (!name) {
-          try {
-            name = decodeURIComponent(url.hash.slice(1));
-          } catch {
-            /* Fall back to the remote hostname. */
-          }
-          name ||= url.hostname;
+        const prepared = await templateWithLinkOutbound(link, String(getV('remark') ?? '').trim());
+        if (!prepared) {
+          messageApi.error(t('pages.inbounds.advanced.importUnsupported'));
+          return;
         }
-      } catch {
-        /* The schema reports invalid links below. */
-      }
-      const values = ExternalInboundFormSchema.safeParse({ name, uri: link, enable: true });
-      if (!values.success) {
-        messageApi.error(t(values.error.issues[0]?.message ?? 'bog.externalCatalog.invalidLink'));
-        return;
-      }
-      const msg = await externalMutation.save({ values: values.data });
-      if (msg?.success) {
-        setLinkInput('');
-        onSaved();
-        onClose();
-      } else {
-        messageApi.error(msg?.msg || t('somethingWentWrong'));
+        const msg = await configCheck.run((force) =>
+          HttpUtil.post(
+            `/panel/api/xray/update${force ? '?force=true' : ''}`,
+            { xraySetting: prepared.template, outboundTestUrl: prepared.testUrl },
+            { silent: true },
+          ),
+        );
+        if (msg?.success) {
+          await queryClient.invalidateQueries({ queryKey: keys.xray.config() });
+          setLinkInput('');
+          onClose();
+        }
+      } finally {
+        setSavingExternal(false);
       }
       return;
     }
@@ -1373,17 +1371,13 @@ export default function InboundFormModal({
                     className="advanced-link-import"
                     aria-label={t('pages.inbounds.advanced.importLink')}
                     value={linkInput}
-                    placeholder={
-                      linkPurpose === 'external'
-                        ? 'vless://'
-                        : 'vless:// vmess:// trojan:// ss:// hysteria2://'
-                    }
+                    placeholder="vless:// vmess:// trojan:// ss:// hysteria2://"
                     enterButton={t(
                       linkPurpose === 'external'
-                        ? 'bog.externalCatalog.add'
+                        ? 'bog.externalImport.add'
                         : 'pages.inbounds.advanced.importButton',
                     )}
-                    loading={externalMutation.saving}
+                    loading={savingExternal}
                     onChange={(e) => setLinkInput(e.target.value)}
                     onSearch={importShareLink}
                   />
@@ -1471,9 +1465,9 @@ export default function InboundFormModal({
       <Modal
         open={open}
         title={title}
-        okText={externalLinkPending ? t('bog.externalCatalog.add') : okText}
+        okText={externalLinkPending ? t('bog.externalImport.add') : okText}
         cancelText={t('close')}
-        confirmLoading={saving || externalMutation.saving}
+        confirmLoading={saving || savingExternal}
         mask={{ closable: false }}
         width={780}
         onOk={externalLinkPending ? importShareLink : submit}

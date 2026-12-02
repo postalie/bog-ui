@@ -3,6 +3,7 @@ package sub
 import (
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"net/url"
 	"strings"
 	"time"
@@ -27,6 +28,8 @@ type externalLinkEntry struct {
 	Email          string
 	Enable         bool
 	Active         bool
+	// Outbound is the template outbound behind a squad's external key; nil for client links.
+	Outbound map[string]any
 }
 
 // expandedLink is a single share link contributed by an entry, with the display
@@ -81,22 +84,6 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 		})
 	}
 	if s.squad != nil {
-		references := []int{}
-		for _, item := range s.squad.Items {
-			if item.Type == model.SquadItemExternal && item.ExternalInboundId > 0 {
-				references = append(references, item.ExternalInboundId)
-			}
-		}
-		catalog := map[int]model.ExternalInbound{}
-		if len(references) > 0 {
-			var records []model.ExternalInbound
-			if err := db.Where("id IN ?", references).Find(&records).Error; err != nil {
-				return nil, err
-			}
-			for _, record := range records {
-				catalog[record.Id] = record
-			}
-		}
 		var owner *model.ClientRecord
 		for i := range recs {
 			if recs[i].SquadId == s.squad.Id {
@@ -107,21 +94,28 @@ func (s *SubService) getClientExternalLinksBySubId(subId string) ([]externalLink
 			}
 		}
 		if owner != nil {
+			var outbounds map[string]map[string]any
 			for i, item := range s.squad.Items {
-				if item.Type == model.SquadItemExternal {
-					uri, remark, enabled := item.URI, item.Remark, true
-					if item.ExternalInboundId > 0 {
-						record, ok := catalog[item.ExternalInboundId]
-						if !ok {
-							return nil, fmt.Errorf("external inbound %d no longer exists", item.ExternalInboundId)
-						}
-						uri, enabled = record.URI, record.Enable
-						if remark == "" {
-							remark = record.Name
-						}
-					}
-					out = append(out, externalLinkEntry{Kind: "link", Value: uri, Remark: remark, Email: owner.Email, Enable: owner.Enable, Active: enabled && owner.Enable && (owner.ExpiryTime <= 0 || owner.ExpiryTime > now), SquadInboundID: item.InboundId, SquadPosition: i + 1})
+				if item.Type != model.SquadItemExternal {
+					continue
 				}
+				if outbounds == nil {
+					var err error
+					if outbounds, err = s.settingService.TemplateOutbounds(); err != nil {
+						return nil, err
+					}
+				}
+				ob := outbounds[item.OutboundTag]
+				if ob == nil {
+					return nil, fmt.Errorf("outbound %q of squad %q no longer exists", item.OutboundTag, s.squad.Name)
+				}
+				remark := item.Remark
+				if remark == "" {
+					remark = item.OutboundTag
+				}
+				// JSON-only protocols (wireguard, socks, http) have no link and only reach JSON squads.
+				shareLink, _ := link.OutboundShareLink(ob, remark)
+				out = append(out, externalLinkEntry{Kind: "link", Value: shareLink, Outbound: ob, Remark: remark, Email: owner.Email, Enable: owner.Enable, Active: owner.Enable && (owner.ExpiryTime <= 0 || owner.ExpiryTime > now), SquadInboundID: item.InboundId, SquadPosition: i + 1})
 			}
 		}
 	}
@@ -141,6 +135,9 @@ func expandEntry(e externalLinkEntry) []expandedLink {
 			out = append(out, expandedLink{Link: l, Name: prefixedLinkName(linkDisplayName(l), e.NamePrefix, e.Email)})
 		}
 		return out
+	}
+	if strings.TrimSpace(e.Value) == "" {
+		return nil
 	}
 	name := strings.TrimSpace(e.Remark)
 	if name == "" {
@@ -240,6 +237,20 @@ func padBase64Sub(s string) string {
 		s += "="
 	}
 	return s
+}
+
+// squadExternalOutbound is the client outbound (tagged "proxy") of a squad's external key.
+func squadExternalOutbound(e externalLinkEntry) json_util.RawMessage {
+	if e.Outbound == nil {
+		return parsedExternalOutbound(e.Value)
+	}
+	ob := maps.Clone(e.Outbound)
+	ob["tag"] = "proxy"
+	b, err := json.Marshal(ob)
+	if err != nil {
+		return nil
+	}
+	return b
 }
 
 // parsedExternalOutbound turns a pasted share link into a structured Xray

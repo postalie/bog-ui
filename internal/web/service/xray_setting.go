@@ -73,6 +73,9 @@ func (s *XraySettingService) PrepareXraySetting(newXraySettings string) (string,
 	if err := s.CheckXrayConfig(newXraySettings); err != nil {
 		return "", err
 	}
+	if err := checkSquadOutboundsKept(newXraySettings); err != nil {
+		return "", err
+	}
 	if hoisted, err := EnsureStatsRouting(newXraySettings); err == nil {
 		newXraySettings = hoisted
 	}

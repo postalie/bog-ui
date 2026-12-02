@@ -750,14 +750,6 @@ export const DeploymentOptionsSchema = z.object({
 });
 export type DeploymentOptions = z.infer<typeof DeploymentOptionsSchema>;
 
-export const ExternalInboundSchema = z.object({
-  enable: z.boolean(),
-  id: z.number().int(),
-  name: z.string(),
-  uri: z.string(),
-});
-export type ExternalInbound = z.infer<typeof ExternalInboundSchema>;
-
 export const ExternalLinkInputSchema = z.object({
   enable: z.boolean().nullable().optional(),
   expiryTime: z.number().int().optional(),
@@ -1417,14 +1409,13 @@ export type Squad = z.infer<typeof SquadSchema>;
 export const SquadItemSchema = z.object({
   costs: z.record(z.number().int(), z.number()).optional(),
   domains: z.array(z.string()).optional(),
-  externalInboundId: z.number().int().optional(),
   inboundId: z.number().int().optional(),
   inboundIds: z.array(z.number().int()).optional(),
+  outboundTag: z.string().optional(),
   remark: z.string().optional(),
   strategy: z.string().optional(),
   target: z.string().optional(),
   type: z.string(),
-  uri: z.string().optional(),
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
 

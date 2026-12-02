@@ -707,13 +707,6 @@ export interface DeploymentOptions {
   subscriptionDomain: string;
 }
 
-export interface ExternalInbound {
-  enable: boolean;
-  id: number;
-  name: string;
-  uri: string;
-}
-
 export interface ExternalLinkInput {
   enable?: boolean | null;
   expiryTime?: number;
@@ -1325,14 +1318,13 @@ export interface Squad {
 export interface SquadItem {
   costs?: Record<number, number>;
   domains?: string[];
-  externalInboundId?: number;
   inboundId?: number;
   inboundIds?: number[];
+  outboundTag?: string;
   remark?: string;
   strategy?: string;
   target?: string;
   type: string;
-  uri?: string;
 }
 
 export interface Status {
