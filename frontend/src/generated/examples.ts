@@ -824,6 +824,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "masterId": 0,
     "path": ""
   },
+  "FirewallClosedPort": {
+    "kind": "sub",
+    "name": "VLESS-443",
+    "port": 2096,
+    "proto": "tcp",
+    "rule": "2096/tcp"
+  },
   "GeoCategory": {
     "attributes": [
       "ads",
@@ -1601,6 +1608,15 @@ export const EXAMPLES: Record<string, unknown> = {
     "disk": null,
     "diskIO": null,
     "diskTraffic": null,
+    "firewall": [
+      {
+        "kind": "sub",
+        "name": "VLESS-443",
+        "port": 2096,
+        "proto": "tcp",
+        "rule": "2096/tcp"
+      }
+    ],
     "loads": [
       0
     ],

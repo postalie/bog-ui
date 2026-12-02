@@ -2985,7 +2985,12 @@
       "expiring_other": "{count} клиента скоро истекают",
       "expiringDetail": "Продлите их, пока доступ не отключился.",
       "resourceHigh": "{name} на {value}%",
-      "resourceHighDetail": "Сервер у предела — соединения могут замедлиться."
+      "resourceHighDetail": "Сервер у предела — соединения могут замедлиться.",
+      "firewallPanel": "Порт панели {rule} закрыт ufw",
+      "firewallSub": "Порт подписки {rule} закрыт ufw",
+      "firewallInbound": "Инбаунд «{name}»: порт {rule} закрыт ufw",
+      "firewallDetail": "Файрвол отбрасывает подключения снаружи — пока порт не открыт, до него никто не достучится.",
+      "openPort": "Открыть порт"
     },
     "hero": {
       "chipIncident": "Инцидент",

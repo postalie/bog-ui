@@ -145,6 +145,7 @@ func run(root, outDir string) error {
 				"ClientNodeUsage",
 				"ConfigProblem",
 				"ConfigCheck",
+				"FirewallClosedPort",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},

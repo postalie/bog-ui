@@ -3133,6 +3133,38 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "FirewallClosedPort": {
+    "description": "FirewallClosedPort is a port this panel serves (itself, subscriptions or a local inbound)\nthat ufw keeps closed, so nothing from outside reaches it.",
+    "properties": {
+      "kind": {
+        "description": "Kind is panel, sub or inbound; Name is the inbound's remark (or tag).",
+        "example": "sub",
+        "type": "string"
+      },
+      "name": {
+        "example": "VLESS-443",
+        "type": "string"
+      },
+      "port": {
+        "example": 2096,
+        "type": "integer"
+      },
+      "proto": {
+        "example": "tcp",
+        "type": "string"
+      },
+      "rule": {
+        "example": "2096/tcp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "port",
+      "rule"
+    ],
+    "type": "object"
+  },
   "GeoCategory": {
     "description": "GeoCategory is one code inside a database, such as geosite's \"google\".",
     "properties": {
@@ -5983,6 +6015,13 @@ export const SCHEMAS: Record<string, unknown> = {
       "disk": {},
       "diskIO": {},
       "diskTraffic": {},
+      "firewall": {
+        "description": "Firewall lists the ports this panel serves that ufw keeps closed.",
+        "items": {
+          "$ref": "#/components/schemas/FirewallClosedPort"
+        },
+        "type": "array"
+      },
       "loads": {
         "items": {
           "type": "number"

@@ -101,6 +101,22 @@ const statusPayloadSchema = {
       required: ['up', 'down', 'pktUp', 'pktDown'],
       properties: { up: int64, down: int64, pktUp: int64, pktDown: int64 },
     },
+    firewall: {
+      type: 'array',
+      description:
+        'Ports this panel serves (panel, subscription, local inbounds) that ufw keeps closed; omitted when none.',
+      items: {
+        type: 'object',
+        required: ['kind', 'port', 'rule'],
+        properties: {
+          kind: { type: 'string', enum: ['panel', 'sub', 'inbound'] },
+          name: { type: 'string' },
+          port: { type: 'integer' },
+          proto: { type: 'string', enum: ['tcp', 'udp'] },
+          rule: { type: 'string' },
+        },
+      },
+    },
     proxyIO: {
       type: 'object',
       required: ['up', 'down'],
@@ -225,6 +241,7 @@ export function buildWebSocketEvents(
           udpCount: 8,
           netIO: { up: 1048576, down: 2097152, pktUp: 100, pktDown: 200 },
           proxyIO: { up: 524288, down: 1048576 },
+          firewall: [{ kind: 'sub', port: 2096, proto: 'tcp', rule: '2096/tcp' }],
           netTraffic: { sent: 4096, recv: 8192, pktSent: 10, pktRecv: 20 },
           publicIP: { ipv4: '192.0.2.1', ipv6: '2001:db8::1' },
           appStats: { threads: 16, mem: 67108864, uptime: 3600 },

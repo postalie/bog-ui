@@ -126,6 +126,8 @@ type Status struct {
 		Up   uint64 `json:"up"`
 		Down uint64 `json:"down"`
 	} `json:"proxyIO"`
+	// Firewall lists the ports this panel serves that ufw keeps closed.
+	Firewall   []FirewallClosedPort `json:"firewall,omitempty"`
 	NetTraffic struct {
 		Sent    uint64 `json:"sent"`
 		Recv    uint64 `json:"recv"`
@@ -788,6 +790,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 
 	s.collectNetworkTraffic(status, lastStatus)
 	status.ProxyIO.Up, status.ProxyIO.Down = ProxyRate()
+	status.Firewall = FirewallClosedPorts()
 
 	// TCP/UDP connections
 	status.TcpCount, err = sys.GetTCPCount()

@@ -729,6 +729,14 @@ export interface FallbackParentInfo {
   path?: string;
 }
 
+export interface FirewallClosedPort {
+  kind: string;
+  name?: string;
+  port: number;
+  proto?: string;
+  rule: string;
+}
+
 export interface GeoCategory {
   attributes: string[];
   code: string;
@@ -1362,6 +1370,7 @@ export interface Status {
   disk: unknown;
   diskIO: unknown;
   diskTraffic: unknown;
+  firewall?: FirewallClosedPort[];
   loads: number[];
   logicalPro: number;
   mem: unknown;

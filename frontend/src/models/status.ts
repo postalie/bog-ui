@@ -67,7 +67,12 @@ export interface AmneziaWGInfo {
   running: boolean;
 }
 
-interface StatusInput extends Pick<ParsedStatusInput, 'resourceScope' | 'unavailableMetrics'> {
+export type FirewallClosedPort = NonNullable<ParsedStatusInput['firewall']>[number];
+
+interface StatusInput extends Pick<
+  ParsedStatusInput,
+  'resourceScope' | 'unavailableMetrics' | 'firewall'
+> {
   networkInterface?: ParsedStatusInput['networkInterface'];
   cpu?: number;
   cpuCores?: number;
@@ -108,6 +113,7 @@ export class Status {
   mem: CurTotal = new CurTotal(0, 0);
   netIO: NetIO = { up: 0, down: 0 };
   proxyIO: NetIO = { up: 0, down: 0 };
+  firewall: FirewallClosedPort[] = [];
   netTraffic: NetTraffic = { sent: 0, recv: 0 };
   publicIP: PublicIP = { ipv4: 0, ipv6: 0 };
   swap: CurTotal = new CurTotal(0, 0);
@@ -134,6 +140,7 @@ export class Status {
     this.mem = new CurTotal(data.mem?.current ?? 0, data.mem?.total ?? 0);
     this.netIO = data.netIO ?? this.netIO;
     this.proxyIO = data.proxyIO ?? this.proxyIO;
+    this.firewall = data.firewall ?? [];
     this.netTraffic = data.netTraffic ?? this.netTraffic;
     this.publicIP = data.publicIP ?? this.publicIP;
     this.swap = new CurTotal(data.swap?.current ?? 0, data.swap?.total ?? 0);

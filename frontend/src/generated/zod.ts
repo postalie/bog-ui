@@ -774,6 +774,15 @@ export const FallbackParentInfoSchema = z.object({
 });
 export type FallbackParentInfo = z.infer<typeof FallbackParentInfoSchema>;
 
+export const FirewallClosedPortSchema = z.object({
+  kind: z.string(),
+  name: z.string().optional(),
+  port: z.number().int(),
+  proto: z.string().optional(),
+  rule: z.string(),
+});
+export type FirewallClosedPort = z.infer<typeof FirewallClosedPortSchema>;
+
 export const GeoCategorySchema = z.object({
   attributes: z.array(z.string()),
   code: z.string(),
@@ -1456,6 +1465,7 @@ export const StatusSchema = z.object({
   disk: z.unknown(),
   diskIO: z.unknown(),
   diskTraffic: z.unknown(),
+  firewall: z.array(z.lazy(() => FirewallClosedPortSchema)).optional(),
   loads: z.array(z.number()),
   logicalPro: z.number().int(),
   mem: z.unknown(),

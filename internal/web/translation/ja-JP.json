@@ -2967,7 +2967,12 @@
       "expiring_other": "{count} clients expire soon",
       "expiringDetail": "Renew them before access stops.",
       "resourceHigh": "{name} at {value}%",
-      "resourceHighDetail": "The server is close to its limit; connections may slow down."
+      "resourceHighDetail": "The server is close to its limit; connections may slow down.",
+      "firewallPanel": "Panel port {rule} is closed by ufw",
+      "firewallSub": "Subscription port {rule} is closed by ufw",
+      "firewallInbound": "Inbound \"{name}\": port {rule} is closed by ufw",
+      "firewallDetail": "The firewall drops connections from outside, so nobody reaches it until the port is opened.",
+      "openPort": "Open port"
     },
     "hero": {
       "chipIncident": "Incident",

@@ -119,6 +119,13 @@ export default function IndexPage() {
       try {
         if (action.kind === 'restartXray') {
           await restartXray();
+        } else if (action.kind === 'openFirewallPort') {
+          const msg = await HttpUtil.post(
+            '/panel/api/server/firewall/allow',
+            { port: action.port, proto: action.proto },
+            { headers: { 'Content-Type': 'application/json' } },
+          );
+          if (msg?.success) await refresh();
         } else {
           const msg = await nodeMutations.restart(action.nodeId, 'xray');
           if (msg?.success) messageApi.success(t('bog.pulse.restartSent'));
@@ -128,7 +135,7 @@ export default function IndexPage() {
         setBusyKey(null);
       }
     },
-    [navigate, restartXray, nodeMutations, messageApi, t],
+    [navigate, restartXray, refresh, nodeMutations, messageApi, t],
   );
 
   const globeNodes = useMemo<GlobeNode[]>(

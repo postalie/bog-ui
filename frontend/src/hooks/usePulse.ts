@@ -21,6 +21,7 @@ export type PulseSeverity = 'critical' | 'warning' | 'info';
 export type PulseAction =
   | { kind: 'restartXray' }
   | { kind: 'restartNodeXray'; nodeId: number }
+  | { kind: 'openFirewallPort'; port: number; proto: string }
   | { kind: 'navigate'; to: string };
 
 export interface PulseIssue {
@@ -106,6 +107,21 @@ export function usePulse() {
       });
     }
     pushResourceIssues(list, status, t);
+    for (const closed of status.firewall) {
+      list.push({
+        key: `firewall-${closed.kind}-${closed.rule}`,
+        severity: 'warning',
+        title:
+          closed.kind === 'inbound'
+            ? t('bog.pulse.firewallInbound', { name: closed.name ?? '', rule: closed.rule })
+            : t(closed.kind === 'sub' ? 'bog.pulse.firewallSub' : 'bog.pulse.firewallPanel', {
+                rule: closed.rule,
+              }),
+        detail: t('bog.pulse.firewallDetail'),
+        action: { kind: 'openFirewallPort', port: closed.port, proto: closed.proto ?? '' },
+        actionLabel: t('bog.pulse.openPort'),
+      });
+    }
     if (summary && summary.depletedCount > 0) {
       list.push({
         key: 'depleted',

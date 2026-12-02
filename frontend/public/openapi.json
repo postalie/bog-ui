@@ -3159,6 +3159,38 @@
         ],
         "type": "object"
       },
+      "FirewallClosedPort": {
+        "description": "FirewallClosedPort is a port this panel serves (itself, subscriptions or a local inbound)\nthat ufw keeps closed, so nothing from outside reaches it.",
+        "properties": {
+          "kind": {
+            "description": "Kind is panel, sub or inbound; Name is the inbound's remark (or tag).",
+            "example": "sub",
+            "type": "string"
+          },
+          "name": {
+            "example": "VLESS-443",
+            "type": "string"
+          },
+          "port": {
+            "example": 2096,
+            "type": "integer"
+          },
+          "proto": {
+            "example": "tcp",
+            "type": "string"
+          },
+          "rule": {
+            "example": "2096/tcp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "port",
+          "rule"
+        ],
+        "type": "object"
+      },
       "GeoCategory": {
         "description": "GeoCategory is one code inside a database, such as geosite's \"google\".",
         "properties": {
@@ -6009,6 +6041,13 @@
           "disk": {},
           "diskIO": {},
           "diskTraffic": {},
+          "firewall": {
+            "description": "Firewall lists the ports this panel serves that ufw keeps closed.",
+            "items": {
+              "$ref": "#/components/schemas/FirewallClosedPort"
+            },
+            "type": "array"
+          },
           "loads": {
             "items": {
               "type": "number"
@@ -8100,6 +8139,15 @@
                     "disk": null,
                     "diskIO": null,
                     "diskTraffic": null,
+                    "firewall": [
+                      {
+                        "kind": "sub",
+                        "name": "VLESS-443",
+                        "port": 2096,
+                        "proto": "tcp",
+                        "rule": "2096/tcp"
+                      }
+                    ],
                     "loads": [
                       0
                     ],
@@ -19210,6 +19258,44 @@
                     }
                   }
                 },
+                "firewall": {
+                  "type": "array",
+                  "description": "Ports this panel serves (panel, subscription, local inbounds) that ufw keeps closed; omitted when none.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "port",
+                      "rule"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "panel",
+                          "sub",
+                          "inbound"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "port": {
+                        "type": "integer"
+                      },
+                      "proto": {
+                        "type": "string",
+                        "enum": [
+                          "tcp",
+                          "udp"
+                        ]
+                      },
+                      "rule": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
                 "proxyIO": {
                   "type": "object",
                   "required": [
@@ -19349,6 +19435,14 @@
                   "up": 524288,
                   "down": 1048576
                 },
+                "firewall": [
+                  {
+                    "kind": "sub",
+                    "port": 2096,
+                    "proto": "tcp",
+                    "rule": "2096/tcp"
+                  }
+                ],
                 "netTraffic": {
                   "sent": 4096,
                   "recv": 8192,
