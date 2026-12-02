@@ -275,15 +275,21 @@
   margin-bottom: 14px;
 }
 
+/* Wraps by the drawer's width, not the viewport's: a squeezed select hides its options. */
 .squad-add-bar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
 
-.squad-add-key {
-  flex: 1;
+.squad-add-bar > * {
+  flex: 1 1 200px;
   min-width: 0;
+}
+
+.squad-add-bar > .squad-add-key {
+  flex: 1 1 100%;
 }
 
 @media (max-width: 640px) {
@@ -294,10 +300,6 @@
   .squad-balancer-grid {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-
-  .squad-add-bar {
-    flex-direction: column;
   }
 }
 
@@ -316,6 +318,35 @@
 }
 
 /* Squad settings: a right drawer of cards, collapsed unless the squad overrides them. */
+.squad-drawer .ant-drawer-mask {
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+.squad-drawer .ant-drawer-content-wrapper {
+  background: transparent;
+  box-shadow: -30px 0 80px -30px rgba(0, 0, 0, 0.7);
+}
+
+/* Frosted glass: the page shows through, blurred enough that its text cannot be read. */
+.squad-drawer .ant-drawer-section {
+  border-left: 1px solid var(--bog-line-strong);
+  background: var(--bog-glass);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+}
+
+.squad-drawer .ant-drawer-header,
+.squad-drawer .ant-drawer-footer {
+  border-color: var(--bog-line);
+  background: transparent;
+}
+
+.squad-drawer .squad-section:not(.is-compact),
+.squad-drawer .squad-hero {
+  background-color: color-mix(in srgb, var(--bog-surface) 72%, transparent);
+}
+
 .squad-drawer .ant-drawer-body {
   padding: 16px 20px 24px;
 }

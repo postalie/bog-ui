@@ -234,7 +234,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
         size="min(720px, 100vw)"
         destroyOnHidden
         onClose={onClose}
-        className="squad-drawer squad-form-drawer"
+        rootClassName="squad-drawer squad-form-drawer"
         footer={
           <div className="squad-drawer-footer">
             <Button onClick={onClose}>{t('cancel')}</Button>
@@ -550,7 +550,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                 aria-label={t('pages.squads.addOutbound')}
                 placeholder={t('pages.squads.addOutbound')}
                 value={null}
-                style={{ minWidth: 220 }}
+                className="squad-add-outbound"
                 options={handoutOutbounds
                   .filter(
                     (ob) =>

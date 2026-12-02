@@ -65,7 +65,7 @@ export default function SquadSettingsDrawer({
         placement="right"
         size="min(760px, 100vw)"
         destroyOnHidden
-        className="squad-drawer"
+        rootClassName="squad-drawer"
         title={shown?.name}
         onClose={requestClose}
       >
