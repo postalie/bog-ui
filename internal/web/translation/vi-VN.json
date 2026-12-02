@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "JSON tùy chỉnh",
+      "jsonPatchHelp": "Được gộp vào mọi cấu hình của squad: đối tượng được gộp, giá trị khác bị thay, null xóa khóa, \"+khóa\" nối thêm vào mảng. Ví dụ: {ex}",
+      "errJsonPatch": "JSON tùy chỉnh phải là một đối tượng JSON.",
       "errOutbound": "Pick an outbound"
     }
   },

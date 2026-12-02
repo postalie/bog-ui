@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "JSON سفارشی",
+      "jsonPatchHelp": "با هر کانفیگ این اسکواد ادغام می‌شود: آبجکت‌ها ادغام، بقیه مقادیر جایگزین، null کلید را حذف و \"+کلید\" به آرایه اضافه می‌کند. مثال: {ex}",
+      "errJsonPatch": "JSON سفارشی باید یک آبجکت JSON باشد.",
       "errOutbound": "Pick an outbound"
     }
   },

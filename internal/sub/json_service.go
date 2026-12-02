@@ -348,6 +348,9 @@ func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bo
 	if err := applySquadClientRoutes(configArray, append(slices.Clip(entries), hidden...), subReq.squad); err != nil {
 		return "", "", err
 	}
+	if err := applySquadJsonPatch(configArray, subReq.squad); err != nil {
+		return "", "", err
+	}
 
 	emails := make([]string, 0, len(seenEmails))
 	for e := range seenEmails {

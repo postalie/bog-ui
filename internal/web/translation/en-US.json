@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "Custom JSON",
+      "jsonPatchHelp": "Merged into every config of this squad: objects merge, other values replace, null deletes a key, and \"+key\" appends to an array. Example: {ex}",
+      "errJsonPatch": "Custom JSON must be a JSON object.",
       "errOutbound": "Pick an outbound"
     }
   },

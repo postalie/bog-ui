@@ -3209,6 +3209,13 @@ export const sections: readonly Section[] = [
             type: 'object[]',
             desc: 'Keys and balancers in subscription order. Key: type "inbound", inboundId. Balancer: type "balancer", remark, strategy, inboundIds, costs (leastLoad only).',
           },
+          {
+            name: 'jsonPatch',
+            in: 'body (json)',
+            type: 'string',
+            desc: 'JSON squads only: a JSON object merged into every config of the subscription. Objects merge, other values replace, null deletes a key, "+key" appends to an array.',
+            optional: true,
+          },
         ],
         body: '{\n  "name": "premium",\n  "subFormat": "json",\n  "items": [\n    { "type": "balancer", "remark": "Auto", "strategy": "leastLoad", "inboundIds": [3, 5], "costs": { "5": 2 } },\n    { "type": "inbound", "inboundId": 3 },\n    { "type": "inbound", "inboundId": 5 }\n  ]\n}',
         responseSchema: 'Squad',

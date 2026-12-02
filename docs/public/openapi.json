@@ -5829,6 +5829,11 @@
             },
             "type": "array"
           },
+          "jsonPatch": {
+            "description": "JsonPatch is merged into every config of a JSON squad's subscription; see sub.mergeJsonPatch.",
+            "example": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
+            "type": "string"
+          },
           "members": {
             "example": 12,
             "type": "integer"
@@ -5852,6 +5857,7 @@
           "createdAt",
           "id",
           "items",
+          "jsonPatch",
           "members",
           "name",
           "subFormat",
@@ -18023,6 +18029,7 @@
                           "type": "inbound"
                         }
                       ],
+                      "jsonPatch": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
                       "members": 12,
                       "name": "premium",
                       "subFormat": "json",
@@ -18067,6 +18074,10 @@
                       "type": "object"
                     },
                     "description": "Keys and balancers in subscription order. Key: type \"inbound\", inboundId. Balancer: type \"balancer\", remark, strategy, inboundIds, costs (leastLoad only)."
+                  },
+                  "jsonPatch": {
+                    "type": "string",
+                    "description": "JSON squads only: a JSON object merged into every config of the subscription. Objects merge, other values replace, null deletes a key, \"+key\" appends to an array."
                   }
                 },
                 "required": [
@@ -18145,6 +18156,7 @@
                         "type": "inbound"
                       }
                     ],
+                    "jsonPatch": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
                     "members": 12,
                     "name": "premium",
                     "subFormat": "json",
@@ -18217,6 +18229,7 @@
                         "type": "inbound"
                       }
                     ],
+                    "jsonPatch": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
                     "members": 12,
                     "name": "premium",
                     "subFormat": "json",
@@ -18307,6 +18320,7 @@
                         "type": "inbound"
                       }
                     ],
+                    "jsonPatch": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
                     "members": 12,
                     "name": "premium",
                     "subFormat": "json",

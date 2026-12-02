@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "自定义 JSON",
+      "jsonPatchHelp": "合并到该小队的每个配置中：对象合并，其他值替换，null 删除键，\"+键\" 追加到数组。示例：{ex}",
+      "errJsonPatch": "自定义 JSON 必须是 JSON 对象。",
       "errOutbound": "Pick an outbound"
     }
   },

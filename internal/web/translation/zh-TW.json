@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "自訂 JSON",
+      "jsonPatchHelp": "合併到此小隊的每個設定中：物件合併，其他值取代，null 刪除鍵，\"+鍵\" 附加到陣列。範例：{ex}",
+      "errJsonPatch": "自訂 JSON 必須是 JSON 物件。",
       "errOutbound": "Pick an outbound"
     }
   },

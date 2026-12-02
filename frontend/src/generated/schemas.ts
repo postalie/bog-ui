@@ -5803,6 +5803,11 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "jsonPatch": {
+        "description": "JsonPatch is merged into every config of a JSON squad's subscription; see sub.mergeJsonPatch.",
+        "example": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
+        "type": "string"
+      },
       "members": {
         "example": 12,
         "type": "integer"
@@ -5826,6 +5831,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "createdAt",
       "id",
       "items",
+      "jsonPatch",
       "members",
       "name",
       "subFormat",

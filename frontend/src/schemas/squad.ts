@@ -63,6 +63,10 @@ export const SquadSchema = z.object({
     .array(SquadItemSchema)
     .nullish()
     .transform((v) => v ?? []),
+  jsonPatch: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? ''),
   members: z.number(),
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
@@ -70,6 +74,16 @@ export const SquadSchema = z.object({
 export type Squad = z.infer<typeof SquadSchema>;
 
 export const SquadListSchema = z.array(SquadSchema);
+
+function isJsonObjectOrEmpty(text: string): boolean {
+  if (text.trim() === '') return true;
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  } catch {
+    return false;
+  }
+}
 
 export const SquadFormSchema = z
   .object({
@@ -81,6 +95,7 @@ export const SquadFormSchema = z
         (items) => items.some((item) => item.type === 'inbound' || item.type === 'external'),
         'pages.squads.errNoKeys',
       ),
+    jsonPatch: z.string().refine(isJsonObjectOrEmpty, 'pages.squads.errJsonPatch'),
   })
   .refine(
     (squad) =>

@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "Özel JSON",
+      "jsonPatchHelp": "Bu ekibin her yapılandırmasıyla birleştirilir: nesneler birleşir, diğer değerler değiştirilir, null anahtarı siler, \"+anahtar\" diziye ekler. Örnek: {ex}",
+      "errJsonPatch": "Özel JSON bir JSON nesnesi olmalıdır.",
       "errOutbound": "Pick an outbound"
     }
   },

@@ -1317,6 +1317,7 @@ export interface Squad {
   createdAt: number;
   id: number;
   items: SquadItem[];
+  jsonPatch: string;
   members: number;
   name: string;
   subFormat: string;

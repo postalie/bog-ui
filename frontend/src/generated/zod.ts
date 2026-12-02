@@ -1407,6 +1407,7 @@ export const SquadSchema = z.object({
   createdAt: z.number().int(),
   id: z.number().int(),
   items: z.array(z.lazy(() => SquadItemSchema)),
+  jsonPatch: z.string(),
   members: z.number().int(),
   name: z.string(),
   subFormat: z.string(),

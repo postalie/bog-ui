@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "Власний JSON",
+      "jsonPatchHelp": "Зливається з кожним конфігом сквада: об'єкти об'єднуються, інші значення замінюються, null видаляє поле, а \"+ключ\" дописує в масив. Приклад: {ex}",
+      "errJsonPatch": "Власний JSON має бути JSON-об'єктом.",
       "errOutbound": "Pick an outbound"
     }
   },

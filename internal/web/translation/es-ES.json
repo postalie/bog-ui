@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "JSON propio",
+      "jsonPatchHelp": "Se fusiona en cada configuración del escuadrón: los objetos se combinan, los demás valores se reemplazan, null elimina una clave y \"+clave\" añade a un array. Ejemplo: {ex}",
+      "errJsonPatch": "El JSON propio debe ser un objeto JSON.",
       "errOutbound": "Pick an outbound"
     }
   },

@@ -1558,9 +1558,11 @@ type Squad struct {
 	// SubFormat is what a member's subscription link returns: share links or Xray JSON.
 	SubFormat string      `json:"subFormat" gorm:"column:sub_format;not null;default:links" example:"json"`
 	Items     []SquadItem `json:"items" gorm:"serializer:json;column:items"`
-	CreatedAt int64       `json:"createdAt" gorm:"autoCreateTime:milli" example:"1710000000000"`
-	UpdatedAt int64       `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1710000000000"`
-	Members   int         `json:"members" gorm:"-" example:"12"`
+	// JsonPatch is merged into every config of a JSON squad's subscription; see sub.mergeJsonPatch.
+	JsonPatch string `json:"jsonPatch" gorm:"column:json_patch;type:text;not null;default:''" example:"{\"dns\":{\"servers\":[\"1.1.1.1\"]}}"`
+	CreatedAt int64  `json:"createdAt" gorm:"autoCreateTime:milli" example:"1710000000000"`
+	UpdatedAt int64  `json:"updatedAt" gorm:"autoUpdateTime:milli" example:"1710000000000"`
+	Members   int    `json:"members" gorm:"-" example:"12"`
 }
 
 func (Squad) TableName() string { return "squads" }

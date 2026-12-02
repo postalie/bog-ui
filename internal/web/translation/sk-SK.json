@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "Vlastný JSON",
+      "jsonPatchHelp": "Zlúči sa s každou konfiguráciou squadu: objekty sa spoja, ostatné hodnoty sa nahradia, null odstráni kľúč a \"+kľúč\" pridá do poľa. Príklad: {ex}",
+      "errJsonPatch": "Vlastný JSON musí byť JSON objekt.",
       "errOutbound": "Pick an outbound"
     }
   },

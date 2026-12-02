@@ -24,7 +24,7 @@ import {
 
 import { ChoiceSelect } from '@/components/form/ChoiceSelect';
 import { FormField } from '@/components/form/rhf';
-import { selectTagRender } from '@/components/form';
+import { JsonEditor, selectTagRender } from '@/components/form';
 import { usePointerRowReorder } from '@/hooks/usePointerRowReorder';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { SHARE_LINK_PROTOCOLS, useHandoutOutbounds } from '@/api/queries/useOutboundTags';
@@ -78,6 +78,8 @@ interface SquadFormModalProps {
   onClose: () => void;
 }
 
+const JSON_PATCH_EXAMPLE = '{"dns": {"servers": ["1.1.1.1"]}, "routing": {"+rules": [...]}}';
+
 export default function SquadFormModal({ open, squad, onClose }: SquadFormModalProps) {
   const { t } = useTranslation();
   const [messageApi, contextHolder] = message.useMessage();
@@ -89,7 +91,7 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
   const listRef = useRef<HTMLDivElement>(null);
 
   const methods = useForm<SquadFormValues>({
-    defaultValues: { name: '', subFormat: 'links', items: [] },
+    defaultValues: { name: '', subFormat: 'links', items: [], jsonPatch: '' },
   });
   const { control, reset, getValues, setValue, setError } = methods;
   const { fields, append, remove, move } = useFieldArray({ control, name: 'items' });
@@ -104,6 +106,7 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
         name: squad?.name ?? '',
         subFormat: squad?.subFormat ?? 'links',
         items: squad?.items ?? [],
+        jsonPatch: squad?.jsonPatch ?? '',
       });
     }
   }, [open, squad, reset]);
@@ -197,7 +200,11 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
     }
     setSaving(true);
     try {
-      const msg = squad ? await update(squad.id, parsed.data) : await create(parsed.data);
+      const payload = {
+        ...parsed.data,
+        jsonPatch: parsed.data.subFormat === 'json' ? parsed.data.jsonPatch.trim() : '',
+      };
+      const msg = squad ? await update(squad.id, payload) : await create(payload);
       if (msg?.success) onClose();
     } finally {
       setSaving(false);
@@ -553,6 +560,26 @@ export default function SquadFormModal({ open, squad, onClose }: SquadFormModalP
                 </Button>
               )}
             </div>
+            {subFormat === 'json' && (
+              <Form.Item
+                label={t('pages.squads.jsonPatch')}
+                extra={t('pages.squads.jsonPatchHelp', { ex: JSON_PATCH_EXAMPLE })}
+                className="squad-json-patch"
+              >
+                <Controller
+                  control={control}
+                  name="jsonPatch"
+                  render={({ field }) => (
+                    <JsonEditor
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      minHeight="140px"
+                      maxHeight="360px"
+                    />
+                  )}
+                />
+              </Form.Item>
+            )}
           </Form>
         </FormProvider>
       </Modal>

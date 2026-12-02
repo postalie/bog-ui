@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "JSON مخصص",
+      "jsonPatchHelp": "بيتدمج في كل إعداد للفريق: الكائنات بتتدمج، والقيم التانية بتتبدل، وnull بيمسح المفتاح، و\"+مفتاح\" بيضيف للمصفوفة. مثال: {ex}",
+      "errJsonPatch": "الـ JSON المخصص لازم يكون كائن JSON.",
       "errOutbound": "Pick an outbound"
     }
   },

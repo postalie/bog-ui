@@ -49,7 +49,44 @@ export default function TopNav() {
   const closeTimer = useRef<number | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
+  const indicatorAt = useRef<{ left: number; width: number } | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headHidden, setHeadHidden] = useState(false);
+  const [headFloating, setHeadFloating] = useState(false);
   const currentGroup = activeGroupKey(pathname, hash);
+
+  // Brand, search and account slide away while scrolling down and come back on any scroll up.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = Math.max(window.scrollY, 0);
+        setHeadFloating(y > 8);
+        if (Math.abs(y - lastY) < 6) return;
+        setHeadHidden(y > lastY && y > 80);
+        lastY = y;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const measure = () =>
+      document.documentElement.style.setProperty('--bog-top-h', `${header.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   const cancelClose = useCallback(() => {
     if (closeTimer.current !== null) {
@@ -92,9 +129,39 @@ export default function TopNav() {
         indicator.style.opacity = '0';
         return;
       }
+      const next = { left: target.offsetLeft, width: target.offsetWidth };
+      const prev = indicatorAt.current;
+      indicatorAt.current = next;
       indicator.style.opacity = '1';
-      indicator.style.width = `${target.offsetWidth}px`;
-      indicator.style.transform = `translateX(${target.offsetLeft}px)`;
+      indicator.style.width = `${next.width}px`;
+      indicator.style.transform = `translateX(${next.left}px)`;
+      const moved = prev && (prev.left !== next.left || prev.width !== next.width);
+      if (moved && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // Liquid hop: the chip stretches over both pills, then lets go of the old one.
+        const from = Math.min(prev.left, next.left);
+        const to = Math.max(prev.left + prev.width, next.left + next.width);
+        indicator.getAnimations().forEach((animation) => animation.cancel());
+        indicator.animate(
+          [
+            { transform: `translateX(${prev.left}px) scaleY(1)`, width: `${prev.width}px` },
+            {
+              transform: `translateX(${from}px) scaleY(0.86)`,
+              width: `${to - from}px`,
+              offset: 0.45,
+            },
+            { transform: `translateX(${next.left}px) scaleY(1)`, width: `${next.width}px` },
+          ],
+          { duration: 560, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' },
+        );
+        indicator.animate(
+          [
+            { boxShadow: '0 0 0 0 transparent' },
+            { boxShadow: '0 0 26px 2px var(--bog-indicator-glow)', offset: 0.7 },
+            { boxShadow: '0 0 0 0 transparent' },
+          ],
+          { duration: 820, easing: 'ease-out' },
+        );
+      }
       // On phones the pill strip scrolls; keep the current group centred in view.
       if (nav.scrollWidth > nav.clientWidth) {
         nav.scrollTo({
@@ -177,7 +244,11 @@ export default function TopNav() {
 
   return (
     <>
-      <header className="bog-top">
+      <header
+        ref={headerRef}
+        className={`bog-top${headHidden ? ' is-hidden' : ''}${headFloating ? ' is-floating' : ''}`}
+        onFocusCapture={() => setHeadHidden(false)}
+      >
         <a
           className="bog-brand"
           href="#/"
@@ -215,7 +286,7 @@ export default function TopNav() {
         </div>
       </header>
       {/* Pinned on its own: only the capsule floats over the page, never a header band. */}
-      <div className="bog-pill-dock">
+      <div className={`bog-pill-dock${headHidden ? ' is-head-hidden' : ''}`}>
         <nav ref={navRef} className="bog-pill" aria-label={t('bog.nav.label')}>
           <span ref={indicatorRef} className="bog-pill-indicator" aria-hidden />
           {NAV_GROUPS.map((group) => {

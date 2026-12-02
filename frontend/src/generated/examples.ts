@@ -1535,6 +1535,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "type": "inbound"
       }
     ],
+    "jsonPatch": "{\"dns\":{\"servers\":[\"1.1.1.1\"]}}",
     "members": 12,
     "name": "premium",
     "subFormat": "json",

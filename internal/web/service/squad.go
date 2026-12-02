@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -91,6 +92,15 @@ func (s *SquadService) validate(squad *model.Squad) error {
 	case model.SquadFormatLinks, model.SquadFormatJSON:
 	default:
 		return common.NewErrorf("invalid squad subscription format %q", squad.SubFormat)
+	}
+	if squad.JsonPatch = strings.TrimSpace(squad.JsonPatch); squad.JsonPatch != "" {
+		if squad.SubFormat != model.SquadFormatJSON {
+			return common.NewError("a JSON patch needs a JSON squad")
+		}
+		var patch map[string]any
+		if err := json.Unmarshal([]byte(squad.JsonPatch), &patch); err != nil || patch == nil {
+			return common.NewError("JSON patch must be a JSON object")
+		}
 	}
 	keys := make(map[int]struct{})
 	var outbounds map[string]map[string]any
@@ -250,6 +260,7 @@ func (s *SquadService) Update(inboundSvc *InboundService, id int, squad *model.S
 	current.Name = squad.Name
 	current.SubFormat = squad.SubFormat
 	current.Items = squad.Items
+	current.JsonPatch = squad.JsonPatch
 	if err := database.GetDB().Save(current).Error; err != nil {
 		return nil, false, squadWriteError(err, squad.Name)
 	}

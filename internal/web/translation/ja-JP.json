@@ -2591,6 +2591,9 @@
       "outboundMissing": "not found among outbounds",
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
+      "jsonPatch": "カスタム JSON",
+      "jsonPatchHelp": "このスクワッドの各設定にマージされます。オブジェクトは統合、その他の値は置換、null はキーを削除、\"+キー\" は配列に追加します。例: {ex}",
+      "errJsonPatch": "カスタム JSON は JSON オブジェクトである必要があります。",
       "errOutbound": "Pick an outbound"
     }
   },

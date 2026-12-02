@@ -32,6 +32,9 @@
   --bog-page-max: 1440px;
   --bog-gutter: clamp(14px, 2.4vw, 32px);
   --bog-nav-h: 76px;
+  --bog-glass: rgba(21, 24, 33, 0.62);
+  --bog-glint: rgba(255, 255, 255, 0.55);
+  --bog-glint-soft: rgba(255, 255, 255, 0.26);
 }
 
 html[data-theme='ultra-dark'] {
@@ -39,6 +42,7 @@ html[data-theme='ultra-dark'] {
   --bog-surface: #08090c;
   --bog-surface-2: #111318;
   --bog-surface-3: #181b24;
+  --bog-glass: rgba(14, 15, 20, 0.64);
 }
 
 body.light {
@@ -56,6 +60,9 @@ body.light {
   --bog-accent-soft: rgba(47, 92, 240, 0.1);
   --bog-danger-deep: #ffe9ec;
   --bog-shadow: 0 24px 50px -32px rgba(20, 28, 60, 0.35);
+  --bog-glass: rgba(255, 255, 255, 0.68);
+  --bog-glint: rgba(255, 255, 255, 1);
+  --bog-glint-soft: rgba(255, 255, 255, 0.8);
 }
 
 html,
