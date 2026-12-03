@@ -569,10 +569,10 @@ func validProbeURL(s string) bool {
 	return u.Scheme == "http" || u.Scheme == "https"
 }
 
-func (s *SubJsonService) balancerObservatory(prefix string) map[string]any {
+func (s *SubJsonService) balancerObservatory(memberTags []string) map[string]any {
 	o := s.observatory
 	return map[string]any{
-		"subjectSelector": []string{prefix},
+		"subjectSelector": memberTags,
 		"pingConfig": map[string]any{
 			"destination":  o.Destination,
 			"connectivity": o.Connectivity,
@@ -696,13 +696,14 @@ func extractProxyOutbound(config json_util.RawMessage) map[string]any {
 	return outbound
 }
 
-// Suffix by proxy protocol, not transport network — a vmess/tcp member used to
-// be mislabelled "vless".
-func balancerMemberSuffix(protocol string) string {
-	if protocol == "" {
-		return "other"
+// balancerMemberTag names the n-th member "cand-01-ihJD51y5rx": the random part is new on
+// every fetch, so a config never repeats member tags another one or an earlier fetch used.
+func balancerMemberTag(n int, used map[string]bool) string {
+	for {
+		if tag := fmt.Sprintf("cand-%02d-%s", n, random.Seq(10)); !used[tag] {
+			return tag
+		}
 	}
-	return protocol
 }
 
 // balMember is one retagged member outbound and the inbound it came from.
@@ -726,7 +727,7 @@ func leastLoadCosts(balancer *subBalancer, members []balMember) []any {
 			configured = true
 		}
 		// Anchored regexp: plain cost matching is substring-based in xray, so
-		// an unanchored "bal-1-vless" would also swallow "bal-1-vless-2".
+		// an unanchored tag could also match a longer one it is a prefix of.
 		costs = append(costs, map[string]any{
 			"regexp": true,
 			"match":  "^" + m.tag + "$",
@@ -742,11 +743,7 @@ func leastLoadCosts(balancer *subBalancer, members []balMember) []any {
 // buildBalancerConfig assembles the balancer profile: members retagged under a
 // per-balancer prefix, a routing.balancers entry, and (for leastPing/leastLoad) an observatory.
 func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []subConfigEntry, entryProxies [][]map[string]any) json_util.RawMessage {
-	prefix := fmt.Sprintf("bal-%d-", balancer.id)
 	usedTags := make(map[string]bool)
-	// Next suffix to try per base: tags are only ever added, so every lower one
-	// is taken and resuming there keeps a node-sized member list linear.
-	nextSuffix := make(map[string]int)
 	var proxies []json_util.RawMessage
 	// Members in emission order with their owning inbound, so costs[] can
 	// reference the exact retagged tags assigned here.
@@ -759,14 +756,7 @@ func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []su
 			continue
 		}
 		for _, outbound := range entryProxies[i] {
-			protocol, _ := outbound["protocol"].(string)
-			base := prefix + balancerMemberSuffix(protocol)
-			tag := base
-			suffix := max(nextSuffix[base], 2)
-			for ; usedTags[tag]; suffix++ {
-				tag = fmt.Sprintf("%s-%d", base, suffix)
-			}
-			nextSuffix[base] = suffix
+			tag := balancerMemberTag(len(members)+1, usedTags)
 			usedTags[tag] = true
 			member := maps.Clone(outbound)
 			member["tag"] = tag
@@ -815,9 +805,15 @@ func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []su
 	if costs := leastLoadCosts(balancer, members); costs != nil {
 		strategyEntry["settings"] = map[string]any{"costs": costs}
 	}
+	memberTags := make([]string, len(members))
+	for i, member := range members {
+		memberTags[i] = member.tag
+	}
+	// Every member by its full tag: Xray matches selectors by prefix, so a shared prefix
+	// would also pull in any other outbound that happens to start with it.
 	balancerEntry := map[string]any{
 		"tag":      subBalancerTag,
-		"selector": []string{prefix},
+		"selector": memberTags,
 		"strategy": strategyEntry,
 	}
 	if isObservatory && firstTag != "" {
@@ -835,7 +831,7 @@ func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []su
 	// leastPing/leastLoad require a burst observatory (Xray refuses to start
 	// them without one); fallbackTag above covers the probe-outage case.
 	if isObservatory {
-		newConfigJson["burstObservatory"] = s.balancerObservatory(prefix)
+		newConfigJson["burstObservatory"] = s.balancerObservatory(memberTags)
 	}
 
 	config, _ := json.MarshalIndent(newConfigJson, "", "  ")
