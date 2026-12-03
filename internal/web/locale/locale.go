@@ -4,9 +4,12 @@ package locale
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"os"
+	"path"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
@@ -18,10 +21,108 @@ import (
 
 // Each is published whole: InitLocalizer runs again (Telegram bot start) while requests read them.
 var (
-	i18nBundle   atomic.Pointer[i18n.Bundle]
+	i18nCatalog  atomic.Pointer[catalog]
 	localizerWeb atomic.Pointer[i18n.Localizer]
 	localizerBot atomic.Pointer[i18n.Localizer]
 )
+
+var defaultTag = language.MustParse("en-US")
+
+// catalog parses a language the first time it is asked for: all 14 locales held ~12 MB of
+// message templates, while a panel answers in one or two of them.
+type catalog struct {
+	src     fs.FS
+	tags    []language.Tag
+	paths   map[language.Tag]string
+	matcher language.Matcher
+
+	mu      sync.Mutex
+	bundles map[language.Tag]*i18n.Bundle
+}
+
+func newCatalog(src fs.FS) (*catalog, error) {
+	entries, err := fs.ReadDir(src, "translation")
+	if err != nil {
+		return nil, err
+	}
+	c := &catalog{src: src, paths: make(map[language.Tag]string), bundles: make(map[language.Tag]*i18n.Bundle)}
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		tag, err := language.Parse(strings.TrimSuffix(name, ".json"))
+		if err != nil {
+			continue
+		}
+		c.paths[tag] = path.Join("translation", name)
+		// The default leads the list: the matcher falls back to the first supported tag.
+		if tag == defaultTag {
+			c.tags = append([]language.Tag{tag}, c.tags...)
+		} else {
+			c.tags = append(c.tags, tag)
+		}
+	}
+	if _, ok := c.paths[defaultTag]; !ok {
+		return nil, errors.New("translation: no en-US messages")
+	}
+	c.matcher = language.NewMatcher(c.tags)
+	// Parsing the default now surfaces a broken file at start, not on the first request.
+	if _, err := c.bundle(defaultTag); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// bundle holds en-US, which fills keys a translation lacks, plus tag itself.
+func (c *catalog) bundle(tag language.Tag) (*i18n.Bundle, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if bundle := c.bundles[tag]; bundle != nil {
+		return bundle, nil
+	}
+	bundle := i18n.NewBundle(defaultTag)
+	bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
+	files := []language.Tag{defaultTag}
+	if tag != defaultTag {
+		files = append(files, tag)
+	}
+	for _, t := range files {
+		data, err := fs.ReadFile(c.src, c.paths[t])
+		if err != nil {
+			return nil, err
+		}
+		if _, err := bundle.ParseMessageFileBytes(data, c.paths[t]); err != nil {
+			return nil, err
+		}
+	}
+	c.bundles[tag] = bundle
+	return bundle, nil
+}
+
+// match picks the best translation for a cookie or Accept-Language value.
+func (c *catalog) match(lang string) language.Tag {
+	prefs, _, err := language.ParseAcceptLanguage(lang)
+	if err != nil || len(prefs) == 0 {
+		return defaultTag
+	}
+	_, index, confidence := c.matcher.Match(prefs...)
+	if confidence == language.No {
+		return defaultTag
+	}
+	return c.tags[index]
+}
+
+func (c *catalog) localizer(lang string) *i18n.Localizer {
+	tag := c.match(lang)
+	bundle, err := c.bundle(tag)
+	if err != nil {
+		logger.Warning("i18n: load ", tag, ": ", err)
+		tag = defaultTag
+		bundle, _ = c.bundle(defaultTag)
+	}
+	return i18n.NewLocalizer(bundle, tag.String())
+}
 
 // I18nType represents the type of interface for internationalization.
 type I18nType string
@@ -38,15 +139,11 @@ type SettingService interface {
 
 // InitLocalizer initializes the internationalization system with embedded translation files.
 func InitLocalizer(i18nFS fs.FS, settingService SettingService) error {
-	// set default bundle to English
-	bundle := i18n.NewBundle(language.MustParse("en-US"))
-	bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
-
-	// parse files
-	if err := parseTranslationFiles(i18nFS, bundle); err != nil {
+	c, err := newCatalog(i18nFS)
+	if err != nil {
 		return err
 	}
-	i18nBundle.Store(bundle)
+	i18nCatalog.Store(c)
 
 	// setup bot locale
 	if err := initTGBotLocalizer(settingService); err != nil {
@@ -107,13 +204,13 @@ func I18n(i18nType I18nType, key string, params ...string) string {
 	return msg
 }
 
-// LocalizerFor returns a new Localizer for the given language tag using the global bundle.
+// LocalizerFor returns a new Localizer for the given language tag.
 func LocalizerFor(lang string) *i18n.Localizer {
-	bundle := i18nBundle.Load()
-	if bundle == nil {
+	c := i18nCatalog.Load()
+	if c == nil {
 		return nil
 	}
-	return i18n.NewLocalizer(bundle, lang)
+	return c.localizer(lang)
 }
 
 // I18nForLang retrieves a localized message for a specific language tag with optional params.
@@ -140,7 +237,7 @@ func initTGBotLocalizer(settingService SettingService) error {
 		return err
 	}
 
-	localizerBot.Store(i18n.NewLocalizer(i18nBundle.Load(), botLang))
+	localizerBot.Store(i18nCatalog.Load().localizer(botLang))
 	return nil
 }
 
@@ -150,18 +247,19 @@ func initTGBotLocalizer(settingService SettingService) error {
 // Also provides the I18n function in the context for template rendering.
 func LocalizerMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Ensure bundle is initialized so creating a Localizer won't panic
-		bundle := i18nBundle.Load()
-		if bundle == nil {
-			bundle = i18n.NewBundle(language.MustParse("en-US"))
-			bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
-			// Try lazy-load from disk when running sub server without InitLocalizer
-			if err := loadTranslationsFromDisk(bundle); err != nil {
+		cat := i18nCatalog.Load()
+		if cat == nil {
+			// The sub server can run without InitLocalizer; read the files from disk then.
+			loaded, err := newCatalog(os.DirFS("internal/web"))
+			if err != nil {
 				logger.Warning("i18n lazy load failed:", err)
+				c.Next()
+				return
 			}
-			if !i18nBundle.CompareAndSwap(nil, bundle) {
-				bundle = i18nBundle.Load()
+			if !i18nCatalog.CompareAndSwap(nil, loaded) {
+				loaded = i18nCatalog.Load()
 			}
+			cat = loaded
 		}
 		var lang string
 
@@ -171,59 +269,13 @@ func LocalizerMiddleware() gin.HandlerFunc {
 			lang = c.GetHeader("Accept-Language")
 		}
 
-		localizer := i18n.NewLocalizer(bundle, lang)
+		localizer := cat.localizer(lang)
 		localizerWeb.Store(localizer)
 
 		c.Set("localizer", localizer)
 		c.Set("I18n", I18n)
 		c.Next()
 	}
-}
-
-// loadTranslationsFromDisk attempts to load translation files from "internal/web/translation" using the local filesystem.
-func loadTranslationsFromDisk(bundle *i18n.Bundle) error {
-	root := os.DirFS("internal/web")
-	return fs.WalkDir(root, "translation", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			return nil
-		}
-		data, err := fs.ReadFile(root, path)
-		if err != nil {
-			return err
-		}
-		_, err = bundle.ParseMessageFileBytes(data, path)
-		return err
-	})
-}
-
-// parseTranslationFiles parses embedded translation files and adds them to the i18n bundle.
-func parseTranslationFiles(i18nFS fs.FS, i18nBundle *i18n.Bundle) error {
-	err := fs.WalkDir(i18nFS, "translation",
-		func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-
-			if d.IsDir() {
-				return nil
-			}
-
-			data, err := fs.ReadFile(i18nFS, path)
-			if err != nil {
-				return err
-			}
-
-			_, err = i18nBundle.ParseMessageFileBytes(data, path)
-			return err
-		})
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 // SwapBotLocalizer installs l as the bot localizer and returns the previous one.
