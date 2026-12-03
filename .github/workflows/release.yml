@@ -83,13 +83,20 @@ jobs:
           pattern: x-ui-linux-*
           merge-multiple: true
 
+      # A release drafted in the GitHub UI creates the tag (and so this run) itself; fill it.
       - name: Publish the stable release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" \
-            --title "${GITHUB_REF_NAME}" --generate-notes --verify-tag --latest
+          if gh release view "${GITHUB_REF_NAME}" --repo "${REPO}" > /dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" out/* --repo "${REPO}" --clobber
+            gh release edit "${GITHUB_REF_NAME}" --repo "${REPO}" --draft=false --prerelease=false --latest
+          else
+            gh release create "${GITHUB_REF_NAME}" out/* --repo "${REPO}" \
+              --title "${GITHUB_REF_NAME}" --generate-notes --verify-tag --latest
+          fi
 
       # Assets are replaced in place and the tag moved, so dev-latest never disappears;
       # install.sh pins dev-latest's scripts to main, so only main may publish it.
