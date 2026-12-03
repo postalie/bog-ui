@@ -16,7 +16,9 @@ import {
 } from 'antd';
 import {
   ApartmentOutlined,
+  CodeOutlined,
   DeleteOutlined,
+  EditOutlined,
   HolderOutlined,
   KeyOutlined,
   PlusOutlined,
@@ -39,6 +41,7 @@ import {
   type SquadStrategy,
 } from '@/schemas/squad';
 import type { InboundOption } from '@/schemas/client';
+import RouteRuleFocus from './RouteRuleFocus';
 
 // The protocols a subscription can hand out; the server refuses any other key.
 export const SQUAD_KEY_PROTOCOLS = new Set([
@@ -87,6 +90,8 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   const outboundByTag = new Map(handoutOutbounds.map((ob) => [ob.tag, ob]));
   const { create, update } = useSquadMutations();
   const [saving, setSaving] = useState(false);
+  const [focused, setFocused] = useState<string | null>(null);
+  const [pendingFocus, setPendingFocus] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   const methods = useForm<SquadFormValues>({
@@ -106,6 +111,17 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   const subFormat = useWatch({ control, name: 'subFormat' }) ?? 'links';
   const hasBalancers = items.some((item) => item.type === 'balancer');
   const hasRoutes = items.some((item) => item.type === 'route');
+  const focusedIndex = focused === null ? -1 : fields.findIndex((field) => field.id === focused);
+  const focusedItem = focusedIndex >= 0 ? items[focusedIndex] : undefined;
+  if (pendingFocus && items[fields.length - 1]?.type === 'route') {
+    setPendingFocus(false);
+    setFocused(fields[fields.length - 1].id);
+  }
+
+  function close() {
+    setFocused(null);
+    onClose();
+  }
 
   useEffect(() => {
     if (open) {
@@ -176,6 +192,17 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     setValue('items', pruned);
   }
 
+  function routeTargetLabel(target: string, inboundId: number): string {
+    if (target !== 'key') return target === 'block' ? 'Block' : 'Direct';
+    return memberOptions.find((option) => option.value === inboundId)?.label ?? `#${inboundId}`;
+  }
+
+  // A new rule opens straight in the editor: an empty one has nothing to show in the list.
+  function addRoute() {
+    append({ type: 'route', domains: [], target: 'direct', inboundId: 0 });
+    setPendingFocus(true);
+  }
+
   function addBalancer() {
     append({
       type: 'balancer',
@@ -218,7 +245,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
         },
       };
       const msg = squad ? await update(squad.id, payload) : await create(payload);
-      if (msg?.success) onClose();
+      if (msg?.success) close();
     } finally {
       setSaving(false);
     }
@@ -233,11 +260,11 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
         placement="right"
         size="min(720px, 100vw)"
         destroyOnHidden
-        onClose={onClose}
+        onClose={close}
         rootClassName="squad-drawer squad-form-drawer"
         footer={
           <div className="squad-drawer-footer">
-            <Button onClick={onClose}>{t('cancel')}</Button>
+            <Button onClick={close}>{t('cancel')}</Button>
             <Button type="primary" loading={saving} onClick={submit}>
               {t('save')}
             </Button>
@@ -245,343 +272,349 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
         }
       >
         <FormProvider {...methods}>
-          <Form layout="vertical" component="div">
-            <FormField name="name" control={control} label={t('pages.squads.name')} required>
-              <Input placeholder={t('pages.squads.namePlaceholder')} maxLength={64} />
-            </FormField>
+          {focusedIndex >= 0 && focusedItem?.type === 'route' ? (
+            <RouteRuleFocus
+              key={fields[focusedIndex].id}
+              position={focusedIndex + 1}
+              domains={focusedItem.domains}
+              target={focusedItem.target}
+              inboundId={focusedItem.inboundId}
+              keyOptions={memberOptions}
+              onDomains={(domains) =>
+                setValue(`items.${focusedIndex}.domains`, domains, { shouldDirty: true })
+              }
+              onTarget={(target, inboundId) => {
+                setValue(`items.${focusedIndex}.target`, target, { shouldDirty: true });
+                setValue(`items.${focusedIndex}.inboundId`, inboundId, { shouldDirty: true });
+              }}
+              onBack={() => setFocused(null)}
+              onDelete={() => {
+                setFocused(null);
+                removeItem(focusedIndex);
+              }}
+            />
+          ) : (
+            <Form layout="vertical" component="div">
+              <FormField name="name" control={control} label={t('pages.squads.name')} required>
+                <Input placeholder={t('pages.squads.namePlaceholder')} maxLength={64} />
+              </FormField>
 
-            <Form.Item
-              label={t('pages.squads.format')}
-              extra={t(`pages.squads.formatHelp.${subFormat}`)}
-            >
-              <Segmented<SquadFormat>
-                block
-                value={subFormat}
-                onChange={(next) => setValue('subFormat', next)}
-                options={[
-                  { value: 'links', label: t('pages.squads.formatLinks') },
-                  { value: 'json', label: t('pages.squads.formatJson') },
-                ]}
-              />
-            </Form.Item>
-            {subFormat === 'links' && (hasBalancers || hasRoutes) && (
-              <Alert
-                type="warning"
-                showIcon
-                className="squad-format-alert"
-                title={t(hasRoutes ? 'bog.routing.jsonRequired' : 'pages.squads.balancersNeedJson')}
-                action={
-                  <Button
-                    size="small"
-                    danger
-                    onClick={() =>
-                      setValue(
-                        'items',
-                        getValues('items').filter(
-                          (item) => item.type !== 'balancer' && item.type !== 'route',
-                        ),
-                      )
-                    }
-                  >
-                    {t(hasRoutes ? 'delete' : 'pages.squads.dropBalancers')}
-                  </Button>
-                }
-              />
-            )}
-
-            <div className="squad-lineup-head">
-              <span className="squad-lineup-title">{t('pages.squads.lineup')}</span>
-              <span className="squad-lineup-help">{t('pages.squads.lineupHelp')}</span>
-            </div>
-
-            <div ref={listRef} className="squad-lineup">
-              {fields.length === 0 && (
-                <div className="squad-lineup-empty">{t('pages.squads.lineupEmpty')}</div>
-              )}
-              {fields.map((field, index) => {
-                const item = items[index];
-                if (!item) return null;
-                const dragClass =
-                  drag?.from === index
-                    ? ' is-dragging'
-                    : drag?.to === index && drag.from !== index
-                      ? index > drag.from
-                        ? ' drop-after'
-                        : ' drop-before'
-                      : '';
-                const handle = (
-                  <HolderOutlined
-                    className="squad-row-handle"
-                    aria-label={t('pages.squads.dragHandle')}
-                    onPointerDown={(event) => onPointerDown(index, event)}
-                  />
-                );
-                const removeButton = (
-                  <Button
-                    type="text"
-                    size="small"
-                    danger
-                    icon={<DeleteOutlined aria-hidden />}
-                    aria-label={t('delete')}
-                    onClick={() => removeItem(index)}
-                  />
-                );
-                if (item.type === 'inbound') {
-                  const option = optionById.get(item.inboundId);
-                  return (
-                    <div
-                      key={field.id}
-                      data-row-key={index}
-                      className={`squad-row is-key${dragClass}`}
+              <Form.Item
+                label={t('pages.squads.format')}
+                extra={t(`pages.squads.formatHelp.${subFormat}`)}
+              >
+                <Segmented<SquadFormat>
+                  block
+                  value={subFormat}
+                  onChange={(next) => setValue('subFormat', next)}
+                  options={[
+                    { value: 'links', label: t('pages.squads.formatLinks') },
+                    { value: 'json', label: t('pages.squads.formatJson') },
+                  ]}
+                />
+              </Form.Item>
+              {subFormat === 'links' && (hasBalancers || hasRoutes) && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  className="squad-format-alert"
+                  title={t(
+                    hasRoutes ? 'bog.routing.jsonRequired' : 'pages.squads.balancersNeedJson',
+                  )}
+                  action={
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() =>
+                        setValue(
+                          'items',
+                          getValues('items').filter(
+                            (item) => item.type !== 'balancer' && item.type !== 'route',
+                          ),
+                        )
+                      }
                     >
-                      {handle}
-                      <span className="squad-row-pos bog-num">{index + 1}</span>
-                      <KeyOutlined className="squad-row-icon" aria-hidden />
-                      <div className="squad-row-main">
-                        <span className="squad-row-title">
-                          {inboundTitle(option, item.inboundId)}
-                        </span>
-                        <span className="squad-row-meta">
-                          {option ? inboundMeta(option) : t('pages.squads.missingInbound')}
-                        </span>
-                      </div>
-                      {removeButton}
-                    </div>
-                  );
-                }
-                if (item.type === 'route')
-                  return (
-                    <div
-                      key={field.id}
-                      data-row-key={index}
-                      className={`squad-row is-key${dragClass}`}
-                    >
-                      {handle}
-                      <div className="squad-row-main">
-                        <FormField
-                          name={`items.${index}.domains`}
-                          control={control}
-                          label={t('bog.routing.domains')}
-                        >
-                          <Select
-                            mode="tags"
-                            tagRender={selectTagRender}
-                            tokenSeparators={[',', '\n']}
-                          />
-                        </FormField>
-                        <Form.Item label={t('bog.routing.target')}>
-                          <Select
-                            aria-label={t('bog.routing.target')}
-                            value={item.target === 'key' ? `key:${item.inboundId}` : item.target}
-                            options={[
-                              { value: 'direct', label: 'Direct' },
-                              { value: 'block', label: 'Block' },
-                              ...memberOptions.map((option) => ({
-                                value: `key:${option.value}`,
-                                label: option.label,
-                              })),
-                            ]}
-                            onChange={(value) => {
-                              setValue(
-                                `items.${index}.target`,
-                                value.startsWith('key:') ? 'key' : (value as 'direct' | 'block'),
-                              );
-                              setValue(
-                                `items.${index}.inboundId`,
-                                value.startsWith('key:') ? Number(value.slice(4)) : 0,
-                              );
-                            }}
-                          />
-                        </Form.Item>
-                      </div>
-                      {removeButton}
-                    </div>
-                  );
-                if (item.type === 'external')
-                  return (
-                    <div
-                      key={field.id}
-                      data-row-key={index}
-                      className={`squad-row is-key${dragClass}`}
-                    >
-                      {handle}
-                      <span className="squad-row-pos bog-num">{index + 1}</span>
-                      <div className="squad-row-main">
-                        <FormField
-                          name={`items.${index}.remark`}
-                          control={control}
-                          label={t('pages.inbounds.remark')}
-                        >
-                          <Input />
-                        </FormField>
-                        <div className="squad-row-outbound">
-                          {t('pages.squads.outbound')}: <code>{item.outboundTag}</code>{' '}
-                          {outboundByTag.get(item.outboundTag)?.protocol ?? (
-                            <Text type="danger">{t('pages.squads.outboundMissing')}</Text>
-                          )}
-                        </div>
-                        {subFormat === 'links' &&
-                          outboundByTag.has(item.outboundTag) &&
-                          !SHARE_LINK_PROTOCOLS.has(
-                            outboundByTag.get(item.outboundTag)?.protocol ?? '',
-                          ) && <Text type="warning">{t('pages.squads.outboundNeedsJson')}</Text>}
-                      </div>
-                      {removeButton}
-                    </div>
-                  );
-                return (
-                  <div
-                    key={field.id}
-                    data-row-key={index}
-                    className={`squad-row is-balancer${dragClass}`}
-                  >
-                    {handle}
-                    <span className="squad-row-pos bog-num">{index + 1}</span>
-                    <ApartmentOutlined className="squad-row-icon" aria-hidden />
-                    <div className="squad-row-main">
-                      <div className="squad-balancer-grid">
-                        <FormField
-                          name={`items.${index}.remark`}
-                          control={control}
-                          label={t('pages.squads.balancerName')}
-                        >
-                          <Input maxLength={256} />
-                        </FormField>
-                        <FormField
-                          name={`items.${index}.strategy`}
-                          control={control}
-                          label={t('pages.squads.strategy')}
-                        >
-                          <ChoiceSelect
-                            options={STRATEGIES.map((s) => ({
-                              value: s.value,
-                              label: t(s.labelKey),
-                            }))}
-                          />
-                        </FormField>
-                      </div>
-                      <FormField
-                        name={`items.${index}.inboundIds`}
-                        control={control}
-                        label={t('pages.squads.balancerKeys')}
-                      >
-                        <Select
-                          mode="multiple"
-                          tagRender={selectTagRender}
-                          options={memberOptions}
-                        />
-                      </FormField>
-                      {item.strategy === 'leastLoad' && item.inboundIds.length > 0 && (
-                        <Controller
-                          control={control}
-                          name={`items.${index}.costs`}
-                          render={({ field: costsField }) => (
-                            <Form.Item
-                              label={t('pages.squads.costs')}
-                              extra={t('pages.squads.costsHelp')}
-                            >
-                              <div className="squad-costs">
-                                {item.inboundIds.map((id) => (
-                                  <label key={id} className="squad-cost">
-                                    <span>{inboundTitle(optionById.get(id), id)}</span>
-                                    <InputNumber
-                                      min={0.01}
-                                      step={0.5}
-                                      placeholder="1"
-                                      value={costsField.value?.[String(id)] ?? null}
-                                      onChange={(value) => {
-                                        const next = {
-                                          ...(costsField.value ?? {}),
-                                        };
-                                        if (typeof value === 'number' && value > 0) {
-                                          next[String(id)] = value;
-                                        } else {
-                                          delete next[String(id)];
-                                        }
-                                        costsField.onChange(
-                                          Object.keys(next).length > 0 ? next : undefined,
-                                        );
-                                      }}
-                                    />
-                                  </label>
-                                ))}
-                              </div>
-                            </Form.Item>
-                          )}
-                        />
-                      )}
-                    </div>
-                    {removeButton}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="squad-add-bar">
-              <Select<number>
-                className="squad-add-key"
-                aria-label={t('pages.squads.addKey')}
-                value={null}
-                placeholder={
-                  <span>
-                    <PlusOutlined aria-hidden /> {t('pages.squads.addKey')}
-                  </span>
-                }
-                options={addableKeys}
-                showSearch={{
-                  filterOption: (input, option) =>
-                    String(option?.label ?? '')
-                      .toLowerCase()
-                      .includes(input.toLowerCase()),
-                }}
-                onChange={(id) => append({ type: 'inbound', inboundId: id })}
-                notFoundContent={t('pages.squads.noMoreKeys')}
-              />
-              {subFormat === 'json' && (
-                <Button
-                  icon={<ApartmentOutlined aria-hidden />}
-                  disabled={keyIds.length === 0}
-                  onClick={addBalancer}
-                >
-                  {t('pages.squads.addBalancer')}
-                </Button>
-              )}
-              <Select<string>
-                aria-label={t('pages.squads.addOutbound')}
-                placeholder={t('pages.squads.addOutbound')}
-                value={null}
-                className="squad-add-outbound"
-                options={handoutOutbounds
-                  .filter(
-                    (ob) =>
-                      !items.some(
-                        (item) => item.type === 'external' && item.outboundTag === ob.tag,
-                      ),
-                  )
-                  .map((ob) => ({
-                    value: ob.tag,
-                    label: `${ob.tag} — ${ob.protocol}`,
-                    disabled: subFormat === 'links' && !SHARE_LINK_PROTOCOLS.has(ob.protocol),
-                  }))}
-                onChange={addOutbound}
-                notFoundContent={t('pages.squads.noOutbounds')}
-              />
-              {subFormat === 'json' && (
-                <Button
-                  onClick={() =>
-                    append({
-                      type: 'route',
-                      domains: [],
-                      target: 'direct',
-                      inboundId: 0,
-                    })
+                      {t(hasRoutes ? 'delete' : 'pages.squads.dropBalancers')}
+                    </Button>
                   }
-                >
-                  {t('bog.routing.add')}
-                </Button>
+                />
               )}
-            </div>
-          </Form>
+
+              <div className="squad-lineup-head">
+                <span className="squad-lineup-title">{t('pages.squads.lineup')}</span>
+                <span className="squad-lineup-help">{t('pages.squads.lineupHelp')}</span>
+              </div>
+
+              <div ref={listRef} className="squad-lineup">
+                {fields.length === 0 && (
+                  <div className="squad-lineup-empty">{t('pages.squads.lineupEmpty')}</div>
+                )}
+                {fields.map((field, index) => {
+                  const item = items[index];
+                  if (!item) return null;
+                  const dragClass =
+                    drag?.from === index
+                      ? ' is-dragging'
+                      : drag?.to === index && drag.from !== index
+                        ? index > drag.from
+                          ? ' drop-after'
+                          : ' drop-before'
+                        : '';
+                  const handle = (
+                    <HolderOutlined
+                      className="squad-row-handle"
+                      aria-label={t('pages.squads.dragHandle')}
+                      onPointerDown={(event) => onPointerDown(index, event)}
+                    />
+                  );
+                  const removeButton = (
+                    <Button
+                      type="text"
+                      size="small"
+                      danger
+                      icon={<DeleteOutlined aria-hidden />}
+                      aria-label={t('delete')}
+                      onClick={() => removeItem(index)}
+                    />
+                  );
+                  if (item.type === 'inbound') {
+                    const option = optionById.get(item.inboundId);
+                    return (
+                      <div
+                        key={field.id}
+                        data-row-key={index}
+                        className={`squad-row is-key${dragClass}`}
+                      >
+                        {handle}
+                        <span className="squad-row-pos bog-num">{index + 1}</span>
+                        <KeyOutlined className="squad-row-icon" aria-hidden />
+                        <div className="squad-row-main">
+                          <span className="squad-row-title">
+                            {inboundTitle(option, item.inboundId)}
+                          </span>
+                          <span className="squad-row-meta">
+                            {option ? inboundMeta(option) : t('pages.squads.missingInbound')}
+                          </span>
+                        </div>
+                        {removeButton}
+                      </div>
+                    );
+                  }
+                  if (item.type === 'route') {
+                    const shown = item.domains.slice(0, 3).join(', ');
+                    const more = item.domains.length - 3;
+                    return (
+                      <div
+                        key={field.id}
+                        data-row-key={index}
+                        className={`squad-row is-key is-route${dragClass}`}
+                      >
+                        {handle}
+                        <CodeOutlined className="squad-row-icon" aria-hidden />
+                        <button
+                          type="button"
+                          className="squad-row-main squad-route-open"
+                          onClick={() => setFocused(field.id)}
+                        >
+                          <span className="squad-row-title">
+                            {item.domains.length > 0 ? (
+                              <code>
+                                {shown}
+                                {more > 0 ? ` +${more}` : ''}
+                              </code>
+                            ) : (
+                              t('bog.routing.empty')
+                            )}
+                          </span>
+                          <span className="squad-row-meta">
+                            {t('bog.routing.matchers', { count: item.domains.length })} →{' '}
+                            {routeTargetLabel(item.target, item.inboundId)}
+                          </span>
+                        </button>
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<EditOutlined aria-hidden />}
+                          aria-label={t('edit')}
+                          onClick={() => setFocused(field.id)}
+                        />
+                        {removeButton}
+                      </div>
+                    );
+                  }
+                  if (item.type === 'external')
+                    return (
+                      <div
+                        key={field.id}
+                        data-row-key={index}
+                        className={`squad-row is-key${dragClass}`}
+                      >
+                        {handle}
+                        <span className="squad-row-pos bog-num">{index + 1}</span>
+                        <div className="squad-row-main">
+                          <FormField
+                            name={`items.${index}.remark`}
+                            control={control}
+                            label={t('pages.inbounds.remark')}
+                          >
+                            <Input />
+                          </FormField>
+                          <div className="squad-row-outbound">
+                            {t('pages.squads.outbound')}: <code>{item.outboundTag}</code>{' '}
+                            {outboundByTag.get(item.outboundTag)?.protocol ?? (
+                              <Text type="danger">{t('pages.squads.outboundMissing')}</Text>
+                            )}
+                          </div>
+                          {subFormat === 'links' &&
+                            outboundByTag.has(item.outboundTag) &&
+                            !SHARE_LINK_PROTOCOLS.has(
+                              outboundByTag.get(item.outboundTag)?.protocol ?? '',
+                            ) && <Text type="warning">{t('pages.squads.outboundNeedsJson')}</Text>}
+                        </div>
+                        {removeButton}
+                      </div>
+                    );
+                  return (
+                    <div
+                      key={field.id}
+                      data-row-key={index}
+                      className={`squad-row is-balancer${dragClass}`}
+                    >
+                      {handle}
+                      <span className="squad-row-pos bog-num">{index + 1}</span>
+                      <ApartmentOutlined className="squad-row-icon" aria-hidden />
+                      <div className="squad-row-main">
+                        <div className="squad-balancer-grid">
+                          <FormField
+                            name={`items.${index}.remark`}
+                            control={control}
+                            label={t('pages.squads.balancerName')}
+                          >
+                            <Input maxLength={256} />
+                          </FormField>
+                          <FormField
+                            name={`items.${index}.strategy`}
+                            control={control}
+                            label={t('pages.squads.strategy')}
+                          >
+                            <ChoiceSelect
+                              options={STRATEGIES.map((s) => ({
+                                value: s.value,
+                                label: t(s.labelKey),
+                              }))}
+                            />
+                          </FormField>
+                        </div>
+                        <FormField
+                          name={`items.${index}.inboundIds`}
+                          control={control}
+                          label={t('pages.squads.balancerKeys')}
+                        >
+                          <Select
+                            mode="multiple"
+                            tagRender={selectTagRender}
+                            options={memberOptions}
+                          />
+                        </FormField>
+                        {item.strategy === 'leastLoad' && item.inboundIds.length > 0 && (
+                          <Controller
+                            control={control}
+                            name={`items.${index}.costs`}
+                            render={({ field: costsField }) => (
+                              <Form.Item
+                                label={t('pages.squads.costs')}
+                                extra={t('pages.squads.costsHelp')}
+                              >
+                                <div className="squad-costs">
+                                  {item.inboundIds.map((id) => (
+                                    <label key={id} className="squad-cost">
+                                      <span>{inboundTitle(optionById.get(id), id)}</span>
+                                      <InputNumber
+                                        min={0.01}
+                                        step={0.5}
+                                        placeholder="1"
+                                        value={costsField.value?.[String(id)] ?? null}
+                                        onChange={(value) => {
+                                          const next = {
+                                            ...(costsField.value ?? {}),
+                                          };
+                                          if (typeof value === 'number' && value > 0) {
+                                            next[String(id)] = value;
+                                          } else {
+                                            delete next[String(id)];
+                                          }
+                                          costsField.onChange(
+                                            Object.keys(next).length > 0 ? next : undefined,
+                                          );
+                                        }}
+                                      />
+                                    </label>
+                                  ))}
+                                </div>
+                              </Form.Item>
+                            )}
+                          />
+                        )}
+                      </div>
+                      {removeButton}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="squad-add-bar">
+                <Select<number>
+                  className="squad-add-key"
+                  aria-label={t('pages.squads.addKey')}
+                  value={null}
+                  placeholder={
+                    <span>
+                      <PlusOutlined aria-hidden /> {t('pages.squads.addKey')}
+                    </span>
+                  }
+                  options={addableKeys}
+                  showSearch={{
+                    filterOption: (input, option) =>
+                      String(option?.label ?? '')
+                        .toLowerCase()
+                        .includes(input.toLowerCase()),
+                  }}
+                  onChange={(id) => append({ type: 'inbound', inboundId: id })}
+                  notFoundContent={t('pages.squads.noMoreKeys')}
+                />
+                {subFormat === 'json' && (
+                  <Button
+                    icon={<ApartmentOutlined aria-hidden />}
+                    disabled={keyIds.length === 0}
+                    onClick={addBalancer}
+                  >
+                    {t('pages.squads.addBalancer')}
+                  </Button>
+                )}
+                <Select<string>
+                  aria-label={t('pages.squads.addOutbound')}
+                  placeholder={t('pages.squads.addOutbound')}
+                  value={null}
+                  className="squad-add-outbound"
+                  options={handoutOutbounds
+                    .filter(
+                      (ob) =>
+                        !items.some(
+                          (item) => item.type === 'external' && item.outboundTag === ob.tag,
+                        ),
+                    )
+                    .map((ob) => ({
+                      value: ob.tag,
+                      label: `${ob.tag} — ${ob.protocol}`,
+                      disabled: subFormat === 'links' && !SHARE_LINK_PROTOCOLS.has(ob.protocol),
+                    }))}
+                  onChange={addOutbound}
+                  notFoundContent={t('pages.squads.noOutbounds')}
+                />
+                {subFormat === 'json' && <Button onClick={addRoute}>{t('bog.routing.add')}</Button>}
+              </div>
+            </Form>
+          )}
         </FormProvider>
       </Drawer>
     </>

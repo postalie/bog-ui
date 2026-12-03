@@ -2892,7 +2892,17 @@
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
       "target": "Traffic destination",
-      "jsonRequired": "Balancers and client routing require JSON subscriptions."
+      "jsonRequired": "Balancers and client routing require JSON subscriptions.",
+      "empty": "Доменів поки немає — відкрийте, щоб додати",
+      "matchers": "матчерів: {count}",
+      "issues": "помилок: {count}",
+      "editorHint": "Один на рядок · вставте список або JSON-правило — розіб'ється й застосується одразу",
+      "preview": "Правило Xray",
+      "issue": {
+        "tooLong": "Довше за 512 символів",
+        "badRegexp": "Некоректний регулярний вираз",
+        "emptyValue": "Після префікса нічого немає"
+      }
     },
     "access": {
       "title": "Source access",

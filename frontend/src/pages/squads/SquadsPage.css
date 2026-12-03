@@ -736,3 +736,126 @@ textarea.squad-paste-area {
   opacity: 1;
   pointer-events: auto;
 }
+
+/* Client route rows open a focused, editor-like view of one rule. */
+.squad-route-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.squad-route-open code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.squad-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: squad-focus-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes squad-focus-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.squad-focus-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.squad-focus-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--bog-line);
+  border-bottom-color: transparent;
+  border-radius: 10px 10px 0 0;
+  background: var(--bog-surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad-focus-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bog-accent);
+  flex: none;
+}
+
+.squad-focus-target {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.squad-code {
+  border: 1px solid var(--bog-line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.squad-code-host .cm-editor {
+  max-height: 60vh;
+}
+
+.squad-code-host .cm-editor.cm-focused {
+  outline: none;
+}
+
+.squad-code-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 4px 12px;
+  background: var(--bog-accent);
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.squad-code-status .is-error {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--bog-danger);
+}
+
+.squad-code-hint {
+  margin-left: auto;
+  opacity: 0.85;
+}
+
+.squad-focus-preview-title {
+  margin-bottom: 6px;
+  color: var(--bog-muted);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squad-focus {
+    animation: none;
+  }
+}

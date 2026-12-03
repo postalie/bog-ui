@@ -77,7 +77,8 @@ const ultraDarkTheme = buildDarkTheme({
   selection: '#2a2a2a',
 });
 
-function themeExtension(isDark: boolean, isUltra: boolean) {
+// Shared with the other CodeMirror editors so every code box in the panel looks alike.
+export function codeEditorTheme(isDark: boolean, isUltra: boolean) {
   if (!isDark) return [];
   const chrome = isUltra ? ultraDarkTheme : darkTheme;
   return [chrome, syntaxHighlighting(oneDarkHighlightStyle)];
@@ -128,7 +129,7 @@ const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function JsonEd
           lintGutter(),
           EditorView.lineWrapping,
           updateListener,
-          themeCompartmentRef.current.of(themeExtension(isDark, isUltra)),
+          themeCompartmentRef.current.of(codeEditorTheme(isDark, isUltra)),
           readonlyCompartmentRef.current.of(EditorState.readOnly.of(readOnly)),
           EditorView.theme({
             '&': { height: '100%' },
@@ -175,7 +176,7 @@ const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(function JsonEd
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
-      effects: themeCompartmentRef.current.reconfigure(themeExtension(isDark, isUltra)),
+      effects: themeCompartmentRef.current.reconfigure(codeEditorTheme(isDark, isUltra)),
     });
   }, [isDark, isUltra]);
 

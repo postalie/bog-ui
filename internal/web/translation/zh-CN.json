@@ -2892,7 +2892,17 @@
       "add": "Add client routing rule",
       "domains": "Domain matchers (domain:example.com, geosite:category)",
       "target": "Traffic destination",
-      "jsonRequired": "Balancers and client routing require JSON subscriptions."
+      "jsonRequired": "Balancers and client routing require JSON subscriptions.",
+      "empty": "No domains yet — open to add",
+      "matchers": "matchers: {count}",
+      "issues": "errors: {count}",
+      "editorHint": "One per line · paste a list or a JSON rule, it is split and applied at once",
+      "preview": "Xray rule",
+      "issue": {
+        "tooLong": "Longer than 512 characters",
+        "badRegexp": "Not a valid regular expression",
+        "emptyValue": "Nothing after the prefix"
+      }
     },
     "access": {
       "title": "Source access",
