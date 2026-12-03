@@ -177,7 +177,6 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     onDrop: ({ from, to }) => move(from, to),
   });
 
-  // A removed key leaves every balancer too; a balancer left with no key goes with it.
   // A removed key leaves every balancer too; a balancer left with no key goes with it, and
   // routes scoped to a config that is gone drop that config.
   function removeItem(index: number) {
@@ -257,12 +256,19 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     }
     setSaving(true);
     try {
-      // A links squad cannot carry a client JSON template; the server would refuse it.
+      // A links squad carries no client JSON template, main or named; the server would refuse it.
+      const isJsonSquad = parsed.data.subFormat === 'json';
       const payload = {
         ...parsed.data,
+        items: isJsonSquad
+          ? parsed.data.items
+          : parsed.data.items.map((item) =>
+              item.type === 'route' ? item : { ...item, template: '' },
+            ),
         settings: {
           ...parsed.data.settings,
-          jsonTemplate: parsed.data.subFormat === 'json' ? parsed.data.settings.jsonTemplate : '',
+          jsonTemplate: isJsonSquad ? parsed.data.settings.jsonTemplate : '',
+          templates: isJsonSquad ? parsed.data.settings.templates : [],
         },
       };
       const msg = squad ? await update(squad.id, payload) : await create(payload);

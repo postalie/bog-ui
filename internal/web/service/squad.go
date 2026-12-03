@@ -352,7 +352,7 @@ func validateSquadTemplates(st *model.SquadSettings, format string) error {
 			return common.NewErrorf("template id %q is used twice", template.Id)
 		}
 		seen[template.Id] = struct{}{}
-		if template.Name == "" || len(template.Name) > 64 {
+		if template.Name == "" || len([]rune(template.Name)) > 64 {
 			return common.NewError("a template name needs 1-64 characters")
 		}
 		var parsed map[string]any
