@@ -1,0 +1,101 @@
+name: release
+
+# A v* tag publishes a stable release (what install.sh installs by default);
+# every push to main refreshes the rolling dev-latest pre-release.
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the embedded version
+        if: github.ref_type == 'tag'
+        run: |
+          want="v$(tr -d '[:space:]' < internal/config/version)"
+          if [[ "${GITHUB_REF_NAME}" != "${want}" ]]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match internal/config/version (${want})"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      # Alpine's musl links the CGo SQLite driver fully static, so one binary runs on every distro.
+      - name: Package the static release archive
+        env:
+          BUILD_COMMIT: ${{ github.ref_type == 'branch' && github.sha || '' }}
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/src" -w /src \
+            -e GOFLAGS=-buildvcs=false -e XUI_STATIC=1 -e XUI_BUILD_COMMIT="${BUILD_COMMIT:0:7}" \
+            golang:1.27-alpine sh -c '
+              apk add --no-cache bash build-base curl unzip tar > /dev/null &&
+              bash scripts/package-release.sh /src/out/x-ui-linux-${{ matrix.arch }}.tar.gz'
+          sudo chown -R "$(id -u):$(id -g)" out
+          tar -xzOf out/x-ui-linux-${{ matrix.arch }}.tar.gz x-ui/x-ui > /tmp/x-ui && chmod +x /tmp/x-ui
+          file /tmp/x-ui | grep -q 'statically linked'
+          /tmp/x-ui -v
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x-ui-linux-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish the stable release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" out/* --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" --generate-notes --verify-tag --latest
+
+      - name: Refresh the dev-latest pre-release
+        if: github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete dev-latest --repo "${GITHUB_REPOSITORY}" --cleanup-tag --yes || true
+          gh release create dev-latest out/* --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" --prerelease --latest=false \
+            --title "dev-latest (${GITHUB_SHA::7})" \
+            --notes "Rolling build of ${GITHUB_SHA}. Install with: bash <(curl -Ls https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/install.sh) dev"

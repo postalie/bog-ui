@@ -45,7 +45,14 @@ case $PLATFORM in
         MTG_BIN="mtg-linux-${PLATFORM}"
         ;;
 esac
-MTG_MULTI_VER=$(curl -sfL "https://api.github.com/repos/mhsanaei/mtg-multi/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+# The releases/latest redirect is not held to the API's 60 req/h per IP, which shared CI
+# runners exhaust; the API stays as the fallback.
+MTG_LATEST_URL=$(curl -sfIL -o /dev/null -w '%{url_effective}' --retry 3 "https://github.com/mhsanaei/mtg-multi/releases/latest" || true)
+MTG_MULTI_VER=${MTG_LATEST_URL##*/tag/}
+[ "$MTG_MULTI_VER" = "$MTG_LATEST_URL" ] && MTG_MULTI_VER=""
+if [ -z "$MTG_MULTI_VER" ]; then
+    MTG_MULTI_VER=$(curl -sfL "https://api.github.com/repos/mhsanaei/mtg-multi/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+fi
 if [ -z "$MTG_MULTI_VER" ]; then
     echo "DockerInit: could not resolve the latest mtg-multi release tag" >&2
     exit 1
