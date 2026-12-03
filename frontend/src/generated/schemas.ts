@@ -5926,6 +5926,13 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "ips": {
+        "description": "IPs of a route: addresses, subnets or geoip:; a domain resolving into one also matches.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "outboundTag": {
         "description": "OutboundTag names the Xray template outbound an \"external\" key hands to clients.",
         "example": "ext-remote",

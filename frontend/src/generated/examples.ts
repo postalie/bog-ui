@@ -1536,6 +1536,9 @@ export const EXAMPLES: Record<string, unknown> = {
           3,
           5
         ],
+        "ips": [
+          ""
+        ],
         "outboundTag": "ext-remote",
         "remark": "Auto",
         "strategy": "leastPing",
@@ -1577,6 +1580,9 @@ export const EXAMPLES: Record<string, unknown> = {
     "inboundIds": [
       3,
       5
+    ],
+    "ips": [
+      ""
     ],
     "outboundTag": "ext-remote",
     "remark": "Auto",

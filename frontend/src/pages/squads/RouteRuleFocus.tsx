@@ -5,17 +5,19 @@ import { ArrowLeftOutlined, DeleteOutlined } from '@ant-design/icons';
 
 import { JsonEditor } from '@/components/form';
 import MatcherEditor from '@/components/form/MatcherEditor';
-import { matcherIssue, parseMatchers } from '@/lib/xray/matchers';
+import { matcherIssue, parseMatchers, type MatcherKind } from '@/lib/xray/matchers';
 
 export type RouteTarget = 'direct' | 'block' | 'key';
 
 interface RouteRuleFocusProps {
   position: number;
   domains: string[];
+  ips: string[];
   target: RouteTarget;
   inboundId: number;
   keyOptions: { value: number; label: string }[];
   onDomains: (domains: string[]) => void;
+  onIps: (ips: string[]) => void;
   onTarget: (target: RouteTarget, inboundId: number) => void;
   onBack: () => void;
   onDelete: () => void;
@@ -25,20 +27,28 @@ interface RouteRuleFocusProps {
 export default function RouteRuleFocus({
   position,
   domains,
+  ips,
   target,
   inboundId,
   keyOptions,
   onDomains,
+  onIps,
   onTarget,
   onBack,
   onDelete,
 }: RouteRuleFocusProps) {
   const { t } = useTranslation();
-  const [text, setText] = useState(() => domains.join('\n'));
-  const matchers = parseMatchers(text);
-  const issues = matchers.filter((m) => matcherIssue(m) !== null).length;
+  const [domainText, setDomainText] = useState(() => domains.join('\n'));
+  const [ipText, setIpText] = useState(() => ips.join('\n'));
+  const domainMatchers = parseMatchers(domainText, 'domain');
+  const ipMatchers = parseMatchers(ipText, 'ip');
   const outboundTag = target === 'key' ? `bog-route-${inboundId}` : target;
-  const preview = JSON.stringify({ type: 'field', domain: matchers, outboundTag }, null, 2);
+  // Mirrors internal/sub/squad_routes.go: one Xray rule per list, since a rule ANDs its fields.
+  const rules = [
+    ...(domainMatchers.length > 0 ? [{ type: 'field', domain: domainMatchers, outboundTag }] : []),
+    ...(ipMatchers.length > 0 ? [{ type: 'field', ip: ipMatchers, outboundTag }] : []),
+  ];
+  const preview = JSON.stringify(rules, null, 2);
 
   return (
     <div className="bog-focus">
@@ -77,30 +87,81 @@ export default function RouteRuleFocus({
         />
       </label>
 
-      <div className="bog-code">
-        <MatcherEditor
-          value={text}
-          ariaLabel={t('bog.routing.domains')}
-          autoFocus={domains.length === 0}
-          onChange={(next) => {
-            setText(next);
-            onDomains(parseMatchers(next));
-          }}
-        />
-        <div className="bog-code-status">
-          <span>{t('bog.routing.matchers', { count: matchers.length })}</span>
-          {issues > 0 && (
-            <span className="is-error">{t('bog.routing.issues', { count: issues })}</span>
-          )}
-          <span className="bog-code-hint">{t('bog.routing.editorHint')}</span>
-        </div>
+      <div className="bog-focus-section">
+        <span>{t('bog.routing.domainsTitle')}</span>
+        <span className="bog-focus-help">{t('bog.routing.domainsHelp')}</span>
       </div>
+      <MatcherPane
+        kind="domain"
+        label={t('bog.routing.domainsTitle')}
+        text={domainText}
+        minHeight="200px"
+        autoFocus={domains.length === 0 && ips.length === 0}
+        onText={(next) => {
+          setDomainText(next);
+          onDomains(parseMatchers(next, 'domain'));
+        }}
+      />
+
+      <div className="bog-focus-section">
+        <span>{t('bog.routing.ipsTitle')}</span>
+        <span className="bog-focus-help">{t('bog.routing.ipsHelp')}</span>
+      </div>
+      <MatcherPane
+        kind="ip"
+        label={t('bog.routing.ipsTitle')}
+        text={ipText}
+        minHeight="110px"
+        onText={(next) => {
+          setIpText(next);
+          onIps(parseMatchers(next, 'ip'));
+        }}
+      />
 
       <div className="bog-focus-preview">
         <div className="bog-focus-preview-title">{t('bog.routing.preview')}</div>
-        <div className="squad-json-editor">
+        <div className="bog-code">
           <JsonEditor value={preview} readOnly minHeight="120px" maxHeight="320px" />
         </div>
+      </div>
+    </div>
+  );
+}
+
+function MatcherPane({
+  kind,
+  label,
+  text,
+  minHeight,
+  autoFocus = false,
+  onText,
+}: {
+  kind: MatcherKind;
+  label: string;
+  text: string;
+  minHeight: string;
+  autoFocus?: boolean;
+  onText: (next: string) => void;
+}) {
+  const { t } = useTranslation();
+  const matchers = parseMatchers(text, kind);
+  const issues = matchers.filter((m) => matcherIssue(m, kind) !== null).length;
+  return (
+    <div className="bog-code">
+      <MatcherEditor
+        kind={kind}
+        value={text}
+        ariaLabel={label}
+        minHeight={minHeight}
+        autoFocus={autoFocus}
+        onChange={onText}
+      />
+      <div className="bog-code-status">
+        <span>{t('bog.routing.matchers', { count: matchers.length })}</span>
+        {issues > 0 && (
+          <span className="is-error">{t('bog.routing.issues', { count: issues })}</span>
+        )}
+        <span className="bog-code-hint">{t('bog.routing.editorHint')}</span>
       </div>
     </div>
   );

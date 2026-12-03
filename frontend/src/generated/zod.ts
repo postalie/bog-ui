@@ -1436,6 +1436,7 @@ export const SquadItemSchema = z.object({
   domains: z.array(z.string()).optional(),
   inboundId: z.number().int().optional(),
   inboundIds: z.array(z.number().int()).optional(),
+  ips: z.array(z.string()).optional(),
   outboundTag: z.string().optional(),
   remark: z.string().optional(),
   strategy: z.string().optional(),

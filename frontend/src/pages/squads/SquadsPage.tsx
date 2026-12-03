@@ -165,7 +165,9 @@ export default function SquadsPage() {
                           </li>
                         ) : item.type === 'route' ? (
                           <li key={`r${index}`} className="squad-chip is-key">
-                            <span className="squad-chip-title">{item.domains.join(', ')}</span>
+                            <span className="squad-chip-title">
+                              {[...item.domains, ...item.ips].join(', ')}
+                            </span>
                             <span className="squad-chip-meta">
                               {item.target === 'key' ? `#${item.inboundId}` : item.target}
                             </span>

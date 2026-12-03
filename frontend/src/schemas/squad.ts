@@ -38,7 +38,9 @@ export const SquadBalancerItemSchema = z.object({
 export const SquadItemSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('route'),
-    domains: z.array(z.string().trim().min(1).max(512)).min(1).max(1024),
+    domains: z.array(z.string().trim().min(1).max(512)).max(1024).default([]),
+    // Addresses, subnets or geoip:; a domain that resolves into one is routed too.
+    ips: z.array(z.string().trim().min(1).max(512)).max(1024).default([]),
     target: z.enum(['direct', 'block', 'key']),
     inboundId: z.number().int().default(0),
   }),
@@ -122,6 +124,11 @@ export const SquadFormSchema = z
       .refine(
         (items) => items.some((item) => item.type === 'inbound' || item.type === 'external'),
         'pages.squads.errNoKeys',
+      )
+      .refine(
+        (items) =>
+          items.every((item) => item.type !== 'route' || item.domains.length + item.ips.length > 0),
+        'bog.routing.errEmpty',
       ),
     settings: SquadSettingsSchema.refine((settings) => isJsonObjectOrEmpty(settings.jsonTemplate), {
       message: 'pages.squads.errJsonTemplate',

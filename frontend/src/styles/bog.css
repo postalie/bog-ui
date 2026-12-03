@@ -569,6 +569,20 @@ body.light .ant-picker {
   opacity: 0.85;
 }
 
+.bog-focus-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.bog-focus-help {
+  color: var(--bog-muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
 .bog-focus-preview-title {
   margin-bottom: 6px;
   color: var(--bog-muted);

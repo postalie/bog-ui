@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -159,8 +160,13 @@ func (s *SquadService) validate(squad *model.Squad) error {
 					return common.NewError("route target is not a squad key")
 				}
 			}
-			if len(item.Domains) == 0 || len(item.Domains) > 1024 {
-				return common.NewError("a client route requires 1–1024 domain matchers")
+			if total := len(item.Domains) + len(item.IPs); total == 0 || total > 1024 {
+				return common.NewError("a client route requires 1–1024 domain or IP matchers")
+			}
+			for _, ip := range item.IPs {
+				if !validRouteIP(ip) {
+					return common.NewErrorf("invalid IP matcher %q", ip)
+				}
 			}
 			for _, domain := range item.Domains {
 				if strings.TrimSpace(domain) != domain || domain == "" || len(domain) > 512 || strings.ContainsAny(domain, "\r\n\t ") {
@@ -243,6 +249,23 @@ func validateSquadSettings(st *model.SquadSettings, format string) error {
 		}
 	}
 	return nil
+}
+
+// validRouteIP accepts what an Xray rule's ip list takes: an address, a CIDR, geoip: or ext:.
+func validRouteIP(value string) bool {
+	if strings.TrimSpace(value) != value || value == "" || len(value) > 512 {
+		return false
+	}
+	for _, prefix := range []string{"geoip:", "ext:"} {
+		if rest, ok := strings.CutPrefix(value, prefix); ok {
+			return rest != "" && !strings.ContainsAny(rest, " \t\r\n")
+		}
+	}
+	if _, err := netip.ParsePrefix(value); err == nil {
+		return true
+	}
+	_, err := netip.ParseAddr(value)
+	return err == nil
 }
 
 func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {

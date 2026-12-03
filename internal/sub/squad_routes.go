@@ -15,6 +15,7 @@ func applySquadClientRoutes(configs []json_util.RawMessage, sources []subConfigE
 		return nil
 	}
 	var rules []any
+	resolveForIP := false
 	targets := map[string]map[string]any{}
 	for _, item := range squad.Items {
 		if item.Type != model.SquadItemRoute {
@@ -44,7 +45,14 @@ func applySquadClientRoutes(configs []json_util.RawMessage, sources []subConfigE
 				}
 			}
 		}
-		rules = append(rules, map[string]any{"type": "field", "domain": item.Domains, "outboundTag": tag})
+		// One Xray rule ANDs its fields, so domains and IPs each get a rule of their own.
+		if len(item.Domains) > 0 {
+			rules = append(rules, map[string]any{"type": "field", "domain": item.Domains, "outboundTag": tag})
+		}
+		if len(item.IPs) > 0 {
+			rules = append(rules, map[string]any{"type": "field", "ip": item.IPs, "outboundTag": tag})
+			resolveForIP = true
+		}
 	}
 	if len(rules) == 0 {
 		return nil
@@ -68,6 +76,10 @@ func applySquadClientRoutes(configs []json_util.RawMessage, sources []subConfigE
 		routing, _ := config["routing"].(map[string]any)
 		if routing == nil {
 			routing = map[string]any{}
+		}
+		// AsIs never resolves a domain, so an IP route would only catch connections to raw IPs.
+		if strategy, _ := routing["domainStrategy"].(string); resolveForIP && (strategy == "" || strategy == "AsIs") {
+			routing["domainStrategy"] = "IPIfNonMatch"
 		}
 		existing, _ := routing["rules"].([]any)
 		routing["rules"] = append(append([]any{}, rules...), existing...)

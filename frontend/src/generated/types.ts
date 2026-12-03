@@ -1343,6 +1343,7 @@ export interface SquadItem {
   domains?: string[];
   inboundId?: number;
   inboundIds?: number[];
+  ips?: string[];
   outboundTag?: string;
   remark?: string;
   strategy?: string;

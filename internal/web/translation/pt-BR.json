@@ -2890,7 +2890,6 @@
   "bog": {
     "routing": {
       "add": "Add client routing rule",
-      "domains": "Domain matchers (domain:example.com, geosite:category)",
       "target": "Traffic destination",
       "jsonRequired": "Balancers and client routing require JSON subscriptions.",
       "empty": "No domains yet — open to add",
@@ -2903,7 +2902,12 @@
         "badRegexp": "Not a valid regular expression",
         "emptyValue": "Nothing after the prefix",
         "badIp": "Not an IP, CIDR or geoip:"
-      }
+      },
+      "domainsTitle": "Domains",
+      "domainsHelp": "One per line: domain:, full:, geosite:, regexp:, keyword:.",
+      "ipsTitle": "IPs and subnets",
+      "ipsHelp": "One per line: 1.2.3.4, 10.0.0.0/8, 2001:db8::/32 or geoip:ru. A domain that resolves into one of them goes the same way.",
+      "errEmpty": "A client routing rule needs at least one domain or IP."
     },
     "access": {
       "title": "Source access",

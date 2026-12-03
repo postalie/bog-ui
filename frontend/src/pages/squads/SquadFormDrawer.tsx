@@ -199,7 +199,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
 
   // A new rule opens straight in the editor: an empty one has nothing to show in the list.
   function addRoute() {
-    append({ type: 'route', domains: [], target: 'direct', inboundId: 0 });
+    append({ type: 'route', domains: [], ips: [], target: 'direct', inboundId: 0 });
     setPendingFocus(true);
   }
 
@@ -277,12 +277,14 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
               key={fields[focusedIndex].id}
               position={focusedIndex + 1}
               domains={focusedItem.domains}
+              ips={focusedItem.ips}
               target={focusedItem.target}
               inboundId={focusedItem.inboundId}
               keyOptions={memberOptions}
               onDomains={(domains) =>
                 setValue(`items.${focusedIndex}.domains`, domains, { shouldDirty: true })
               }
+              onIps={(ips) => setValue(`items.${focusedIndex}.ips`, ips, { shouldDirty: true })}
               onTarget={(target, inboundId) => {
                 setValue(`items.${focusedIndex}.target`, target, { shouldDirty: true });
                 setValue(`items.${focusedIndex}.inboundId`, inboundId, { shouldDirty: true });
@@ -401,8 +403,9 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                     );
                   }
                   if (item.type === 'route') {
-                    const shown = item.domains.slice(0, 3).join(', ');
-                    const more = item.domains.length - 3;
+                    const matchers = [...item.domains, ...item.ips];
+                    const shown = matchers.slice(0, 3).join(', ');
+                    const more = matchers.length - 3;
                     return (
                       <div
                         key={field.id}
@@ -417,7 +420,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                           onClick={() => setFocused(field.id)}
                         >
                           <span className="squad-row-title">
-                            {item.domains.length > 0 ? (
+                            {matchers.length > 0 ? (
                               <code>
                                 {shown}
                                 {more > 0 ? ` +${more}` : ''}
@@ -427,7 +430,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                             )}
                           </span>
                           <span className="squad-row-meta">
-                            {t('bog.routing.matchers', { count: item.domains.length })} →{' '}
+                            {t('bog.routing.matchers', { count: matchers.length })} →{' '}
                             {routeTargetLabel(item.target, item.inboundId)}
                           </span>
                         </button>

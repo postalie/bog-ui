@@ -2890,7 +2890,6 @@
   "bog": {
     "routing": {
       "add": "Add client routing rule",
-      "domains": "Domain matchers (domain:example.com, geosite:category)",
       "target": "Traffic destination",
       "jsonRequired": "Balancers and client routing require JSON subscriptions.",
       "empty": "Доменів поки немає — відкрийте, щоб додати",
@@ -2903,7 +2902,12 @@
         "badRegexp": "Некоректний регулярний вираз",
         "emptyValue": "Після префікса нічого немає",
         "badIp": "Не IP, CIDR і не geoip:"
-      }
+      },
+      "domainsTitle": "Домени",
+      "domainsHelp": "Один на рядок: domain:, full:, geosite:, regexp:, keyword:.",
+      "ipsTitle": "IP і підмережі",
+      "ipsHelp": "Один на рядок: 1.2.3.4, 10.0.0.0/8, 2001:db8::/32 або geoip:ru. Домен, що резолвиться в таку адресу, теж піде сюди.",
+      "errEmpty": "У правилі маршрутизації потрібен хоча б один домен або IP."
     },
     "access": {
       "title": "Source access",

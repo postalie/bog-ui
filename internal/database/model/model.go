@@ -1615,6 +1615,8 @@ type SquadItem struct {
 	InboundIds  []int    `json:"inboundIds,omitempty" example:"[3,5]"`
 	// inboundId -> leastLoad cost: a higher cost is picked less often, absent means 1.
 	Costs map[int]float64 `json:"costs,omitempty"`
+	// IPs of a route: addresses, subnets or geoip:; a domain resolving into one also matches.
+	IPs []string `json:"ips,omitempty"`
 }
 
 // KeyIds is the squad's keys in subscription order.
