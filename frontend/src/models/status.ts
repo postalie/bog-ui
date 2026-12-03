@@ -68,10 +68,11 @@ export interface AmneziaWGInfo {
 }
 
 export type FirewallClosedPort = NonNullable<ParsedStatusInput['firewall']>[number];
+export type HealthIssue = NonNullable<ParsedStatusInput['health']>[number];
 
 interface StatusInput extends Pick<
   ParsedStatusInput,
-  'resourceScope' | 'unavailableMetrics' | 'firewall' | 'country'
+  'resourceScope' | 'unavailableMetrics' | 'firewall' | 'country' | 'health'
 > {
   networkInterface?: ParsedStatusInput['networkInterface'];
   cpu?: number;
@@ -114,6 +115,7 @@ export class Status {
   netIO: NetIO = { up: 0, down: 0 };
   proxyIO: NetIO = { up: 0, down: 0 };
   firewall: FirewallClosedPort[] = [];
+  health: HealthIssue[] = [];
   country = '';
   netTraffic: NetTraffic = { sent: 0, recv: 0 };
   publicIP: PublicIP = { ipv4: 0, ipv6: 0 };
@@ -142,6 +144,7 @@ export class Status {
     this.netIO = data.netIO ?? this.netIO;
     this.proxyIO = data.proxyIO ?? this.proxyIO;
     this.firewall = data.firewall ?? [];
+    this.health = data.health ?? [];
     this.country = data.country ?? '';
     this.netTraffic = data.netTraffic ?? this.netTraffic;
     this.publicIP = data.publicIP ?? this.publicIP;

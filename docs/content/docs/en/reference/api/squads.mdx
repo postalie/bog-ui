@@ -29,6 +29,9 @@ _openapi:
         create.
       url: '#replace-a-squad-and-re-sync-the-keys-of-all-its-members-same-body-as-create'
     - depth: 2
+      title: Render a member's JSON subscription from the squad as saved.
+      url: '#render-a-members-json-subscription-from-the-squad-as-saved'
+    - depth: 2
       title: Delete a squad. Refused while it still has members.
       url: '#delete-a-squad-refused-while-it-still-has-members'
     - depth: 2
@@ -49,6 +52,8 @@ _openapi:
       - content: Replace a squad and re-sync the keys of all its members. Same body as
           create.
         id: replace-a-squad-and-re-sync-the-keys-of-all-its-members-same-body-as-create
+      - content: Render a member's JSON subscription from the squad as saved.
+        id: render-a-members-json-subscription-from-the-squad-as-saved
       - content: Delete a squad. Refused while it still has members.
         id: delete-a-squad-refused-while-it-still-has-members
       - content: Move existing clients into a squad; their keys become exactly the squad
@@ -66,6 +71,13 @@ _openapi:
           others; the error lists each one. Leaving settings out keeps the
           stored ones.
         heading: replace-a-squad-and-re-sync-the-keys-of-all-its-members-same-body-as-create
+      - content: "Returns the configs exactly as the subscription server would hand them
+          to one member, each with its slot: `key:<inboundId>` / `bal:<ref>` for
+          a squad config, `own` for the client's own links, `status` for status
+          configs. members lists up to 200 member emails; with no members,
+          configs is empty. Addresses that fall back to the request host use the
+          panel host here."
+        heading: render-a-members-json-subscription-from-the-squad-as-saved
       - content: 'squadId 0 takes the clients out of their squad: they keep their
           current keys, which are then picked by hand.'
         heading: move-existing-clients-into-a-squad-their-keys-become-exactly-the-squad-keys
@@ -78,7 +90,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/squads/clientTemplate","method":"get"},{"path":"/panel/api/squads","method":"get"},{"path":"/panel/api/squads","method":"post"},{"path":"/panel/api/squads/{id}","method":"get"},{"path":"/panel/api/squads/{id}","method":"post"},{"path":"/panel/api/squads/{id}/del","method":"post"},{"path":"/panel/api/squads/assign","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/squads/clientTemplate","method":"get"},{"path":"/panel/api/squads","method":"get"},{"path":"/panel/api/squads","method":"post"},{"path":"/panel/api/squads/{id}","method":"get"},{"path":"/panel/api/squads/{id}","method":"post"},{"path":"/panel/api/squads/{id}/preview","method":"get"},{"path":"/panel/api/squads/{id}/del","method":"post"},{"path":"/panel/api/squads/assign","method":"post"}]} showTitle />
     </>
   );
 }

@@ -831,6 +831,16 @@ export const HappLinkResultSchema = z.object({
 });
 export type HappLinkResult = z.infer<typeof HappLinkResultSchema>;
 
+export const HealthIssueSchema = z.object({
+  days: z.number().int().optional(),
+  detail: z.string().optional(),
+  inboundId: z.number().int().optional(),
+  kind: z.string(),
+  name: z.string(),
+  target: z.string().optional(),
+});
+export type HealthIssue = z.infer<typeof HealthIssueSchema>;
+
 export const HistoryOfSeedersSchema = z.object({
   id: z.number().int(),
   seederName: z.string(),
@@ -1077,6 +1087,7 @@ export const NodeSchema = z.object({
   address: z.string(),
   allowPrivateAddress: z.boolean(),
   basePath: z.string(),
+  certNotAfter: z.number().int(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
   configDirtyAt: z.number().int(),
@@ -1084,6 +1095,7 @@ export const NodeSchema = z.object({
   createdAt: z.number().int(),
   depletedCount: z.number().int(),
   disabledCount: z.number().int(),
+  diskPct: z.number(),
   enable: z.boolean(),
   guid: z.string(),
   id: z.number().int(),
@@ -1193,6 +1205,7 @@ export const NodeViewSchema = z.object({
   address: z.string(),
   allowPrivateAddress: z.boolean(),
   basePath: z.string(),
+  certNotAfter: z.number().int(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
   configDirtyAt: z.number().int(),
@@ -1201,6 +1214,7 @@ export const NodeViewSchema = z.object({
   createdAt: z.number().int(),
   depletedCount: z.number().int(),
   disabledCount: z.number().int(),
+  diskPct: z.number(),
   enable: z.boolean(),
   guid: z.string(),
   hasApiToken: z.boolean(),
@@ -1448,6 +1462,19 @@ export const SquadItemSchema = z.object({
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
 
+export const SquadPreviewSchema = z.object({
+  configs: z.array(z.lazy(() => SquadPreviewConfigSchema)),
+  email: z.string(),
+  members: z.array(z.string()),
+});
+export type SquadPreview = z.infer<typeof SquadPreviewSchema>;
+
+export const SquadPreviewConfigSchema = z.object({
+  config: z.unknown(),
+  slot: z.string(),
+});
+export type SquadPreviewConfig = z.infer<typeof SquadPreviewConfigSchema>;
+
 export const SquadSettingsSchema = z.object({
   announce: z.string().optional(),
   deviceLimit: z.number().int().optional(),
@@ -1480,6 +1507,7 @@ export const StatusSchema = z.object({
   diskIO: z.unknown(),
   diskTraffic: z.unknown(),
   firewall: z.array(z.lazy(() => FirewallClosedPortSchema)).optional(),
+  health: z.array(z.lazy(() => HealthIssueSchema)).optional(),
   loads: z.array(z.number()),
   logicalPro: z.number().int(),
   mem: z.unknown(),

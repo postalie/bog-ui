@@ -2989,7 +2989,20 @@
       "firewallSub": "Subscription port {rule} is closed by ufw",
       "firewallInbound": "Inbound \"{name}\": port {rule} is closed by ufw",
       "firewallDetail": "The firewall drops connections from outside, so nobody reaches it until the port is opened.",
-      "openPort": "Open port"
+      "openPort": "Open port",
+      "certPanel": "Panel",
+      "certSub": "Subscription",
+      "certExpiring": "{name}: TLS certificate expires in {days} d",
+      "certExpired": "{name}: TLS certificate has expired",
+      "certDetail": "Clients that verify TLS will refuse to connect once it expires: renew the certificate.",
+      "realityDown": "{name}: REALITY target {target} does not answer",
+      "realityDownDetail": "Clients cannot pass the REALITY handshake until the target answers again or is replaced.",
+      "nodeDisk": "Disk of {name} is {value}% full",
+      "nodeDiskDetail": "A full disk stops logs and the database on the node: free some space.",
+      "nodeCertExpiring": "{name}: panel certificate expires in {days} d",
+      "nodeCertExpired": "{name}: panel certificate has expired",
+      "nodeCertDetail": "This panel talks to the node over HTTPS; renew the node's certificate before the link breaks.",
+      "certExpiredDetail": "Clients that verify TLS already refuse to connect: renew the certificate."
     },
     "hero": {
       "chipIncident": "Incident",
@@ -3186,6 +3199,22 @@
       "settingInvalid": "The saved value is not valid JSON: fix it here or clear it to use the visual editor.",
       "panelDefault": "not set — configs keep the DNS of the client template",
       "panelEmptyHint": "Not set: JSON configs keep the DNS of the client template. Add servers to override it for every member."
+    },
+    "preview": {
+      "open": "Preview subscription",
+      "title": "Subscription preview",
+      "help": "What one member's JSON subscription returns right now, built by the server from the squad as saved.",
+      "member": "Member",
+      "noMembers": "The squad has no members yet: add a client to it to see what it would get.",
+      "noConfigs": "This member's subscription returns no configs.",
+      "slotOwn": "client's own link",
+      "slotStatus": "status config",
+      "balancer": "balancer {strategy} · members: {count}",
+      "template": "template: {name}",
+      "routes": "squad routes: {count}",
+      "rules": "Routing rules",
+      "copy": "Copy JSON",
+      "savedOnly": "The preview shows saved settings: save to see the changes."
     }
   },
   "configCheck": {

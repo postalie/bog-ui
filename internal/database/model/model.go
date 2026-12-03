@@ -940,6 +940,11 @@ type Node struct {
 	XrayState string `json:"xrayState" gorm:"column:xray_state"`
 	XrayError string `json:"xrayError" gorm:"column:xray_error"`
 
+	// DiskPct and CertNotAfter feed Pulse: the node's disk use, and when the TLS certificate
+	// its panel answers with expires (unix seconds; 0 over plain HTTP or before a probe).
+	DiskPct      float64 `json:"diskPct" gorm:"column:disk_pct" example:"71.2"`
+	CertNotAfter int64   `json:"certNotAfter" gorm:"column:cert_not_after" example:"1795000000"`
+
 	ConfigDirty   bool  `json:"configDirty" gorm:"default:false"`
 	ConfigDirtyAt int64 `json:"configDirtyAt"`
 

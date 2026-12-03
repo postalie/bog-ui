@@ -776,3 +776,54 @@ textarea.squad-paste-area {
   font-size: 11px;
   text-align: center;
 }
+
+/* Subscription preview: what one member's JSON subscription returns, config by config. */
+.squad-hero-preview {
+  margin-top: 12px;
+}
+
+.squad-hero-note {
+  margin-top: 6px;
+  color: var(--bog-warn);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.squad-preview,
+.squad-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.squad-preview-title {
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.squad-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.squad-preview-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.squad-preview-facts dt {
+  color: var(--bog-muted);
+  font-weight: 650;
+}
+
+.squad-preview-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}

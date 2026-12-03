@@ -101,6 +101,23 @@ const statusPayloadSchema = {
       required: ['up', 'down', 'pktUp', 'pktDown'],
       properties: { up: int64, down: int64, pktUp: int64, pktDown: int64 },
     },
+    health: {
+      type: 'array',
+      description:
+        'Expiring or expired TLS certificates (panel, subscription, local inbounds) and watched REALITY targets that are down; omitted when none.',
+      items: {
+        type: 'object',
+        required: ['kind', 'name'],
+        properties: {
+          kind: { type: 'string', enum: ['certExpiring', 'certExpired', 'realityDown'] },
+          name: { type: 'string' },
+          inboundId: { type: 'integer' },
+          days: { type: 'integer' },
+          target: { type: 'string' },
+          detail: { type: 'string' },
+        },
+      },
+    },
     country: {
       type: 'string',
       description:
@@ -247,6 +264,7 @@ export function buildWebSocketEvents(
           netIO: { up: 1048576, down: 2097152, pktUp: 100, pktDown: 200 },
           proxyIO: { up: 524288, down: 1048576 },
           country: 'NL',
+          health: [{ kind: 'certExpiring', name: 'VLESS-443', inboundId: 3, days: 9 }],
           firewall: [{ kind: 'sub', port: 2096, proto: 'tcp', rule: '2096/tcp' }],
           netTraffic: { sent: 4096, recv: 8192, pktSent: 10, pktRecv: 20 },
           publicIP: { ipv4: '192.0.2.1', ipv6: '2001:db8::1' },

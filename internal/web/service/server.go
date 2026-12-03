@@ -128,6 +128,8 @@ type Status struct {
 	} `json:"proxyIO"`
 	// Country is the ISO code geoip.dat gives this panel's public IP; empty until looked up.
 	Country string `json:"country,omitempty"`
+	// Health lists expiring certificates and down REALITY targets of this panel.
+	Health []HealthIssue `json:"health,omitempty"`
 	// Firewall lists the ports this panel serves that ufw keeps closed.
 	Firewall   []FirewallClosedPort `json:"firewall,omitempty"`
 	NetTraffic struct {
@@ -806,6 +808,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	s.collectNetworkTraffic(status, lastStatus)
 	status.ProxyIO.Up, status.ProxyIO.Down = ProxyRate()
 	status.Firewall = FirewallClosedPorts()
+	status.Health = HealthIssues()
 
 	// TCP/UDP connections
 	status.TcpCount, err = sys.GetTCPCount()

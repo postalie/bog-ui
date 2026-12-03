@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { FirewallClosedPortSchema, NetworkTrafficSelectionSchema } from '@/generated/zod';
+import {
+  FirewallClosedPortSchema,
+  HealthIssueSchema,
+  NetworkTrafficSelectionSchema,
+} from '@/generated/zod';
 
 export const CurTotalInputSchema = z.object({
   current: z.number().optional(),
@@ -50,6 +54,7 @@ export const StatusSchema = z.object({
   netIO: NetIOSchema.optional(),
   proxyIO: NetIOSchema.optional(),
   firewall: z.array(FirewallClosedPortSchema).nullish(),
+  health: z.array(HealthIssueSchema).nullish(),
   country: z.string().optional(),
   netTraffic: NetTrafficSchema.optional(),
   publicIP: PublicIPSchema.optional(),

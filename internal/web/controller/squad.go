@@ -2,6 +2,7 @@ package controller
 
 import (
 	"fmt"
+	"net"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -39,6 +40,7 @@ func NewSquadController(g *gin.RouterGroup) *SquadController {
 	g.GET("", a.list)
 	g.GET("/clientTemplate", a.clientTemplate)
 	g.GET("/:id", a.get)
+	g.GET("/:id/preview", a.preview)
 	g.POST("", a.create)
 	g.POST("/assign", a.assign)
 	g.POST("/:id", a.update)
@@ -85,6 +87,59 @@ func (a *SquadController) get(c *gin.Context) {
 		return
 	}
 	jsonObj(c, squad, nil)
+}
+
+// SquadPreview is what one member of a squad receives from its JSON subscription.
+type SquadPreview struct {
+	Email   string               `json:"email" example:"alice"`
+	Members []string             `json:"members" example:"[\"alice\",\"bob\"]"`
+	Configs []SquadPreviewConfig `json:"configs"`
+}
+
+// SquadPreviewConfig is one config and its slot: a SlotRef, "own", "status" or "".
+type SquadPreviewConfig struct {
+	Slot   string `json:"slot" example:"key:3"`
+	Config any    `json:"config"`
+}
+
+const squadPreviewMembers = 200
+
+// preview renders a member's JSON subscription from the squad as saved; email picks the member.
+func (a *SquadController) preview(c *gin.Context) {
+	id, ok := squadID(c)
+	if !ok {
+		return
+	}
+	members, err := a.squadService.Members(id, squadPreviewMembers)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	result := SquadPreview{Members: make([]string, 0, len(members)), Configs: []SquadPreviewConfig{}}
+	var subId string
+	for _, member := range members {
+		result.Members = append(result.Members, member.Email)
+		if subId == "" || member.Email == c.Query("email") {
+			subId, result.Email = member.SubId, member.Email
+		}
+	}
+	if subId == "" {
+		jsonObj(c, result, nil)
+		return
+	}
+	host := c.Request.Host
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	docs, err := sub.PreviewJson(&service.SettingService{}, subId, host)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	for _, doc := range docs {
+		result.Configs = append(result.Configs, SquadPreviewConfig{Slot: doc.Slot, Config: doc.Config})
+	}
+	jsonObj(c, result, nil)
 }
 
 func (a *SquadController) create(c *gin.Context) {

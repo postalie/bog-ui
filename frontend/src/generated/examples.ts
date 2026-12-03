@@ -882,6 +882,14 @@ export const EXAMPLES: Record<string, unknown> = {
   "HappLinkResult": {
     "encryptedLink": "happ://crypt5/example"
   },
+  "HealthIssue": {
+    "days": 9,
+    "detail": "TLS handshake failed: EOF",
+    "inboundId": 3,
+    "kind": "certExpiring",
+    "name": "VLESS-443",
+    "target": "www.example.com:443"
+  },
   "HistoryOfSeeders": {
     "id": 0,
     "seederName": ""
@@ -1147,6 +1155,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "address": "node1.example.com",
     "allowPrivateAddress": false,
     "basePath": "/",
+    "certNotAfter": 1795000000,
     "clientCount": 27,
     "configDirty": false,
     "configDirtyAt": 0,
@@ -1154,6 +1163,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "createdAt": 1700000000,
     "depletedCount": 1,
     "disabledCount": 3,
+    "diskPct": 71.2,
     "enable": true,
     "guid": "",
     "id": 1,
@@ -1287,6 +1297,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "address": "node.example.com",
     "allowPrivateAddress": false,
     "basePath": "/",
+    "certNotAfter": 1795000000,
     "clientCount": 25,
     "configDirty": false,
     "configDirtyAt": 0,
@@ -1295,6 +1306,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "createdAt": 1700000000,
     "depletedCount": 1,
     "disabledCount": 2,
+    "diskPct": 71.2,
     "enable": true,
     "guid": "node-guid",
     "hasApiToken": true,
@@ -1607,6 +1619,23 @@ export const EXAMPLES: Record<string, unknown> = {
     "template": "",
     "type": "inbound"
   },
+  "SquadPreview": {
+    "configs": [
+      {
+        "config": null,
+        "slot": "key:3"
+      }
+    ],
+    "email": "alice",
+    "members": [
+      "alice",
+      "bob"
+    ]
+  },
+  "SquadPreviewConfig": {
+    "config": null,
+    "slot": "key:3"
+  },
   "SquadSettings": {
     "announce": "Maintenance tonight",
     "deviceLimit": 3,
@@ -1652,6 +1681,16 @@ export const EXAMPLES: Record<string, unknown> = {
         "port": 2096,
         "proto": "tcp",
         "rule": "2096/tcp"
+      }
+    ],
+    "health": [
+      {
+        "days": 9,
+        "detail": "TLS handshake failed: EOF",
+        "inboundId": 3,
+        "kind": "certExpiring",
+        "name": "VLESS-443",
+        "target": "www.example.com:443"
       }
     ],
     "loads": [

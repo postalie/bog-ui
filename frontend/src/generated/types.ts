@@ -778,6 +778,15 @@ export interface HappLinkResult {
   encryptedLink: string;
 }
 
+export interface HealthIssue {
+  days?: number;
+  detail?: string;
+  inboundId?: number;
+  kind: string;
+  name: string;
+  target?: string;
+}
+
 export interface HistoryOfSeeders {
   id: number;
   seederName: string;
@@ -1007,6 +1016,7 @@ export interface Node {
   address: string;
   allowPrivateAddress: boolean;
   basePath: string;
+  certNotAfter: number;
   clientCount: number;
   configDirty: boolean;
   configDirtyAt: number;
@@ -1014,6 +1024,7 @@ export interface Node {
   createdAt: number;
   depletedCount: number;
   disabledCount: number;
+  diskPct: number;
   enable: boolean;
   guid: string;
   id: number;
@@ -1116,6 +1127,7 @@ export interface NodeView {
   address: string;
   allowPrivateAddress: boolean;
   basePath: string;
+  certNotAfter: number;
   clientCount: number;
   configDirty: boolean;
   configDirtyAt: number;
@@ -1124,6 +1136,7 @@ export interface NodeView {
   createdAt: number;
   depletedCount: number;
   disabledCount: number;
+  diskPct: number;
   enable: boolean;
   guid: string;
   hasApiToken: boolean;
@@ -1354,6 +1367,17 @@ export interface SquadItem {
   type: string;
 }
 
+export interface SquadPreview {
+  configs: SquadPreviewConfig[];
+  email: string;
+  members: string[];
+}
+
+export interface SquadPreviewConfig {
+  config: unknown;
+  slot: string;
+}
+
 export interface SquadSettings {
   announce?: string;
   deviceLimit?: number;
@@ -1384,6 +1408,7 @@ export interface Status {
   diskIO: unknown;
   diskTraffic: unknown;
   firewall?: FirewallClosedPort[];
+  health?: HealthIssue[];
   loads: number[];
   logicalPro: number;
   mem: unknown;

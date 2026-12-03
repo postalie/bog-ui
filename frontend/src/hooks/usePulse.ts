@@ -107,6 +107,8 @@ export function usePulse() {
       });
     }
     pushResourceIssues(list, status, t);
+    pushHealthIssues(list, status, t);
+    pushNodeHealthIssues(list, enabledNodes, t);
     for (const closed of status.firewall) {
       list.push({
         key: `firewall-${closed.kind}-${closed.rule}`,
@@ -156,6 +158,76 @@ export function usePulse() {
     criticalCount,
     attentionCount,
   };
+}
+
+const DAY_MS = 86_400_000;
+const CERT_WARN_DAYS = 14;
+
+function pushHealthIssues(list: PulseIssue[], status: Status, t: TFunction) {
+  for (const issue of status.health) {
+    const name =
+      issue.name === 'panel'
+        ? t('bog.pulse.certPanel')
+        : issue.name === 'sub'
+          ? t('bog.pulse.certSub')
+          : issue.name;
+    const to = issue.inboundId ? '/inbounds' : '/settings';
+    if (issue.kind === 'realityDown') {
+      list.push({
+        key: `reality-${issue.inboundId}`,
+        severity: 'critical',
+        title: t('bog.pulse.realityDown', { name, target: issue.target ?? '' }),
+        detail: issue.detail?.trim() || t('bog.pulse.realityDownDetail'),
+        action: { kind: 'navigate', to },
+        actionLabel: t('bog.pulse.open'),
+      });
+      continue;
+    }
+    const expired = issue.kind === 'certExpired';
+    list.push({
+      key: `cert-${issue.inboundId ?? 0}-${issue.name}`,
+      severity: expired ? 'critical' : 'warning',
+      title: expired
+        ? t('bog.pulse.certExpired', { name })
+        : t('bog.pulse.certExpiring', { name, days: issue.days ?? 0 }),
+      detail: t(expired ? 'bog.pulse.certExpiredDetail' : 'bog.pulse.certDetail'),
+      action: { kind: 'navigate', to },
+      actionLabel: t('bog.pulse.open'),
+    });
+  }
+}
+
+function pushNodeHealthIssues(list: PulseIssue[], nodes: NodeRecord[], t: TFunction) {
+  const now = Date.now();
+  for (const node of nodes) {
+    if (node.status !== 'online') continue;
+    const name = nodeLabel(node);
+    const disk = node.diskPct ?? 0;
+    if (disk >= USAGE_WARN_PERCENT && !node.unavailableMetrics?.includes('disk')) {
+      list.push({
+        key: `node-disk-${node.id}`,
+        severity: disk >= USAGE_CRIT_PERCENT ? 'critical' : 'warning',
+        title: t('bog.pulse.nodeDisk', { name, value: disk.toFixed(0) }),
+        detail: t('bog.pulse.nodeDiskDetail'),
+        action: { kind: 'navigate', to: '/nodes' },
+        actionLabel: t('bog.pulse.open'),
+      });
+    }
+    const notAfter = (node.certNotAfter ?? 0) * 1000;
+    if (notAfter > 0 && notAfter - now < CERT_WARN_DAYS * DAY_MS) {
+      const expired = notAfter <= now;
+      list.push({
+        key: `node-cert-${node.id}`,
+        severity: expired ? 'critical' : 'warning',
+        title: expired
+          ? t('bog.pulse.nodeCertExpired', { name })
+          : t('bog.pulse.nodeCertExpiring', { name, days: Math.ceil((notAfter - now) / DAY_MS) }),
+        detail: t('bog.pulse.nodeCertDetail'),
+        action: { kind: 'navigate', to: '/nodes' },
+        actionLabel: t('bog.pulse.open'),
+      });
+    }
+  }
 }
 
 function pushResourceIssues(list: PulseIssue[], status: Status, t: TFunction) {

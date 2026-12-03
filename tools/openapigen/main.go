@@ -147,6 +147,7 @@ func run(root, outDir string) error {
 				"ConfigProblem",
 				"ConfigCheck",
 				"FirewallClosedPort",
+				"HealthIssue",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},
@@ -156,7 +157,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/web/controller"),
-			StructAllow: setOf("TgBotCapabilities", "AttachJobStatus"),
+			StructAllow: setOf("TgBotCapabilities", "AttachJobStatus", "SquadPreview", "SquadPreviewConfig"),
 		},
 		{
 			Path:        resolveRel(root, "internal/amneziawg"),

@@ -3190,6 +3190,24 @@ export const sections: readonly Section[] = [
         responseSchema: 'Squad',
       },
       {
+        method: 'GET',
+        path: '/panel/api/squads/:id/preview',
+        summary: "Render a member's JSON subscription from the squad as saved.",
+        description:
+          "Returns the configs exactly as the subscription server would hand them to one member, each with its slot: `key:<inboundId>` / `bal:<ref>` for a squad config, `own` for the client's own links, `status` for status configs. members lists up to 200 member emails; with no members, configs is empty. Addresses that fall back to the request host use the panel host here.",
+        params: [
+          { name: 'id', in: 'path', type: 'integer', desc: 'Squad id.' },
+          {
+            name: 'email',
+            in: 'query',
+            type: 'string',
+            desc: 'Member to render; the first member when omitted or unknown.',
+            optional: true,
+          },
+        ],
+        responseSchema: 'SquadPreview',
+      },
+      {
         method: 'POST',
         path: '/panel/api/squads',
         summary: 'Create a squad. Body is JSON.',

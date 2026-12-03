@@ -3328,6 +3328,43 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "HealthIssue": {
+    "description": "HealthIssue is a slow-burning fault on this panel that Pulse lists under \"Requires attention\":\na TLS certificate that expires soon or has expired, or a watched REALITY target that is down.",
+    "properties": {
+      "days": {
+        "example": 9,
+        "type": "integer"
+      },
+      "detail": {
+        "example": "TLS handshake failed: EOF",
+        "type": "string"
+      },
+      "inboundId": {
+        "description": "InboundId points Pulse at the inbound to fix; 0 for the panel's own certificates.",
+        "example": 3,
+        "type": "integer"
+      },
+      "kind": {
+        "description": "Kind is certExpiring, certExpired or realityDown.",
+        "example": "certExpiring",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is the inbound's remark (or tag), or \"panel\" / \"sub\" for the panel's own certificates.",
+        "example": "VLESS-443",
+        "type": "string"
+      },
+      "target": {
+        "example": "www.example.com:443",
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "name"
+    ],
+    "type": "object"
+  },
   "HistoryOfSeeders": {
     "description": "HistoryOfSeeders tracks which database seeders have been executed to prevent re-running.",
     "properties": {
@@ -4349,6 +4386,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "/",
         "type": "string"
       },
+      "certNotAfter": {
+        "example": 1795000000,
+        "format": "int64",
+        "type": "integer"
+      },
       "clientCount": {
         "example": 27,
         "type": "integer"
@@ -4376,6 +4418,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "disabledCount": {
         "example": 3,
         "type": "integer"
+      },
+      "diskPct": {
+        "description": "DiskPct and CertNotAfter feed Pulse: the node's disk use, and when the TLS certificate\nits panel answers with expires (unix seconds; 0 over plain HTTP or before a probe).",
+        "example": 71.2,
+        "type": "number"
       },
       "enable": {
         "example": true,
@@ -4528,6 +4575,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "address",
       "allowPrivateAddress",
       "basePath",
+      "certNotAfter",
       "clientCount",
       "configDirty",
       "configDirtyAt",
@@ -4535,6 +4583,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "createdAt",
       "depletedCount",
       "disabledCount",
+      "diskPct",
       "enable",
       "guid",
       "id",
@@ -4892,6 +4941,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "/",
         "type": "string"
       },
+      "certNotAfter": {
+        "example": 1795000000,
+        "format": "int64",
+        "type": "integer"
+      },
       "clientCount": {
         "example": 25,
         "type": "integer"
@@ -4926,6 +4980,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "disabledCount": {
         "example": 2,
         "type": "integer"
+      },
+      "diskPct": {
+        "description": "DiskPct and CertNotAfter feed Pulse: disk use, and when the node panel's TLS certificate\nexpires (unix seconds; 0 over HTTP).",
+        "example": 71.2,
+        "type": "number"
       },
       "enable": {
         "example": true,
@@ -5075,6 +5134,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "address",
       "allowPrivateAddress",
       "basePath",
+      "certNotAfter",
       "clientCount",
       "configDirty",
       "configDirtyAt",
@@ -5082,6 +5142,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "createdAt",
       "depletedCount",
       "disabledCount",
+      "diskPct",
       "enable",
       "guid",
       "hasApiToken",
@@ -5974,6 +6035,52 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "SquadPreview": {
+    "description": "SquadPreview is what one member of a squad receives from its JSON subscription.",
+    "properties": {
+      "configs": {
+        "items": {
+          "$ref": "#/components/schemas/SquadPreviewConfig"
+        },
+        "type": "array"
+      },
+      "email": {
+        "example": "alice",
+        "type": "string"
+      },
+      "members": {
+        "example": [
+          "alice",
+          "bob"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "configs",
+      "email",
+      "members"
+    ],
+    "type": "object"
+  },
+  "SquadPreviewConfig": {
+    "description": "SquadPreviewConfig is one config and its slot: a SlotRef, \"own\", \"status\" or \"\".",
+    "properties": {
+      "config": {},
+      "slot": {
+        "example": "key:3",
+        "type": "string"
+      }
+    },
+    "required": [
+      "config",
+      "slot"
+    ],
+    "type": "object"
+  },
   "SquadSettings": {
     "description": "SquadSettings are per-squad overrides; an empty field keeps the panel-wide value.",
     "properties": {
@@ -6079,6 +6186,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "Firewall lists the ports this panel serves that ufw keeps closed.",
         "items": {
           "$ref": "#/components/schemas/FirewallClosedPort"
+        },
+        "type": "array"
+      },
+      "health": {
+        "description": "Health lists expiring certificates and down REALITY targets of this panel.",
+        "items": {
+          "$ref": "#/components/schemas/HealthIssue"
         },
         "type": "array"
       },

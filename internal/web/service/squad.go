@@ -630,3 +630,21 @@ func squadWriteError(err error, name string) error {
 	}
 	return err
 }
+
+// SquadMember is a client of a squad by email and subscription id.
+type SquadMember struct {
+	Email string
+	SubId string
+}
+
+// Members lists a squad's clients in creation order, at most limit of them.
+func (s *SquadService) Members(id, limit int) ([]SquadMember, error) {
+	var members []SquadMember
+	err := database.GetDB().Model(&model.ClientRecord{}).
+		Select("email", "sub_id").
+		Where("squad_id = ?", id).
+		Order("id").
+		Limit(limit).
+		Scan(&members).Error
+	return members, err
+}

@@ -52,6 +52,9 @@ type HeartbeatPatch struct {
 	// Xray core health on the node.
 	XrayState string
 	XrayError string
+	DiskPct   float64
+	// CertNotAfter is the expiry of the certificate the node's panel answered with; 0 over HTTP.
+	CertNotAfter int64
 }
 
 type NodeService struct{}
@@ -963,6 +966,8 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		"last_error":          p.LastError,
 		"xray_state":          p.XrayState,
 		"xray_error":          p.XrayError,
+		"disk_pct":            p.DiskPct,
+		"cert_not_after":      p.CertNotAfter,
 	}
 	// Only learn the GUID; never clear a known one if an old-build node (or a
 	// failed probe) reports none, so the stable identity survives blips.
@@ -1306,6 +1311,9 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	}
 	defer resp.Body.Close()
 	patch.LatencyMs = int(time.Since(start) / time.Millisecond)
+	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
+		patch.CertNotAfter = resp.TLS.PeerCertificates[0].NotAfter.Unix()
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		patch.LastError = fmt.Sprintf("HTTP %d from remote panel", resp.StatusCode)
@@ -1322,6 +1330,10 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 				Current uint64 `json:"current"`
 				Total   uint64 `json:"total"`
 			} `json:"mem"`
+			Disk struct {
+				Current uint64 `json:"current"`
+				Total   uint64 `json:"total"`
+			} `json:"disk"`
 			Xray struct {
 				Version  string `json:"version"`
 				State    string `json:"state"`
@@ -1352,6 +1364,9 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	patch.UnavailableMetrics = o.UnavailableMetrics
 	if o.Mem.Total > 0 {
 		patch.MemPct = float64(o.Mem.Current) * 100.0 / float64(o.Mem.Total)
+	}
+	if o.Disk.Total > 0 {
+		patch.DiskPct = float64(o.Disk.Current) * 100.0 / float64(o.Disk.Total)
 	}
 	patch.XrayVersion = o.Xray.Version
 	patch.XrayState = o.Xray.State

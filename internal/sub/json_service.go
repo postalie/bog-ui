@@ -116,23 +116,33 @@ func (s *SubJsonService) bakedTemplate() map[string]any {
 // GetJson generates a JSON subscription configuration for the given subscription ID and host.
 // A squad with its own client template builds every config from that template instead.
 func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bool, wireguardDevice ...string) (string, string, error) {
+	main, slots, err := s.forSubscriber(subId)
+	if err != nil {
+		return "", "", err
+	}
+	return main.getJson(subId, host, alwaysReturnArray, slots, wireguardDevice...)
+}
+
+// forSubscriber is the service a subscription renders with: its squad's main template, if
+// any, plus the named templates its slots picked.
+func (s *SubJsonService) forSubscriber(subId string) (*SubJsonService, slotTemplates, error) {
 	squad := loadSquadBySubID(subId)
 	if squad == nil {
-		return s.getJson(subId, host, alwaysReturnArray, nil, wireguardDevice...)
+		return s, nil, nil
 	}
 	main := s
 	if squad.Settings.JsonTemplate != "" {
 		var template map[string]any
 		if err := json.Unmarshal([]byte(squad.Settings.JsonTemplate), &template); err != nil {
-			return "", "", fmt.Errorf("squad %q client template: %w", squad.Name, err)
+			return nil, nil, fmt.Errorf("squad %q client template: %w", squad.Name, err)
 		}
 		main = s.withTemplate(template)
 	}
 	slots, err := s.squadSlotTemplates(squad)
 	if err != nil {
-		return "", "", err
+		return nil, nil, err
 	}
-	return main.getJson(subId, host, alwaysReturnArray, slots, wireguardDevice...)
+	return main, slots, nil
 }
 
 // slotTemplates maps a squad SlotRef to the service built on the named template it picked.
@@ -184,7 +194,9 @@ func (s *SubJsonService) withTemplate(template map[string]any) *SubJsonService {
 	}
 }
 
-func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bool, slots slotTemplates, wireguardDevice ...string) (string, string, error) {
+// buildJsonDocs renders a subscription's JSON configs, each with the squad slot it came from:
+// a SlotRef, "own" for the client's own links, "status" for status configs, "" outside a squad.
+func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemplates, wireguardDevice ...string) ([]json_util.RawMessage, []string, string, error) {
 	subReq := s.SubService.ForRequest(host)
 	if len(wireguardDevice) > 0 {
 		subReq.wireguardDevice = wireguardDevice[0]
@@ -192,14 +204,14 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 	subReq.subscriptionBody = true
 	inbounds, err := subReq.getInboundsBySubId(subId)
 	if err != nil {
-		return "", "", err
+		return nil, nil, "", err
 	}
 	externalLinks, err := subReq.getClientExternalLinksBySubId(subId)
 	if err != nil {
-		return "", "", err
+		return nil, nil, "", err
 	}
 	if len(inbounds) == 0 && len(externalLinks) == 0 {
-		return "", "", nil
+		return nil, nil, "", nil
 	}
 
 	var header string
@@ -321,7 +333,7 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 		}
 	}
 	if err := subReq.validateWireguardDevice(); err != nil {
-		return "", "", err
+		return nil, nil, "", err
 	}
 	for _, external := range externalLinks {
 		if external.SquadInboundID >= 0 {
@@ -345,14 +357,14 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 		config["outbounds"] = append([]json_util.RawMessage{outbound}, svc.defaultOutbounds...)
 		raw, err := json.Marshal(config)
 		if err != nil {
-			return "", "", err
+			return nil, nil, "", err
 		}
 		entries = append(entries, subConfigEntry{sortIndex: external.SquadPosition, id: external.SquadInboundID, slot: slot, configs: []json_util.RawMessage{raw}})
 	}
 	entries = s.appendBalancerEntries(entries, hidden, balancers, slots)
 	routes, err := planSquadRoutes(append(slices.Clip(entries), hidden...), subReq.squad)
 	if err != nil {
-		return "", "", err
+		return nil, nil, "", err
 	}
 
 	// Inbounds arrive sorted by (sub_sort_index, id); balancers interleave by
@@ -367,6 +379,7 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 		return entries[i].id < entries[j].id
 	})
 	var configArray []json_util.RawMessage
+	var docSlots []string
 	if subReq.hostsFirst {
 		// Preserve balancer slots from the legacy sort; reorder endpoint slots only.
 		var endpoints []subConfigEntry
@@ -386,9 +399,12 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 	}
 	for _, entry := range entries {
 		if err := routes.apply(entry.configs, entry.slot); err != nil {
-			return "", "", err
+			return nil, nil, "", err
 		}
 		configArray = append(configArray, entry.configs...)
+		for range entry.configs {
+			docSlots = append(docSlots, entry.slot)
+		}
 	}
 	for _, ext := range externalLinks {
 		if ext.SquadInboundID < 0 {
@@ -421,14 +437,15 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 			newConfig, _ := json.Marshal(newConfigJson)
 			// A client's own links belong to no squad slot, so only unscoped routes reach them.
 			if err := routes.apply([]json_util.RawMessage{newConfig}, ""); err != nil {
-				return "", "", err
+				return nil, nil, "", err
 			}
 			configArray = append(configArray, newConfig)
+			docSlots = append(docSlots, "own")
 		}
 	}
 
 	if len(configArray) == 0 && !hasInactiveExternal && !hasBoundClosed {
-		return "", "", nil
+		return nil, nil, "", nil
 	}
 
 	emails := make([]string, 0, len(seenEmails))
@@ -442,21 +459,34 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 
 	if status := subReq.resolveSubStatus(subId, emails, traffic, len(configArray) > 0); status.replacesKeys() {
 		configArray = s.statusConfigs(status.configs, false, status.fallback)
+		docSlots = repeatSlot("status", len(configArray))
 	} else if status.mode == infoNodeActive {
-		configArray = append(s.statusConfigs(status.configs, false, ""), configArray...)
+		info := s.statusConfigs(status.configs, false, "")
+		configArray = append(info, configArray...)
+		docSlots = append(repeatSlot("status", len(info)), docSlots...)
 	}
+	return configArray, docSlots, header, nil
+}
 
-	if len(configArray) == 0 {
-		return "", header, nil
+func repeatSlot(slot string, n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = slot
 	}
+	return out
+}
 
+func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bool, slots slotTemplates, wireguardDevice ...string) (string, string, error) {
+	configArray, _, header, err := s.buildJsonDocs(subId, host, slots, wireguardDevice...)
+	if err != nil || len(configArray) == 0 {
+		return "", header, err
+	}
 	var finalJson []byte
 	if len(configArray) == 1 && !alwaysReturnArray {
 		finalJson, _ = json.MarshalIndent(configArray[0], "", "  ")
 	} else {
 		finalJson, _ = json.MarshalIndent(configArray, "", "  ")
 	}
-
 	return string(finalJson), header, nil
 }
 

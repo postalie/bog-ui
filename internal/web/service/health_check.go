@@ -1,0 +1,139 @@
+package service
+
+import (
+	"encoding/json"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+)
+
+// HealthIssue is a slow-burning fault on this panel that Pulse lists under "Requires attention":
+// a TLS certificate that expires soon or has expired, or a watched REALITY target that is down.
+type HealthIssue struct {
+	// Kind is certExpiring, certExpired or realityDown.
+	Kind string `json:"kind" example:"certExpiring"`
+	// Name is the inbound's remark (or tag), or "panel" / "sub" for the panel's own certificates.
+	Name string `json:"name" example:"VLESS-443"`
+	// InboundId points Pulse at the inbound to fix; 0 for the panel's own certificates.
+	InboundId int    `json:"inboundId,omitempty" example:"3"`
+	Days      int    `json:"days,omitempty" example:"9"`
+	Target    string `json:"target,omitempty" example:"www.example.com:443"`
+	Detail    string `json:"detail,omitempty" example:"TLS handshake failed: EOF"`
+}
+
+const (
+	healthCheckTTL   = 5 * time.Minute
+	certWarningAhead = 14 * 24 * time.Hour
+)
+
+// healthIssues keeps the last reading between status ticks: it reads certificate files and
+// the REALITY watch, which the 2-second ticker should not repeat.
+var healthIssues struct {
+	sync.Mutex
+	issues     []HealthIssue
+	at         time.Time
+	refreshing bool
+}
+
+// HealthIssues returns the last reading at once and refreshes it in the background when stale.
+func HealthIssues() []HealthIssue {
+	healthIssues.Lock()
+	defer healthIssues.Unlock()
+	if time.Since(healthIssues.at) >= healthCheckTTL && !healthIssues.refreshing {
+		healthIssues.refreshing = true
+		go func() {
+			issues := collectHealthIssues(time.Now())
+			healthIssues.Lock()
+			healthIssues.issues, healthIssues.at, healthIssues.refreshing = issues, time.Now(), false
+			healthIssues.Unlock()
+		}()
+	}
+	return slices.Clone(healthIssues.issues)
+}
+
+func collectHealthIssues(now time.Time) []HealthIssue {
+	var issues []HealthIssue
+	addCert := func(name string, inboundId int, file string, inline json.RawMessage) {
+		cert := loadLeafCertificate(file, inline)
+		if cert == nil {
+			return
+		}
+		left := cert.NotAfter.Sub(now)
+		switch {
+		case left <= 0:
+			issues = append(issues, HealthIssue{Kind: "certExpired", Name: name, InboundId: inboundId})
+		case left <= certWarningAhead:
+			days := int(left.Hours()/24) + 1
+			issues = append(issues, HealthIssue{Kind: "certExpiring", Name: name, InboundId: inboundId, Days: days})
+		}
+	}
+
+	settings := &SettingService{}
+	if file, err := settings.GetCertFile(); err == nil && file != "" {
+		addCert("panel", 0, file, nil)
+	}
+	if file, err := settings.GetSubCertFile(); err == nil && file != "" {
+		addCert("sub", 0, file, nil)
+	}
+
+	// Node inbounds keep their certificates on the node; only this server's files can be read.
+	var inbounds []model.Inbound
+	if err := database.GetDB().
+		Select("id", "remark", "tag", "stream_settings").
+		Where("enable = ? AND node_id IS NULL", true).
+		Order("id").
+		Find(&inbounds).Error; err != nil {
+		logger.Warning("health check: list inbounds failed:", err)
+	}
+	for _, ib := range inbounds {
+		var stream struct {
+			Security    string `json:"security"`
+			TLSSettings struct {
+				Certificates []struct {
+					CertificateFile string          `json:"certificateFile"`
+					Certificate     json.RawMessage `json:"certificate"`
+					Usage           string          `json:"usage"`
+				} `json:"certificates"`
+			} `json:"tlsSettings"`
+		}
+		if json.Unmarshal([]byte(ib.StreamSettings), &stream) != nil || stream.Security != "tls" {
+			continue
+		}
+		name := inboundDisplayName(ib)
+		for _, entry := range stream.TLSSettings.Certificates {
+			if entry.Usage != "issue" {
+				addCert(name, ib.Id, entry.CertificateFile, entry.Certificate)
+			}
+		}
+	}
+
+	names := make(map[int]string, len(inbounds))
+	for _, ib := range inbounds {
+		names[ib.Id] = inboundDisplayName(ib)
+	}
+	for _, status := range (&RealityWatchService{}).List() {
+		if status.CheckedAt == 0 || status.Ok || status.Fails == 0 {
+			continue
+		}
+		name, ok := names[status.InboundId]
+		if !ok {
+			continue
+		}
+		issues = append(issues, HealthIssue{
+			Kind: "realityDown", Name: name, InboundId: status.InboundId,
+			Target: status.Target, Detail: status.Reason,
+		})
+	}
+	return issues
+}
+
+func inboundDisplayName(ib model.Inbound) string {
+	if ib.Remark != "" {
+		return ib.Remark
+	}
+	return ib.Tag
+}

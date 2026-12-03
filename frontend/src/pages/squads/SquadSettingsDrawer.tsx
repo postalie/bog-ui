@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Drawer, Input, InputNumber, Modal, Tooltip, message } from 'antd';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EyeOutlined, PlusOutlined } from '@ant-design/icons';
 
 import { HttpUtil } from '@/utils';
 import { RemarkTemplateField } from '@/components/form';
@@ -12,6 +12,7 @@ import { SQUAD_STATUS_KEYS, type Squad, type SquadSettings } from '@/schemas/squ
 import type { AllSetting } from '@/models/setting';
 import SquadSection from './SquadSection';
 import SquadTemplatesPanel from './SquadTemplatesPanel';
+import SquadPreviewDrawer from './SquadPreviewDrawer';
 import { inboundTitle } from './SquadFormDrawer';
 import { squadSlots, withSquadRefs } from '@/lib/xray/squadSlots';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
@@ -107,6 +108,7 @@ function SquadSettingsBody({
   const [baseItems, setBaseItems] = useState(() => withSquadRefs(squad.items));
   const [items, setItems] = useState(baseItems);
   const [saving, setSaving] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const isJson = squad.subFormat === 'json';
 
   // A refetched squad (after a save) restarts the draft from what the server stored.
@@ -203,6 +205,7 @@ function SquadSettingsBody({
     <div className="squad-settings">
       {messageHolder}
       {modalHolder}
+      <SquadPreviewDrawer squad={squad} open={previewOpen} onClose={() => setPreviewOpen(false)} />
       <div className="squad-hero">
         <div className="squad-hero-members">
           {t('pages.squads.members', { count: squad.members })}
@@ -217,6 +220,16 @@ function SquadSettingsBody({
             ? t('bog.squad.customHint', { count: squad.members })
             : t('bog.squad.sameHint')}
         </div>
+        {isJson && (
+          <Button
+            className="squad-hero-preview"
+            icon={<EyeOutlined aria-hidden />}
+            onClick={() => setPreviewOpen(true)}
+          >
+            {t('bog.preview.open')}
+          </Button>
+        )}
+        {isJson && dirty && <div className="squad-hero-note">{t('bog.preview.savedOnly')}</div>}
       </div>
 
       <SquadSection

@@ -18,6 +18,9 @@ export const NodeRecordSchema = z
     country: z.string().optional(),
     cpuPct: z.number().optional(),
     memPct: z.number().optional(),
+    diskPct: z.number().optional(),
+    // Expiry (unix seconds) of the certificate the node's panel answers with; 0 over HTTP.
+    certNotAfter: z.number().optional(),
     netDown: z.number().optional(),
     heartbeatAgeMillis: z.number().nonnegative().optional(),
     netUp: z.number().optional(),
