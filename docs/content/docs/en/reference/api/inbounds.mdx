@@ -10,23 +10,6 @@ _openapi:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: List saved external VLESS inbounds. These records do not create local
-        Xray listeners.
-      url: '#list-saved-external-vless-inbounds-these-records-do-not-create-local-xray-listeners'
-    - depth: 2
-      title: 'Save an external VLESS inbound. JSON body: name, uri, enable. Returns
-        the new record.'
-      url: '#save-an-external-vless-inbound-json-body-name-uri-enable-returns-the-new-record'
-    - depth: 2
-      title: 'Replace a saved external inbound. JSON body: name, uri, enable.
-        Referencing squads resolve the current URI on subscription fetch; a
-        disabled record contributes no link.'
-      url: '#replace-a-saved-external-inbound-json-body-name-uri-enable-referencing-squads-resolve-the-current-uri-on-subscription-fetch-a-disabled-record-contributes-no-link'
-    - depth: 2
-      title: Delete an external inbound. Rejected while a squad references it; remove
-        the squad item first.
-      url: '#delete-an-external-inbound-rejected-while-a-squad-references-it-remove-the-squad-item-first'
-    - depth: 2
       title: List every inbound owned by the authenticated user, including each
         inbound’s clientStats traffic counters. settings, streamSettings, and
         sniffing are returned as nested JSON objects (no escaped strings);
@@ -148,19 +131,6 @@ _openapi:
       url: '#replace-the-entire-fallback-list-for-a-master-inbound-body-is-json-nonempty-lists-require-tcp-with-tlsreality-and-no-active-vless-server-decryption-an-empty-list-can-remove-rules-even-from-an-incompatible-inbound-triggers-an-xray-restart'
   structuredData:
     headings:
-      - content: List saved external VLESS inbounds. These records do not create local
-          Xray listeners.
-        id: list-saved-external-vless-inbounds-these-records-do-not-create-local-xray-listeners
-      - content: 'Save an external VLESS inbound. JSON body: name, uri, enable. Returns
-          the new record.'
-        id: save-an-external-vless-inbound-json-body-name-uri-enable-returns-the-new-record
-      - content: 'Replace a saved external inbound. JSON body: name, uri, enable.
-          Referencing squads resolve the current URI on subscription fetch; a
-          disabled record contributes no link.'
-        id: replace-a-saved-external-inbound-json-body-name-uri-enable-referencing-squads-resolve-the-current-uri-on-subscription-fetch-a-disabled-record-contributes-no-link
-      - content: Delete an external inbound. Rejected while a squad references it;
-          remove the squad item first.
-        id: delete-an-external-inbound-rejected-while-a-squad-references-it-remove-the-squad-item-first
       - content: List every inbound owned by the authenticated user, including each
           inbound’s clientStats traffic counters. settings, streamSettings, and
           sniffing are returned as nested JSON objects (no escaped strings);
@@ -295,7 +265,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/inbounds/external","method":"get"},{"path":"/panel/api/inbounds/external","method":"post"},{"path":"/panel/api/inbounds/external/{id}","method":"post"},{"path":"/panel/api/inbounds/external/{id}/del","method":"post"},{"path":"/panel/api/inbounds/list","method":"get"},{"path":"/panel/api/inbounds/trafficSnapshot","method":"get"},{"path":"/panel/api/inbounds/list/slim","method":"get"},{"path":"/panel/api/inbounds/options","method":"get"},{"path":"/panel/api/inbounds/amneziawgKernelReadiness","method":"get"},{"path":"/panel/api/inbounds/allLinks","method":"get"},{"path":"/panel/api/inbounds/get/{id}","method":"get"},{"path":"/panel/api/inbounds/add","method":"post"},{"path":"/panel/api/inbounds/del/{id}","method":"post"},{"path":"/panel/api/inbounds/bulkDel","method":"post"},{"path":"/panel/api/inbounds/update/{id}","method":"post"},{"path":"/panel/api/inbounds/setEnable/{id}","method":"post"},{"path":"/panel/api/inbounds/{id}/subSortIndex","method":"post"},{"path":"/panel/api/inbounds/{id}/resetTraffic","method":"post"},{"path":"/panel/api/inbounds/{id}/delAllClients","method":"post"},{"path":"/panel/api/inbounds/resetAllTraffics","method":"post"},{"path":"/panel/api/inbounds/import","method":"post"},{"path":"/panel/api/inbounds/pushClientTraffics","method":"post"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"get"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/inbounds/list","method":"get"},{"path":"/panel/api/inbounds/trafficSnapshot","method":"get"},{"path":"/panel/api/inbounds/list/slim","method":"get"},{"path":"/panel/api/inbounds/options","method":"get"},{"path":"/panel/api/inbounds/amneziawgKernelReadiness","method":"get"},{"path":"/panel/api/inbounds/allLinks","method":"get"},{"path":"/panel/api/inbounds/get/{id}","method":"get"},{"path":"/panel/api/inbounds/add","method":"post"},{"path":"/panel/api/inbounds/del/{id}","method":"post"},{"path":"/panel/api/inbounds/bulkDel","method":"post"},{"path":"/panel/api/inbounds/update/{id}","method":"post"},{"path":"/panel/api/inbounds/setEnable/{id}","method":"post"},{"path":"/panel/api/inbounds/{id}/subSortIndex","method":"post"},{"path":"/panel/api/inbounds/{id}/resetTraffic","method":"post"},{"path":"/panel/api/inbounds/{id}/delAllClients","method":"post"},{"path":"/panel/api/inbounds/resetAllTraffics","method":"post"},{"path":"/panel/api/inbounds/import","method":"post"},{"path":"/panel/api/inbounds/pushClientTraffics","method":"post"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"get"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"post"}]} showTitle />
     </>
   );
 }
