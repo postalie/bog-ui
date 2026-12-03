@@ -3232,7 +3232,7 @@ export const sections: readonly Section[] = [
         path: '/panel/api/squads/:id',
         summary: 'Replace a squad and re-sync the keys of all its members. Same body as create.',
         description:
-          'Members are detached from inbounds that left the squad and attached to the ones that joined. A failure on one inbound does not undo the others; the error lists each one.',
+          'Members are detached from inbounds that left the squad and attached to the ones that joined. A failure on one inbound does not undo the others; the error lists each one. Leaving settings out keeps the stored ones.',
         params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Squad id.' }],
         body: '{\n  "name": "premium",\n  "items": [\n    { "type": "inbound", "inboundId": 3 }\n  ]\n}',
         responseSchema: 'Squad',

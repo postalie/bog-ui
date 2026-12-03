@@ -18456,7 +18456,7 @@
         ],
         "summary": "Replace a squad and re-sync the keys of all its members. Same body as create.",
         "operationId": "post_panel_api_squads_id",
-        "description": "Members are detached from inbounds that left the squad and attached to the ones that joined. A failure on one inbound does not undo the others; the error lists each one.",
+        "description": "Members are detached from inbounds that left the squad and attached to the ones that joined. A failure on one inbound does not undo the others; the error lists each one. Leaving settings out keeps the stored ones.",
         "parameters": [
           {
             "name": "id",

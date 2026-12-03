@@ -23,6 +23,8 @@ type SquadBody struct {
 	Name      string            `json:"name" example:"premium"`
 	SubFormat string            `json:"subFormat" example:"json"`
 	Items     []model.SquadItem `json:"items"`
+	// Settings left out of an update keep the stored ones, so a keys-only call cannot wipe them.
+	Settings *model.SquadSettings `json:"settings,omitempty"`
 }
 
 // SquadAssignBody moves clients into a squad; squadId 0 releases them to hand-picked keys.
@@ -91,7 +93,11 @@ func (a *SquadController) create(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	squad, err := a.squadService.Create(&model.Squad{Name: body.Name, SubFormat: body.SubFormat, Items: body.Items})
+	squad := &model.Squad{Name: body.Name, SubFormat: body.SubFormat, Items: body.Items}
+	if body.Settings != nil {
+		squad.Settings = *body.Settings
+	}
+	squad, err := a.squadService.Create(squad)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
@@ -109,7 +115,13 @@ func (a *SquadController) update(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	squad, needRestart, err := a.squadService.Update(&a.inboundService, id, &model.Squad{Name: body.Name, SubFormat: body.SubFormat, Items: body.Items})
+	next := &model.Squad{Name: body.Name, SubFormat: body.SubFormat, Items: body.Items}
+	if body.Settings != nil {
+		next.Settings = *body.Settings
+	} else if current, err := a.squadService.Get(id); err == nil {
+		next.Settings = current.Settings
+	}
+	squad, needRestart, err := a.squadService.Update(&a.inboundService, id, next)
 	// Members already moved before a failure keep their new keys, and those still need it.
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
