@@ -5938,15 +5938,30 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "ext-remote",
         "type": "string"
       },
+      "ref": {
+        "description": "Ref names a balancer for SlotRef, since its position changes when the lineup is reordered.",
+        "type": "string"
+      },
       "remark": {
         "example": "Auto",
         "type": "string"
+      },
+      "scope": {
+        "description": "Scope of a route: the SlotRefs of the configs it applies to; empty means every config.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "strategy": {
         "example": "leastPing",
         "type": "string"
       },
       "target": {
+        "type": "string"
+      },
+      "template": {
+        "description": "Template of a key or balancer: a SquadTemplate id; empty uses the squad's main template.",
         "type": "string"
       },
       "type": {
@@ -5997,6 +6012,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "https://t.me/support",
         "type": "string"
       },
+      "templates": {
+        "description": "Templates are named client templates that single keys and balancers can pick instead.",
+        "items": {
+          "$ref": "#/components/schemas/SquadTemplate"
+        },
+        "type": "array"
+      },
       "title": {
         "example": "Family VPN",
         "type": "string"
@@ -6006,6 +6028,28 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       }
     },
+    "type": "object"
+  },
+  "SquadTemplate": {
+    "description": "SquadTemplate is a named client JSON template of a JSON squad.",
+    "properties": {
+      "id": {
+        "example": "t1a2b3",
+        "type": "string"
+      },
+      "json": {
+        "type": "string"
+      },
+      "name": {
+        "example": "Gaming",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "json",
+      "name"
+    ],
     "type": "object"
   },
   "Status": {

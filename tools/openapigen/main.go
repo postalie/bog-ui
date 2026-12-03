@@ -43,6 +43,7 @@ func run(root, outDir string) error {
 				"Squad",
 				"SquadSettings",
 				"SquadHeader",
+				"SquadTemplate",
 				"SquadItem",
 				"ClientTrafficWindow",
 				"ClientChangeLog",

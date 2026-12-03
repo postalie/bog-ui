@@ -1438,9 +1438,12 @@ export const SquadItemSchema = z.object({
   inboundIds: z.array(z.number().int()).optional(),
   ips: z.array(z.string()).optional(),
   outboundTag: z.string().optional(),
+  ref: z.string().optional(),
   remark: z.string().optional(),
+  scope: z.array(z.string()).optional(),
   strategy: z.string().optional(),
   target: z.string().optional(),
+  template: z.string().optional(),
   type: z.string(),
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
@@ -1453,10 +1456,18 @@ export const SquadSettingsSchema = z.object({
   profileUrl: z.string().optional(),
   statusTemplates: z.record(z.string(), z.string()).optional(),
   supportUrl: z.string().optional(),
+  templates: z.array(z.lazy(() => SquadTemplateSchema)).optional(),
   title: z.string().optional(),
   updateHours: z.number().int().optional(),
 });
 export type SquadSettings = z.infer<typeof SquadSettingsSchema>;
+
+export const SquadTemplateSchema = z.object({
+  id: z.string(),
+  json: z.string(),
+  name: z.string(),
+});
+export type SquadTemplate = z.infer<typeof SquadTemplateSchema>;
 
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),

@@ -1345,9 +1345,12 @@ export interface SquadItem {
   inboundIds?: number[];
   ips?: string[];
   outboundTag?: string;
+  ref?: string;
   remark?: string;
+  scope?: string[];
   strategy?: string;
   target?: string;
+  template?: string;
   type: string;
 }
 
@@ -1359,8 +1362,15 @@ export interface SquadSettings {
   profileUrl?: string;
   statusTemplates?: Record<string, string>;
   supportUrl?: string;
+  templates?: SquadTemplate[];
   title?: string;
   updateHours?: number;
+}
+
+export interface SquadTemplate {
+  id: string;
+  json: string;
+  name: string;
 }
 
 export interface Status {

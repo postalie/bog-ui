@@ -7,13 +7,20 @@ export type SquadStrategy = z.infer<typeof SquadStrategySchema>;
 export const SquadFormatSchema = z.enum(['links', 'json']);
 export type SquadFormat = z.infer<typeof SquadFormatSchema>;
 
+// A named template a key or balancer uses instead of the squad's main one; '' keeps the main.
+const SlotTemplateSchema = z.string().default('');
+
 export const SquadKeyItemSchema = z.object({
   type: z.literal('inbound'),
   inboundId: z.number().int().positive(),
+  template: SlotTemplateSchema,
 });
 
 export const SquadBalancerItemSchema = z.object({
   type: z.literal('balancer'),
+  // Names the balancer for route scopes, since its position changes on reorder.
+  ref: z.string().default(''),
+  template: SlotTemplateSchema,
   remark: z
     .string()
     .trim()
@@ -43,6 +50,8 @@ export const SquadItemSchema = z.discriminatedUnion('type', [
     ips: z.array(z.string().trim().min(1).max(512)).max(1024).default([]),
     target: z.enum(['direct', 'block', 'key']),
     inboundId: z.number().int().default(0),
+    // The configs (squadSlotRef) the route applies to; empty applies it to every config.
+    scope: z.array(z.string()).default([]),
   }),
   // An Xray template outbound handed to clients; its negative id lets balancers and routes name it.
   z.object({
@@ -50,6 +59,7 @@ export const SquadItemSchema = z.discriminatedUnion('type', [
     inboundId: z.number().int().negative().min(-1000000000),
     outboundTag: z.string().trim().min(1, 'pages.squads.errOutbound'),
     remark: z.string().default(''),
+    template: SlotTemplateSchema,
   }),
   SquadKeyItemSchema,
   SquadBalancerItemSchema,
@@ -83,7 +93,12 @@ export const SquadSettingsSchema = z.object({
     .transform((v) => v ?? {}),
   deviceLimit: z.number().int().min(0).max(1000).default(0),
   jsonTemplate: z.string().default(''),
+  templates: z
+    .array(z.object({ id: z.string(), name: z.string(), json: z.string() }))
+    .nullish()
+    .transform((v) => v ?? []),
 });
+export type SquadTemplate = SquadSettings['templates'][number];
 export type SquadSettings = z.infer<typeof SquadSettingsSchema>;
 export const EMPTY_SQUAD_SETTINGS: SquadSettings = SquadSettingsSchema.parse({});
 export type SquadBalancerItem = z.infer<typeof SquadBalancerItemSchema>;

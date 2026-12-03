@@ -6,6 +6,8 @@ import { ArrowLeftOutlined, DeleteOutlined } from '@ant-design/icons';
 import { JsonEditor } from '@/components/form';
 import MatcherEditor from '@/components/form/MatcherEditor';
 import { matcherIssue, parseMatchers, type MatcherKind } from '@/lib/xray/matchers';
+import type { SquadSlot } from '@/lib/xray/squadSlots';
+import { selectTagRender } from '@/components/form';
 
 export type RouteTarget = 'direct' | 'block' | 'key';
 
@@ -16,6 +18,9 @@ interface RouteRuleFocusProps {
   target: RouteTarget;
   inboundId: number;
   keyOptions: { value: number; label: string }[];
+  slots: SquadSlot[];
+  scope: string[];
+  onScope: (scope: string[]) => void;
   onDomains: (domains: string[]) => void;
   onIps: (ips: string[]) => void;
   onTarget: (target: RouteTarget, inboundId: number) => void;
@@ -31,6 +36,9 @@ export default function RouteRuleFocus({
   target,
   inboundId,
   keyOptions,
+  slots,
+  scope,
+  onScope,
   onDomains,
   onIps,
   onTarget,
@@ -84,6 +92,22 @@ export default function RouteRuleFocus({
               ? onTarget('key', Number(value.slice(4)))
               : onTarget(value as RouteTarget, 0)
           }
+        />
+      </label>
+
+      <label className="bog-focus-target">
+        <span>{t('bog.routing.scope')}</span>
+        <Select
+          mode="multiple"
+          aria-label={t('bog.routing.scope')}
+          tagRender={selectTagRender}
+          value={scope.filter((ref) => slots.some((slot) => slot.ref === ref))}
+          placeholder={t('bog.routing.scopeAll')}
+          options={slots.map((slot) => ({
+            value: slot.ref,
+            label: `${slot.index + 1}. ${slot.label}${slot.kind === 'balancer' ? ` · ${t('bog.routing.slotBalancer')}` : ''}`,
+          }))}
+          onChange={onScope}
         />
       </label>
 

@@ -1582,6 +1582,15 @@ type SquadSettings struct {
 	DeviceLimit int `json:"deviceLimit,omitempty" example:"3"`
 	// JsonTemplate replaces the client JSON template for a JSON squad; keys arrive as "proxy".
 	JsonTemplate string `json:"jsonTemplate,omitempty"`
+	// Templates are named client templates that single keys and balancers can pick instead.
+	Templates []SquadTemplate `json:"templates,omitempty"`
+}
+
+// SquadTemplate is a named client JSON template of a JSON squad.
+type SquadTemplate struct {
+	Id   string `json:"id" example:"t1a2b3"`
+	Name string `json:"name" example:"Gaming"`
+	Json string `json:"json"`
 }
 
 type SquadHeader struct {
@@ -1617,6 +1626,45 @@ type SquadItem struct {
 	Costs map[int]float64 `json:"costs,omitempty"`
 	// IPs of a route: addresses, subnets or geoip:; a domain resolving into one also matches.
 	IPs []string `json:"ips,omitempty"`
+	// Scope of a route: the SlotRefs of the configs it applies to; empty means every config.
+	Scope []string `json:"scope,omitempty"`
+	// Template of a key or balancer: a SquadTemplate id; empty uses the squad's main template.
+	Template string `json:"template,omitempty"`
+	// Ref names a balancer for SlotRef, since its position changes when the lineup is reordered.
+	Ref string `json:"ref,omitempty"`
+}
+
+// SlotRef names the subscription config an item yields: keys by id, balancers by Ref; "" for routes.
+func (item SquadItem) SlotRef() string {
+	switch item.Type {
+	case SquadItemInbound, SquadItemExternal:
+		return fmt.Sprintf("key:%d", item.InboundId)
+	case SquadItemBalancer:
+		return "bal:" + item.Ref
+	}
+	return ""
+}
+
+// DropSlotRef forgets a config that left the squad. A route that applied to it alone goes
+// too: an emptied scope would otherwise widen it to every config.
+func (s *Squad) DropSlotRef(ref string) {
+	items := s.Items[:0]
+	for _, item := range s.Items {
+		if item.Type == SquadItemRoute && len(item.Scope) > 0 {
+			scope := make([]string, 0, len(item.Scope))
+			for _, r := range item.Scope {
+				if r != ref {
+					scope = append(scope, r)
+				}
+			}
+			if len(scope) == 0 {
+				continue
+			}
+			item.Scope = scope
+		}
+		items = append(items, item)
+	}
+	s.Items = items
 }
 
 // KeyIds is the squad's keys in subscription order.

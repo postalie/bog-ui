@@ -2907,7 +2907,10 @@
       "domainsHelp": "One per line: domain:, full:, geosite:, regexp:, keyword:.",
       "ipsTitle": "IPs and subnets",
       "ipsHelp": "One per line: 1.2.3.4, 10.0.0.0/8, 2001:db8::/32 or geoip:ru. A domain that resolves into one of them goes the same way.",
-      "errEmpty": "A client routing rule needs at least one domain or IP."
+      "errEmpty": "A client routing rule needs at least one domain or IP.",
+      "scope": "Applies to",
+      "scopeAll": "all configs",
+      "slotBalancer": "balancer"
     },
     "access": {
       "title": "Source access",
@@ -3131,7 +3134,17 @@
       "tplMoveDown": "Move down",
       "tplBlockInvalid": "JSON error: the section keeps its last valid value until it is fixed.",
       "discardConfirm": "Discard unsaved changes?",
-      "discard": "Discard"
+      "discard": "Discard",
+      "tplMain": "Main",
+      "tplNew": "Template",
+      "tplNewName": "Template {n}",
+      "tplName": "Template name",
+      "tplConfigs": "Configs on this template",
+      "tplConfigsNone": "no config uses it yet",
+      "tplConfigsHelp": "These keys and balancers build their configs from this template instead of the main one; squad routes and keys are added on top as usual.",
+      "tplDelete": "Delete template",
+      "tplMainUsers": "On the main template: {list}.",
+      "tplCount": "named: {count}"
     },
     "dns": {
       "visual": "Visual",

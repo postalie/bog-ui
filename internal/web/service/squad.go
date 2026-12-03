@@ -15,6 +15,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
+	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 )
 
 const squadNameMaxLen = 64
@@ -120,7 +121,7 @@ func (s *SquadService) validate(squad *model.Squad) error {
 				return err
 			}
 			item.Remark = strings.TrimSpace(item.Remark)
-			*item = model.SquadItem{Type: model.SquadItemExternal, InboundId: item.InboundId, OutboundTag: item.OutboundTag, Remark: item.Remark}
+			*item = model.SquadItem{Type: model.SquadItemExternal, InboundId: item.InboundId, OutboundTag: item.OutboundTag, Remark: item.Remark, Template: item.Template}
 			keys[item.InboundId] = struct{}{}
 			continue
 		}
@@ -138,10 +139,14 @@ func (s *SquadService) validate(squad *model.Squad) error {
 			return common.NewErrorf("inbound %d (%s) has no clients to hand out", item.InboundId, inbound.Protocol)
 		}
 		keys[item.InboundId] = struct{}{}
-		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId}
+		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId, Template: item.Template}
 	}
 	if len(keys) == 0 {
 		return common.NewError("a squad needs at least one key")
+	}
+	slots, err := assignSquadSlots(squad)
+	if err != nil {
+		return err
 	}
 	for i := range squad.Items {
 		item := &squad.Items[i]
@@ -160,6 +165,10 @@ func (s *SquadService) validate(squad *model.Squad) error {
 					return common.NewError("route target is not a squad key")
 				}
 			}
+			if item.Scope, err = validRouteScope(item.Scope, slots); err != nil {
+				return err
+			}
+			item.Template, item.Ref = "", ""
 			if total := len(item.Domains) + len(item.IPs); total == 0 || total > 1024 {
 				return common.NewError("a client route requires 1–1024 domain or IP matchers")
 			}
@@ -239,6 +248,9 @@ func validateSquadSettings(st *model.SquadSettings, format string) error {
 			st.StatusTemplates[key] = value
 		}
 	}
+	if err := validateSquadTemplates(st, format); err != nil {
+		return err
+	}
 	if st.JsonTemplate = strings.TrimSpace(st.JsonTemplate); st.JsonTemplate != "" {
 		if format != model.SquadFormatJSON {
 			return common.NewError("a client JSON template needs a JSON squad")
@@ -249,6 +261,59 @@ func validateSquadSettings(st *model.SquadSettings, format string) error {
 		}
 	}
 	return nil
+}
+
+var squadTemplateIdRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
+
+// assignSquadSlots gives every balancer a Ref, checks each key's and balancer's template, and
+// returns the SlotRefs routes may scope to.
+func assignSquadSlots(squad *model.Squad) (map[string]struct{}, error) {
+	templates := make(map[string]struct{}, len(squad.Settings.Templates))
+	for _, template := range squad.Settings.Templates {
+		templates[template.Id] = struct{}{}
+	}
+	slots := make(map[string]struct{})
+	for i := range squad.Items {
+		item := &squad.Items[i]
+		if item.Type == model.SquadItemRoute {
+			continue
+		}
+		if item.Type == model.SquadItemBalancer {
+			if item.Ref = strings.TrimSpace(item.Ref); item.Ref == "" {
+				item.Ref = "b" + random.NumLower(8)
+			}
+			if !squadTemplateIdRe.MatchString(item.Ref) {
+				return nil, common.NewErrorf("invalid balancer ref %q", item.Ref)
+			}
+		}
+		if item.Template != "" {
+			if _, ok := templates[item.Template]; !ok {
+				return nil, common.NewErrorf("squad template %q does not exist", item.Template)
+			}
+		}
+		ref := item.SlotRef()
+		if _, dup := slots[ref]; dup {
+			return nil, common.NewErrorf("squad slot %s is listed twice", ref)
+		}
+		slots[ref] = struct{}{}
+	}
+	return slots, nil
+}
+
+func validRouteScope(scope []string, slots map[string]struct{}) ([]string, error) {
+	out := make([]string, 0, len(scope))
+	for _, ref := range scope {
+		if _, ok := slots[ref]; !ok {
+			return nil, common.NewErrorf("route scope %q is not a config of this squad", ref)
+		}
+		if !slices.Contains(out, ref) {
+			out = append(out, ref)
+		}
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
 }
 
 // validRouteIP accepts what an Xray rule's ip list takes: an address, a CIDR, geoip: or ext:.
@@ -266,6 +331,36 @@ func validRouteIP(value string) bool {
 	}
 	_, err := netip.ParseAddr(value)
 	return err == nil
+}
+
+func validateSquadTemplates(st *model.SquadSettings, format string) error {
+	if len(st.Templates) > 0 && format != model.SquadFormatJSON {
+		return common.NewError("named client templates need a JSON squad")
+	}
+	if len(st.Templates) > 64 {
+		return common.NewError("a squad holds at most 64 named templates")
+	}
+	seen := make(map[string]struct{}, len(st.Templates))
+	for i := range st.Templates {
+		template := &st.Templates[i]
+		template.Name = strings.TrimSpace(template.Name)
+		template.Json = strings.TrimSpace(template.Json)
+		if !squadTemplateIdRe.MatchString(template.Id) {
+			return common.NewErrorf("invalid template id %q", template.Id)
+		}
+		if _, dup := seen[template.Id]; dup {
+			return common.NewErrorf("template id %q is used twice", template.Id)
+		}
+		seen[template.Id] = struct{}{}
+		if template.Name == "" || len(template.Name) > 64 {
+			return common.NewError("a template name needs 1-64 characters")
+		}
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(template.Json), &parsed); err != nil || parsed == nil {
+			return common.NewErrorf("template %q must be a JSON object", template.Name)
+		}
+	}
+	return nil
 }
 
 func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {
@@ -441,6 +536,7 @@ func dropInboundFromSquads(tx *gorm.DB, id int) error {
 	}
 	for i := range squads {
 		changed := false
+		var dropped []string
 		items := squads[i].Items[:0]
 		for _, item := range squads[i].Items {
 			switch {
@@ -449,12 +545,14 @@ func dropInboundFromSquads(tx *gorm.DB, id int) error {
 				continue
 			case item.Type == model.SquadItemInbound && item.InboundId == id:
 				changed = true
+				dropped = append(dropped, item.SlotRef())
 				continue
 			case item.Type == model.SquadItemBalancer && slices.Contains(item.InboundIds, id):
 				changed = true
 				item.InboundIds = slices.DeleteFunc(item.InboundIds, func(x int) bool { return x == id })
 				delete(item.Costs, id)
 				if len(item.InboundIds) == 0 {
+					dropped = append(dropped, item.SlotRef())
 					continue
 				}
 			}
@@ -464,6 +562,9 @@ func dropInboundFromSquads(tx *gorm.DB, id int) error {
 			continue
 		}
 		squads[i].Items = items
+		for _, ref := range dropped {
+			squads[i].DropSlotRef(ref)
+		}
 		if err := tx.Save(&squads[i]).Error; err != nil {
 			return err
 		}

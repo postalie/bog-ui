@@ -1540,9 +1540,14 @@ export const EXAMPLES: Record<string, unknown> = {
           ""
         ],
         "outboundTag": "ext-remote",
+        "ref": "",
         "remark": "Auto",
+        "scope": [
+          ""
+        ],
         "strategy": "leastPing",
         "target": "",
+        "template": "",
         "type": "inbound"
       }
     ],
@@ -1561,6 +1566,13 @@ export const EXAMPLES: Record<string, unknown> = {
       "profileUrl": "https://example.com/profile",
       "statusTemplates": {},
       "supportUrl": "https://t.me/support",
+      "templates": [
+        {
+          "id": "t1a2b3",
+          "json": "",
+          "name": "Gaming"
+        }
+      ],
       "title": "Family VPN",
       "updateHours": 12
     },
@@ -1585,9 +1597,14 @@ export const EXAMPLES: Record<string, unknown> = {
       ""
     ],
     "outboundTag": "ext-remote",
+    "ref": "",
     "remark": "Auto",
+    "scope": [
+      ""
+    ],
     "strategy": "leastPing",
     "target": "",
+    "template": "",
     "type": "inbound"
   },
   "SquadSettings": {
@@ -1603,8 +1620,20 @@ export const EXAMPLES: Record<string, unknown> = {
     "profileUrl": "https://example.com/profile",
     "statusTemplates": {},
     "supportUrl": "https://t.me/support",
+    "templates": [
+      {
+        "id": "t1a2b3",
+        "json": "",
+        "name": "Gaming"
+      }
+    ],
     "title": "Family VPN",
     "updateHours": 12
+  },
+  "SquadTemplate": {
+    "id": "t1a2b3",
+    "json": "",
+    "name": "Gaming"
   },
   "Status": {
     "amneziawg": null,

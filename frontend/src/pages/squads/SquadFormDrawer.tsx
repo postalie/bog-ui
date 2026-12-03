@@ -42,6 +42,13 @@ import {
 } from '@/schemas/squad';
 import type { InboundOption } from '@/schemas/client';
 import RouteRuleFocus from './RouteRuleFocus';
+import {
+  dropSquadSlot,
+  newSquadRef,
+  squadSlotRef,
+  squadSlots,
+  withSquadRefs,
+} from '@/lib/xray/squadSlots';
 
 // The protocols a subscription can hand out; the server refuses any other key.
 export const SQUAD_KEY_PROTOCOLS = new Set([
@@ -128,7 +135,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
       reset({
         name: squad?.name ?? '',
         subFormat: squad?.subFormat ?? 'links',
-        items: squad?.items ?? [],
+        items: withSquadRefs(squad?.items ?? []),
         settings: squad?.settings ?? EMPTY_SQUAD_SETTINGS,
       });
     }
@@ -138,6 +145,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     () => new Map(inboundOptions.map((option) => [option.id, option])),
     [inboundOptions],
   );
+  const slots = squadSlots(items, (id) => inboundTitle(optionById.get(id), id));
   const keyIds = items.flatMap((item) =>
     item.type === 'inbound' || item.type === 'external' ? [item.inboundId] : [],
   );
@@ -170,26 +178,36 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   });
 
   // A removed key leaves every balancer too; a balancer left with no key goes with it.
+  // A removed key leaves every balancer too; a balancer left with no key goes with it, and
+  // routes scoped to a config that is gone drop that config.
   function removeItem(index: number) {
     const removed = getValues(`items.${index}`);
     remove(index);
-    if (removed?.type !== 'inbound' && removed?.type !== 'external') return;
-    const next = getValues('items');
-    const pruned: SquadItem[] = [];
-    for (const item of next) {
-      if (item.type === 'route' && item.target === 'key' && item.inboundId === removed.inboundId)
-        continue;
-      if (item.type !== 'balancer') {
-        pruned.push(item);
-        continue;
+    const removedRef = removed ? squadSlotRef(removed) : null;
+    if (!removedRef) return;
+    let next = getValues('items');
+    const droppedRefs = [removedRef];
+    if (removed.type === 'inbound' || removed.type === 'external') {
+      const pruned: SquadItem[] = [];
+      for (const item of next) {
+        if (item.type === 'route' && item.target === 'key' && item.inboundId === removed.inboundId)
+          continue;
+        if (item.type !== 'balancer') {
+          pruned.push(item);
+          continue;
+        }
+        const inboundIds = item.inboundIds.filter((id) => id !== removed.inboundId);
+        if (inboundIds.length === 0) {
+          droppedRefs.push(`bal:${item.ref}`);
+          continue;
+        }
+        const costs = item.costs ? { ...item.costs } : undefined;
+        if (costs) delete costs[String(removed.inboundId)];
+        pruned.push({ ...item, inboundIds, costs });
       }
-      const inboundIds = item.inboundIds.filter((id) => id !== removed.inboundId);
-      if (inboundIds.length === 0) continue;
-      const costs = item.costs ? { ...item.costs } : undefined;
-      if (costs) delete costs[String(removed.inboundId)];
-      pruned.push({ ...item, inboundIds, costs });
+      next = pruned;
     }
-    setValue('items', pruned);
+    setValue('items', droppedRefs.reduce(dropSquadSlot, next));
   }
 
   function routeTargetLabel(target: string, inboundId: number): string {
@@ -199,13 +217,15 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
 
   // A new rule opens straight in the editor: an empty one has nothing to show in the list.
   function addRoute() {
-    append({ type: 'route', domains: [], ips: [], target: 'direct', inboundId: 0 });
+    append({ type: 'route', domains: [], ips: [], target: 'direct', inboundId: 0, scope: [] });
     setPendingFocus(true);
   }
 
   function addBalancer() {
     append({
       type: 'balancer',
+      ref: newSquadRef('b'),
+      template: '',
       remark: t('pages.squads.balancerDefaultName'),
       strategy: 'leastPing',
       inboundIds: keyIds,
@@ -219,6 +239,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
       inboundId: Math.min(0, ...keyIds) - 1,
       outboundTag,
       remark: '',
+      template: '',
     });
   }
 
@@ -281,6 +302,11 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
               target={focusedItem.target}
               inboundId={focusedItem.inboundId}
               keyOptions={memberOptions}
+              slots={slots}
+              scope={focusedItem.scope}
+              onScope={(scope) =>
+                setValue(`items.${focusedIndex}.scope`, scope, { shouldDirty: true })
+              }
               onDomains={(domains) =>
                 setValue(`items.${focusedIndex}.domains`, domains, { shouldDirty: true })
               }
@@ -431,7 +457,13 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                           </span>
                           <span className="squad-row-meta">
                             {t('bog.routing.matchers', { count: matchers.length })} →{' '}
-                            {routeTargetLabel(item.target, item.inboundId)}
+                            {routeTargetLabel(item.target, item.inboundId)} ·{' '}
+                            {item.scope.length === 0
+                              ? t('bog.routing.scopeAll')
+                              : slots
+                                  .filter((slot) => item.scope.includes(slot.ref))
+                                  .map((slot) => slot.label)
+                                  .join(', ')}
                           </span>
                         </button>
                         <Button
@@ -582,7 +614,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                         .toLowerCase()
                         .includes(input.toLowerCase()),
                   }}
-                  onChange={(id) => append({ type: 'inbound', inboundId: id })}
+                  onChange={(id) => append({ type: 'inbound', inboundId: id, template: '' })}
                   notFoundContent={t('pages.squads.noMoreKeys')}
                 />
                 {subFormat === 'json' && (

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Drawer, Input, InputNumber, Modal, Switch, Tooltip, message } from 'antd';
+import { Alert, Button, Drawer, Input, InputNumber, Modal, Tooltip, message } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 
 import { HttpUtil } from '@/utils';
@@ -11,7 +11,10 @@ import { useSquadMutations } from '@/api/queries/useSquads';
 import { SQUAD_STATUS_KEYS, type Squad, type SquadSettings } from '@/schemas/squad';
 import type { AllSetting } from '@/models/setting';
 import SquadSection from './SquadSection';
-import SquadTemplateEditor from './SquadTemplateEditor';
+import SquadTemplatesPanel from './SquadTemplatesPanel';
+import { inboundTitle } from './SquadFormDrawer';
+import { squadSlots, withSquadRefs } from '@/lib/xray/squadSlots';
+import { useInboundOptions } from '@/api/queries/useInboundOptions';
 
 interface SquadSettingsDrawerProps {
   squad: Squad | null;
@@ -98,16 +101,22 @@ function SquadSettingsBody({
   const [messageApi, messageHolder] = message.useMessage();
   const [modal, modalHolder] = Modal.useModal();
   const { allSetting } = useAllSettings();
+  const { data: inboundOptions = [] } = useInboundOptions();
   const { update, remove } = useSquadMutations();
   const [settings, setSettings] = useState<SquadSettings>(squad.settings);
+  const [baseItems, setBaseItems] = useState(() => withSquadRefs(squad.items));
+  const [items, setItems] = useState(baseItems);
   const [saving, setSaving] = useState(false);
   const isJson = squad.subFormat === 'json';
 
   // A refetched squad (after a save) restarts the draft from what the server stored.
   const [draftOf, setDraftOf] = useState(squad);
   if (draftOf !== squad) {
+    const fresh = withSquadRefs(squad.items);
     setDraftOf(squad);
     setSettings(squad.settings);
+    setBaseItems(fresh);
+    setItems(fresh);
   }
 
   const clientTemplate = useQuery({
@@ -124,7 +133,15 @@ function SquadSettingsBody({
   });
 
   const patch = (next: Partial<SquadSettings>) => setSettings((prev) => ({ ...prev, ...next }));
-  const dirty = JSON.stringify(settings) !== JSON.stringify(squad.settings);
+  const dirty =
+    JSON.stringify(settings) !== JSON.stringify(squad.settings) ||
+    JSON.stringify(items) !== JSON.stringify(baseItems);
+  const slots = squadSlots(items, (id) =>
+    inboundTitle(
+      inboundOptions.find((option) => option.id === id),
+      id,
+    ),
+  );
   useEffect(() => {
     dirtyRef.current = dirty;
     return () => {
@@ -146,7 +163,7 @@ function SquadSettingsBody({
     linkOwn > 0 && t('bog.squad.partLink'),
     statusOwn.length > 0 && t('bog.squad.partLabels'),
     settings.deviceLimit > 0 && t('bog.squad.partDevices'),
-    settings.jsonTemplate !== '' && t('bog.squad.partJson'),
+    (settings.jsonTemplate !== '' || settings.templates.length > 0) && t('bog.squad.partJson'),
   ].filter((part): part is string => typeof part === 'string');
 
   async function save() {
@@ -155,7 +172,7 @@ function SquadSettingsBody({
       const msg = await update(squad.id, {
         name: squad.name,
         subFormat: squad.subFormat,
-        items: squad.items,
+        items,
         settings,
       });
       if (!msg?.success) messageApi.error(msg?.msg || t('somethingWentWrong'));
@@ -371,38 +388,27 @@ function SquadSettingsBody({
 
       <SquadSection
         title={t('bog.squad.json')}
-        summary={settings.jsonTemplate ? t('bog.squad.jsonOwnShort') : t('bog.squad.same')}
-        custom={settings.jsonTemplate !== ''}
+        summary={[
+          settings.jsonTemplate ? t('bog.squad.jsonOwnShort') : t('bog.squad.same'),
+          settings.templates.length > 0 &&
+            t('bog.squad.tplCount', { count: settings.templates.length }),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        custom={settings.jsonTemplate !== '' || settings.templates.length > 0}
       >
         {!isJson ? (
           <Alert type="info" showIcon title={t('bog.squad.jsonLinksOnly')} />
         ) : (
-          <>
-            <div className="squad-json-toggle">
-              <Switch
-                checked={settings.jsonTemplate !== ''}
-                aria-label={t('bog.squad.jsonOwn')}
-                loading={clientTemplate.isFetching}
-                onChange={(on) =>
-                  patch({
-                    jsonTemplate: on ? (clientTemplate.data ?? '{}') : '',
-                  })
-                }
-              />
-              <span>{t('bog.squad.jsonOwn')}</span>
-            </div>
-            <p className="squad-help">
-              {settings.jsonTemplate ? t('bog.squad.jsonHelp') : t('bog.squad.jsonOff')}
-            </p>
-            {settings.jsonTemplate !== '' && (
-              <SquadTemplateEditor
-                value={settings.jsonTemplate}
-                onChange={(jsonTemplate) => patch({ jsonTemplate })}
-                resetting={clientTemplate.isFetching}
-                onReset={() => patch({ jsonTemplate: clientTemplate.data ?? '{}' })}
-              />
-            )}
-          </>
+          <SquadTemplatesPanel
+            settings={settings}
+            patch={patch}
+            items={items}
+            setItems={setItems}
+            slots={slots}
+            panelTemplate={clientTemplate.data}
+            loadingPanelTemplate={clientTemplate.isFetching}
+          />
         )}
       </SquadSection>
 
@@ -433,7 +439,13 @@ function SquadSettingsBody({
 
       <div className={`squad-savebar${dirty ? ' is-visible' : ''}`} inert={!dirty}>
         <span>{t('bog.squad.unsaved')}</span>
-        <Button onClick={() => setSettings(squad.settings)} disabled={saving}>
+        <Button
+          onClick={() => {
+            setSettings(squad.settings);
+            setItems(baseItems);
+          }}
+          disabled={saving}
+        >
           {t('cancel')}
         </Button>
         <Button type="primary" loading={saving} onClick={save}>

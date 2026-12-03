@@ -116,14 +116,51 @@ func (s *SubJsonService) bakedTemplate() map[string]any {
 // GetJson generates a JSON subscription configuration for the given subscription ID and host.
 // A squad with its own client template builds every config from that template instead.
 func (s *SubJsonService) GetJson(subId string, host string, alwaysReturnArray bool, wireguardDevice ...string) (string, string, error) {
-	if squad := loadSquadBySubID(subId); squad != nil && squad.Settings.JsonTemplate != "" {
+	squad := loadSquadBySubID(subId)
+	if squad == nil {
+		return s.getJson(subId, host, alwaysReturnArray, nil, wireguardDevice...)
+	}
+	main := s
+	if squad.Settings.JsonTemplate != "" {
 		var template map[string]any
 		if err := json.Unmarshal([]byte(squad.Settings.JsonTemplate), &template); err != nil {
 			return "", "", fmt.Errorf("squad %q client template: %w", squad.Name, err)
 		}
-		return s.withTemplate(template).getJson(subId, host, alwaysReturnArray, wireguardDevice...)
+		main = s.withTemplate(template)
 	}
-	return s.getJson(subId, host, alwaysReturnArray, wireguardDevice...)
+	slots, err := s.squadSlotTemplates(squad)
+	if err != nil {
+		return "", "", err
+	}
+	return main.getJson(subId, host, alwaysReturnArray, slots, wireguardDevice...)
+}
+
+// slotTemplates maps a squad SlotRef to the service built on the named template it picked.
+type slotTemplates map[string]*SubJsonService
+
+func (t slotTemplates) pick(ref string, fallback *SubJsonService) *SubJsonService {
+	if svc, ok := t[ref]; ok {
+		return svc
+	}
+	return fallback
+}
+
+func (s *SubJsonService) squadSlotTemplates(squad *model.Squad) (slotTemplates, error) {
+	named := make(map[string]*SubJsonService, len(squad.Settings.Templates))
+	for _, template := range squad.Settings.Templates {
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(template.Json), &parsed); err != nil {
+			return nil, fmt.Errorf("squad %q template %q: %w", squad.Name, template.Name, err)
+		}
+		named[template.Id] = s.withTemplate(parsed)
+	}
+	slots := make(slotTemplates)
+	for _, item := range squad.Items {
+		if svc, ok := named[item.Template]; ok && item.Template != "" {
+			slots[item.SlotRef()] = svc
+		}
+	}
+	return slots, nil
 }
 
 // withTemplate is this service with another client template: its extra outbounds follow the
@@ -147,7 +184,7 @@ func (s *SubJsonService) withTemplate(template map[string]any) *SubJsonService {
 	}
 }
 
-func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bool, wireguardDevice ...string) (string, string, error) {
+func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bool, slots slotTemplates, wireguardDevice ...string) (string, string, error) {
 	subReq := s.SubService.ForRequest(host)
 	if len(wireguardDevice) > 0 {
 		subReq.wireguardDevice = wireguardDevice[0]
@@ -200,11 +237,12 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 			}
 			hiddenMember = true
 		}
+		slot := fmt.Sprintf("key:%d", inbound.Id)
 		renderConfigs := func(inbound *model.Inbound, client model.Client) []json_util.RawMessage {
 			if hiddenMember {
 				return s.hiddenMemberConfig(subReq, inbound, client, host)
 			}
-			return s.budgetedConfig(subReq, inbound, client, host)
+			return slots.pick(slot, s).budgetedConfig(subReq, inbound, client, host)
 		}
 		subReq.projectThroughFallbackMaster(inbound)
 		var baseEps []map[string]any
@@ -235,7 +273,7 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 				for _, variant := range variants {
 					render := func() subConfigEntry {
 						configs := renderConfigs(variant.inbound(subReq, inbound), client)
-						return subConfigEntry{sortIndex: inbound.SubSortIndex, id: inbound.Id, configs: configs, hostOrder: variant.order}
+						return subConfigEntry{sortIndex: inbound.SubSortIndex, id: inbound.Id, slot: slot, configs: configs, hostOrder: variant.order}
 					}
 					if hiddenMember {
 						if entry := render(); len(entry.configs) > 0 {
@@ -264,6 +302,7 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 			entry := subConfigEntry{
 				sortIndex: inbound.SubSortIndex,
 				id:        inbound.Id,
+				slot:      slot,
 				configs:   inboundConfigs,
 			}
 			if hiddenMember {
@@ -298,17 +337,23 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 		if outbound == nil {
 			continue
 		}
+		slot := fmt.Sprintf("key:%d", external.SquadInboundID)
+		svc := slots.pick(slot, s)
 		config := make(map[string]any)
-		maps.Copy(config, s.bakedTemplate())
+		maps.Copy(config, svc.bakedTemplate())
 		config["remarks"] = external.Remark
-		config["outbounds"] = append([]json_util.RawMessage{outbound}, s.defaultOutbounds...)
+		config["outbounds"] = append([]json_util.RawMessage{outbound}, svc.defaultOutbounds...)
 		raw, err := json.Marshal(config)
 		if err != nil {
 			return "", "", err
 		}
-		entries = append(entries, subConfigEntry{sortIndex: external.SquadPosition, id: external.SquadInboundID, configs: []json_util.RawMessage{raw}})
+		entries = append(entries, subConfigEntry{sortIndex: external.SquadPosition, id: external.SquadInboundID, slot: slot, configs: []json_util.RawMessage{raw}})
 	}
-	entries = s.appendBalancerEntries(entries, hidden, balancers)
+	entries = s.appendBalancerEntries(entries, hidden, balancers, slots)
+	routes, err := planSquadRoutes(append(slices.Clip(entries), hidden...), subReq.squad)
+	if err != nil {
+		return "", "", err
+	}
 
 	// Inbounds arrive sorted by (sub_sort_index, id); balancers interleave by
 	// the same key and, on an equal number, follow the inbound group.
@@ -340,6 +385,9 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 		}
 	}
 	for _, entry := range entries {
+		if err := routes.apply(entry.configs, entry.slot); err != nil {
+			return "", "", err
+		}
 		configArray = append(configArray, entry.configs...)
 	}
 	for _, ext := range externalLinks {
@@ -371,15 +419,16 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 			newConfigJson["outbounds"] = newOutbounds
 			newConfigJson["remarks"] = remark
 			newConfig, _ := json.Marshal(newConfigJson)
+			// A client's own links belong to no squad slot, so only unscoped routes reach them.
+			if err := routes.apply([]json_util.RawMessage{newConfig}, ""); err != nil {
+				return "", "", err
+			}
 			configArray = append(configArray, newConfig)
 		}
 	}
 
 	if len(configArray) == 0 && !hasInactiveExternal && !hasBoundClosed {
 		return "", "", nil
-	}
-	if err := applySquadClientRoutes(configArray, append(slices.Clip(entries), hidden...), subReq.squad); err != nil {
-		return "", "", err
 	}
 
 	emails := make([]string, 0, len(seenEmails))
@@ -414,6 +463,7 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 // subBalancer is one client-side balancer of a squad, placed in the squad's slot.
 type subBalancer struct {
 	id         int
+	ref        string
 	remark     string
 	strategy   string
 	inboundIds []int
@@ -429,7 +479,9 @@ type subConfigEntry struct {
 	sortIndex int
 	kind      int
 	id        int
-	configs   []json_util.RawMessage
+	// slot is the squad SlotRef the configs came from; "" outside a squad.
+	slot    string
+	configs []json_util.RawMessage
 }
 
 const (
@@ -586,7 +638,7 @@ func selectsPresentBalancer(inboundIds []int, sources []subConfigEntry) bool {
 
 // appendBalancerEntries appends one entry per balancer that has at least one member outbound
 // among the inbound entries; hidden inbounds' entries are members but never output themselves.
-func (s *SubJsonService) appendBalancerEntries(entries, hidden []subConfigEntry, balancers []subBalancer) []subConfigEntry {
+func (s *SubJsonService) appendBalancerEntries(entries, hidden []subConfigEntry, balancers []subBalancer, slots slotTemplates) []subConfigEntry {
 	if len(balancers) == 0 {
 		return entries
 	}
@@ -605,7 +657,8 @@ func (s *SubJsonService) appendBalancerEntries(entries, hidden []subConfigEntry,
 		}
 	}
 	for i := range balancers {
-		config := s.buildBalancerConfig(&balancers[i], sources, entryProxies)
+		slot := "bal:" + balancers[i].ref
+		config := slots.pick(slot, s).buildBalancerConfig(&balancers[i], sources, entryProxies)
 		if config == nil {
 			// Keys that render no proxy (a JSON-incapable protocol) leave a balancer
 			// empty; that is only worth a warning while its keys are present.
@@ -618,6 +671,7 @@ func (s *SubJsonService) appendBalancerEntries(entries, hidden []subConfigEntry,
 			sortIndex: balancers[i].sortOrder,
 			kind:      1,
 			id:        balancers[i].id,
+			slot:      slot,
 			configs:   []json_util.RawMessage{config},
 		})
 	}
