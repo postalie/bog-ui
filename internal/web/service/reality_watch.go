@@ -72,6 +72,8 @@ type RealityWatchStatus struct {
 }
 
 type realityWatchState struct {
+	// target is what the check results below are about; another current target makes them moot.
+	target    string
 	checkedAt time.Time
 	ok        bool
 	fails     int
@@ -219,9 +221,13 @@ func (s *RealityWatchService) statusLocked(inboundId int, entry RealityWatchEntr
 		}
 	}
 	if state := realityWatchStates[inboundId]; state != nil {
-		st.Ok, st.Fails, st.Reason, st.LatencyMs = state.ok, state.fails, state.reason, state.latencyMs
-		if !state.checkedAt.IsZero() {
-			st.CheckedAt = state.checkedAt.Unix()
+		// Results of a target the inbound no longer uses (edited, switched, REALITY off) say
+		// nothing about the current one, which then reads as not checked yet.
+		if state.target == st.Target && st.Target != "" {
+			st.Ok, st.Fails, st.Reason, st.LatencyMs = state.ok, state.fails, state.reason, state.latencyMs
+			if !state.checkedAt.IsZero() {
+				st.CheckedAt = state.checkedAt.Unix()
+			}
 		}
 		st.Events = append(st.Events, state.events...)
 	}
@@ -278,6 +284,9 @@ func (s *RealityWatchService) checkInbound(ctx context.Context, id int) {
 	if state == nil {
 		state = &realityWatchState{}
 		realityWatchStates[id] = state
+	}
+	if state.target != rs.Target {
+		state.target, state.fails = rs.Target, 0
 	}
 	state.checkedAt, state.ok, state.reason, state.latencyMs = time.Now(), alive, res.Reason, res.LatencyMs
 	if alive {

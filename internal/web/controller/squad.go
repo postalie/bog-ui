@@ -2,7 +2,6 @@ package controller
 
 import (
 	"fmt"
-	"net"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -116,22 +115,26 @@ func (a *SquadController) preview(c *gin.Context) {
 		return
 	}
 	result := SquadPreview{Members: make([]string, 0, len(members)), Configs: []SquadPreviewConfig{}}
-	var subId string
-	for _, member := range members {
+	selected := -1
+	for i, member := range members {
 		result.Members = append(result.Members, member.Email)
-		if subId == "" || member.Email == c.Query("email") {
-			subId, result.Email = member.SubId, member.Email
+		if member.Email == c.Query("email") {
+			selected = i
 		}
 	}
-	if subId == "" {
+	if selected < 0 && len(members) > 0 {
+		selected = 0
+	}
+	if selected < 0 || members[selected].SubId == "" {
+		if selected >= 0 {
+			result.Email = members[selected].Email
+		}
 		jsonObj(c, result, nil)
 		return
 	}
-	host := c.Request.Host
-	if name, _, err := net.SplitHostPort(host); err == nil {
-		host = name
-	}
-	docs, err := sub.PreviewJson(&service.SettingService{}, subId, host)
+	result.Email = members[selected].Email
+	// The host links fall back to, resolved the way the subscription server does behind a proxy.
+	docs, err := sub.PreviewJson(&service.SettingService{}, members[selected].SubId, resolveHost(c))
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return

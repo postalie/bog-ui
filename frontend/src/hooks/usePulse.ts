@@ -165,10 +165,12 @@ const CERT_WARN_DAYS = 14;
 
 function pushHealthIssues(list: PulseIssue[], status: Status, t: TFunction) {
   for (const issue of status.health) {
+    // Only the panel's own certificates come without an inbound; an inbound may be called "panel".
+    const own = !issue.inboundId;
     const name =
-      issue.name === 'panel'
+      own && issue.name === 'panel'
         ? t('bog.pulse.certPanel')
-        : issue.name === 'sub'
+        : own && issue.name === 'sub'
           ? t('bog.pulse.certSub')
           : issue.name;
     const to = issue.inboundId ? '/inbounds' : '/settings';
@@ -214,7 +216,9 @@ function pushNodeHealthIssues(list: PulseIssue[], nodes: NodeRecord[], t: TFunct
       });
     }
     const notAfter = (node.certNotAfter ?? 0) * 1000;
-    if (notAfter > 0 && notAfter - now < CERT_WARN_DAYS * DAY_MS) {
+    // With verification skipped the link survives an expired certificate; nothing to warn about.
+    const checksCert = node.tlsVerifyMode !== 'skip';
+    if (checksCert && notAfter > 0 && notAfter - now < CERT_WARN_DAYS * DAY_MS) {
       const expired = notAfter <= now;
       list.push({
         key: `node-cert-${node.id}`,
@@ -222,7 +226,9 @@ function pushNodeHealthIssues(list: PulseIssue[], nodes: NodeRecord[], t: TFunct
         title: expired
           ? t('bog.pulse.nodeCertExpired', { name })
           : t('bog.pulse.nodeCertExpiring', { name, days: Math.ceil((notAfter - now) / DAY_MS) }),
-        detail: t('bog.pulse.nodeCertDetail'),
+        detail: t(
+          node.tlsVerifyMode === 'pin' ? 'bog.pulse.nodeCertPinDetail' : 'bog.pulse.nodeCertDetail',
+        ),
         action: { kind: 'navigate', to: '/nodes' },
         actionLabel: t('bog.pulse.open'),
       });

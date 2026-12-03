@@ -3002,7 +3002,8 @@
       "nodeCertExpiring": "{name}: panel certificate expires in {days} d",
       "nodeCertExpired": "{name}: panel certificate has expired",
       "nodeCertDetail": "This panel talks to the node over HTTPS; renew the node's certificate before the link breaks.",
-      "certExpiredDetail": "Clients that verify TLS already refuse to connect: renew the certificate."
+      "certExpiredDetail": "Clients that verify TLS already refuse to connect: renew the certificate.",
+      "nodeCertPinDetail": "After renewing the node's certificate, update the pinned fingerprint here, or this panel stops trusting the node."
     },
     "hero": {
       "chipIncident": "Incident",

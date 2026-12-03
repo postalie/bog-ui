@@ -1,6 +1,7 @@
 package service
 
 import (
+	"crypto/x509"
 	"encoding/json"
 	"slices"
 	"sync"
@@ -57,8 +58,7 @@ func HealthIssues() []HealthIssue {
 
 func collectHealthIssues(now time.Time) []HealthIssue {
 	var issues []HealthIssue
-	addCert := func(name string, inboundId int, file string, inline json.RawMessage) {
-		cert := loadLeafCertificate(file, inline)
+	addCert := func(name string, inboundId int, cert *x509.Certificate) {
 		if cert == nil {
 			return
 		}
@@ -74,10 +74,12 @@ func collectHealthIssues(now time.Time) []HealthIssue {
 
 	settings := &SettingService{}
 	if file, err := settings.GetCertFile(); err == nil && file != "" {
-		addCert("panel", 0, file, nil)
+		addCert("panel", 0, latestCertificate([]*x509.Certificate{loadLeafCertificate(file, nil)}))
 	}
-	if file, err := settings.GetSubCertFile(); err == nil && file != "" {
-		addCert("sub", 0, file, nil)
+	if subEnable, _ := settings.GetSubEnable(); subEnable {
+		if file, err := settings.GetSubCertFile(); err == nil && file != "" {
+			addCert("sub", 0, latestCertificate([]*x509.Certificate{loadLeafCertificate(file, nil)}))
+		}
 	}
 
 	// Node inbounds keep their certificates on the node; only this server's files can be read.
@@ -103,12 +105,14 @@ func collectHealthIssues(now time.Time) []HealthIssue {
 		if json.Unmarshal([]byte(ib.StreamSettings), &stream) != nil || stream.Security != "tls" {
 			continue
 		}
-		name := inboundDisplayName(ib)
+		// The core serves whichever certificate fits, so the inbound is fine while one is valid.
+		var certs []*x509.Certificate
 		for _, entry := range stream.TLSSettings.Certificates {
 			if entry.Usage != "issue" {
-				addCert(name, ib.Id, entry.CertificateFile, entry.Certificate)
+				certs = append(certs, loadLeafCertificate(entry.CertificateFile, entry.Certificate))
 			}
 		}
+		addCert(inboundDisplayName(ib), ib.Id, latestCertificate(certs))
 	}
 
 	names := make(map[int]string, len(inbounds))
@@ -116,7 +120,7 @@ func collectHealthIssues(now time.Time) []HealthIssue {
 		names[ib.Id] = inboundDisplayName(ib)
 	}
 	for _, status := range (&RealityWatchService{}).List() {
-		if status.CheckedAt == 0 || status.Ok || status.Fails == 0 {
+		if status.CheckedAt == 0 || status.Ok || status.Fails < realityWatchFailLimit {
 			continue
 		}
 		name, ok := names[status.InboundId]
@@ -129,6 +133,16 @@ func collectHealthIssues(now time.Time) []HealthIssue {
 		})
 	}
 	return issues
+}
+
+func latestCertificate(certs []*x509.Certificate) *x509.Certificate {
+	var latest *x509.Certificate
+	for _, cert := range certs {
+		if cert != nil && (latest == nil || cert.NotAfter.After(latest.NotAfter)) {
+			latest = cert
+		}
+	}
+	return latest
 }
 
 func inboundDisplayName(ib model.Inbound) string {
