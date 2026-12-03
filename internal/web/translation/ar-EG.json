@@ -2901,7 +2901,8 @@
       "issue": {
         "tooLong": "Longer than 512 characters",
         "badRegexp": "Not a valid regular expression",
-        "emptyValue": "Nothing after the prefix"
+        "emptyValue": "Nothing after the prefix",
+        "badIp": "Not an IP, CIDR or geoip:"
       }
     },
     "access": {
@@ -3127,6 +3128,47 @@
       "tplBlockInvalid": "JSON error: the section keeps its last valid value until it is fixed.",
       "discardConfirm": "Discard unsaved changes?",
       "discard": "Discard"
+    },
+    "dns": {
+      "visual": "Visual",
+      "reset": "Reset",
+      "queryStrategy": "Query strategy",
+      "disableFallback": "Do not fall back to other servers",
+      "servers": "DNS servers",
+      "serversHelp": "Checked top to bottom: a server with domains answers only those first; servers without domains answer the rest.",
+      "noServers": "No servers yet — add one from the presets or your own.",
+      "kind": {
+        "doh": "DoH",
+        "doq": "DoQ",
+        "tcp": "TCP",
+        "udp": "UDP",
+        "local": "System",
+        "fakedns": "FakeDNS"
+      },
+      "noAddress": "no address",
+      "allDomains": "all domains",
+      "addPreset": "Add server",
+      "addCustom": "Own address",
+      "jsonInvalid": "JSON error: the last valid value stays until it is fixed.",
+      "address": "Address",
+      "port": "Port",
+      "domains": "Domains for this server",
+      "domainsHelp": "One per line: domain:, full:, geosite:, regexp:. Empty — the server answers every domain. Paste a list, it is split at once.",
+      "expectIPs": "Accept only these IPs",
+      "expectIPsHelp": "One per line: CIDR or geoip:ru. An answer outside the list is dropped and the next server is asked.",
+      "anyIP": "any IP",
+      "inherit": "as the whole DNS",
+      "skipFallback": "Only for its domains (skipFallback)",
+      "preview": "Server in Xray config",
+      "serverCount": "servers: {count}",
+      "routedCount": "by domain: {count}",
+      "configure": "Configure DNS",
+      "squadTitle": "Squad client DNS",
+      "notInTemplate": "not set in the template — the client resolves on its own",
+      "squadEmptyHint": "This squad's template has no DNS block. Add servers to set one for its members.",
+      "settingInvalid": "The saved value is not valid JSON: fix it here or clear it to use the visual editor.",
+      "panelDefault": "not set — configs keep the DNS of the client template",
+      "panelEmptyHint": "Not set: JSON configs keep the DNS of the client template. Add servers to override it for every member."
     }
   },
   "configCheck": {

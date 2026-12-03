@@ -1,0 +1,218 @@
+.client-dns,
+.client-dns-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.client-dns-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.client-dns-general {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--bog-line);
+  border-radius: var(--bog-radius-sm);
+  background: color-mix(in srgb, var(--bog-surface) 72%, transparent);
+}
+
+.client-dns-general > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.client-dns-general .ant-select {
+  min-width: 140px;
+}
+
+.client-dns-head,
+.client-dns-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.client-dns-field.is-narrow {
+  max-width: 200px;
+}
+
+.client-dns-help {
+  color: var(--bog-muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.client-dns-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client-dns-empty {
+  padding: 18px;
+  border: 1px dashed var(--bog-line-strong);
+  border-radius: var(--bog-radius-sm);
+  color: var(--bog-muted);
+  text-align: center;
+}
+
+.client-dns-server {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--bog-line);
+  border-radius: var(--bog-radius-sm);
+  background: color-mix(in srgb, var(--bog-surface) 72%, transparent);
+  transition: border-color 0.2s ease;
+}
+
+.client-dns-server:hover {
+  border-color: var(--bog-line-strong);
+}
+
+.client-dns-server-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.client-dns-server-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.client-dns-server-top code,
+.client-dns-preset code,
+.client-dns-address {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.client-dns-server-top code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-dns-server-meta {
+  overflow: hidden;
+  color: var(--bog-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-dns-kind {
+  margin: 0;
+  font-weight: 750;
+}
+
+.client-dns-kind.is-doh,
+.client-dns-kind.is-doq {
+  border-color: color-mix(in srgb, var(--bog-ok) 40%, transparent);
+  background: var(--bog-ok-soft);
+  color: var(--bog-ok);
+}
+
+.client-dns-kind.is-udp,
+.client-dns-kind.is-tcp {
+  border-color: color-mix(in srgb, var(--bog-warn) 40%, transparent);
+  background: var(--bog-warn-soft);
+  color: var(--bog-warn);
+}
+
+.client-dns-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+
+.client-dns-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bog-line);
+  border-radius: var(--bog-radius-sm);
+  background: color-mix(in srgb, var(--bog-surface) 60%, transparent);
+  color: var(--bog-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.client-dns-preset:hover {
+  border-color: var(--bog-accent);
+  background: var(--bog-accent-soft);
+}
+
+.client-dns-preset.is-custom {
+  border-style: dashed;
+}
+
+.client-dns-preset code {
+  overflow: hidden;
+  color: var(--bog-muted);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-dns-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.client-dns-switch {
+  font-weight: 650;
+}
+
+.client-dns-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.client-dns-button-summary {
+  min-width: 0;
+  color: var(--bog-text-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

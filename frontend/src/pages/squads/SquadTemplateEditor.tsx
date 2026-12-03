@@ -24,7 +24,9 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons';
 
-import { JsonEditor, selectTagRender } from '@/components/form';
+import { JsonEditor } from '@/components/form';
+import ClientDnsButton from '@/components/dns/ClientDnsButton';
+import type { DnsBlock } from '@/lib/xray/clientDns';
 import SquadSection from './SquadSection';
 import {
   TEMPLATE_PRESETS,
@@ -32,7 +34,6 @@ import {
   TemplateFragmentError,
   addFragment,
   describeEntry,
-  getDnsServers,
   getLocalPort,
   getPath,
   moveEntry,
@@ -40,7 +41,6 @@ import {
   parseTemplate,
   removeEntry,
   sectionEntries,
-  setDnsServers,
   setLocalPort,
   setPath,
   stringifyTemplate,
@@ -71,6 +71,10 @@ function additionText(t: TFunction, added: TemplateAddition): string {
     added.sections.length > 0 && t('bog.squad.tplSections', { list: added.sections.join(', ') }),
   ].filter((part): part is string => typeof part === 'string');
   return parts.join(', ');
+}
+
+function isDnsBlock(value: unknown): value is DnsBlock {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function errorKey(error: unknown): string {
@@ -226,14 +230,6 @@ export default function SquadTemplateEditor({
     if (preset) insert(preset.fragment);
   }
 
-  const dnsByAddress = new Map(
-    (template ? (sectionEntries(template, 'dns') ?? []) : []).flatMap((server) =>
-      typeof server === 'object' && server !== null && 'address' in server
-        ? [[String((server as { address: unknown }).address), server] as const]
-        : [],
-    ),
-  );
-
   return (
     <div className="squad-template">
       {messageHolder}
@@ -281,25 +277,23 @@ export default function SquadTemplateEditor({
       {template && shownMode === 'blocks' && (
         <>
           <div className="squad-fields">
-            <label className="squad-field">
+            <div className="squad-field squad-field-wide">
               <span className="squad-field-label">{t('bog.squad.dns')}</span>
-              <Select
-                mode="tags"
-                aria-label={t('bog.squad.dns')}
-                tagRender={selectTagRender}
-                value={getDnsServers(template)}
-                tokenSeparators={[',', ' ']}
-                placeholder="1.1.1.1"
-                onChange={(servers: string[]) =>
-                  edit((current) =>
-                    setDnsServers(
-                      current,
-                      servers.map((address) => dnsByAddress.get(address) ?? address),
-                    ),
-                  )
+              <ClientDnsButton
+                title={t('bog.dns.squadTitle')}
+                value={isDnsBlock(template.dns) ? template.dns : null}
+                emptySummary={t('bog.dns.notInTemplate')}
+                emptyHint={t('bog.dns.squadEmptyHint')}
+                onChange={(dns) =>
+                  edit((current) => {
+                    const next = { ...current };
+                    if (dns) next.dns = dns;
+                    else delete next.dns;
+                    return next;
+                  })
                 }
               />
-            </label>
+            </div>
             {(['socks', 'http'] as LocalProxy[]).map((protocol) => (
               <label key={protocol} className="squad-field">
                 <span className="squad-field-label">

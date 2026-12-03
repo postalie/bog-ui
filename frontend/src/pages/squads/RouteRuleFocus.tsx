@@ -4,8 +4,8 @@ import { Button, Select } from 'antd';
 import { ArrowLeftOutlined, DeleteOutlined } from '@ant-design/icons';
 
 import { JsonEditor } from '@/components/form';
-import MatcherEditor from './MatcherEditor';
-import { matcherIssue, parseMatchers } from './squadMatchers';
+import MatcherEditor from '@/components/form/MatcherEditor';
+import { matcherIssue, parseMatchers } from '@/lib/xray/matchers';
 
 export type RouteTarget = 'direct' | 'block' | 'key';
 
@@ -41,13 +41,13 @@ export default function RouteRuleFocus({
   const preview = JSON.stringify({ type: 'field', domain: matchers, outboundTag }, null, 2);
 
   return (
-    <div className="squad-focus">
-      <div className="squad-focus-bar">
+    <div className="bog-focus">
+      <div className="bog-focus-bar">
         <Button type="text" icon={<ArrowLeftOutlined aria-hidden />} onClick={onBack}>
           {t('pages.squads.lineup')}
         </Button>
-        <span className="squad-focus-tab">
-          <span className="squad-focus-dot" aria-hidden />
+        <span className="bog-focus-tab">
+          <span className="bog-focus-dot" aria-hidden />
           route-{position}.rules
         </span>
         <Button
@@ -59,7 +59,7 @@ export default function RouteRuleFocus({
         />
       </div>
 
-      <label className="squad-focus-target">
+      <label className="bog-focus-target">
         <span>{t('bog.routing.target')}</span>
         <Select
           aria-label={t('bog.routing.target')}
@@ -77,26 +77,27 @@ export default function RouteRuleFocus({
         />
       </label>
 
-      <div className="squad-code">
+      <div className="bog-code">
         <MatcherEditor
           value={text}
+          ariaLabel={t('bog.routing.domains')}
           autoFocus={domains.length === 0}
           onChange={(next) => {
             setText(next);
             onDomains(parseMatchers(next));
           }}
         />
-        <div className="squad-code-status">
+        <div className="bog-code-status">
           <span>{t('bog.routing.matchers', { count: matchers.length })}</span>
           {issues > 0 && (
             <span className="is-error">{t('bog.routing.issues', { count: issues })}</span>
           )}
-          <span className="squad-code-hint">{t('bog.routing.editorHint')}</span>
+          <span className="bog-code-hint">{t('bog.routing.editorHint')}</span>
         </div>
       </div>
 
-      <div className="squad-focus-preview">
-        <div className="squad-focus-preview-title">{t('bog.routing.preview')}</div>
+      <div className="bog-focus-preview">
+        <div className="bog-focus-preview-title">{t('bog.routing.preview')}</div>
         <div className="squad-json-editor">
           <JsonEditor value={preview} readOnly minHeight="120px" maxHeight="320px" />
         </div>

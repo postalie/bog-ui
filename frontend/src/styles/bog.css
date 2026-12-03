@@ -442,3 +442,144 @@ body.light .ant-picker {
     display: none !important;
   }
 }
+
+/* Right-side drawers over a dimmed page; shared by squads, DNS and other editors. */
+.bog-glass-drawer .ant-drawer-mask {
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+.bog-glass-drawer .ant-drawer-content-wrapper {
+  background: transparent;
+  box-shadow: -30px 0 80px -30px rgba(0, 0, 0, 0.7);
+}
+
+/* Frosted glass: the page shows through, blurred enough that its text cannot be read. */
+.bog-glass-drawer .ant-drawer-section {
+  border-left: 1px solid var(--bog-line-strong);
+  background: var(--bog-glass);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+}
+
+.bog-glass-drawer .ant-drawer-header,
+.bog-glass-drawer .ant-drawer-footer {
+  border-color: var(--bog-line);
+  background: transparent;
+}
+
+.bog-glass-drawer .ant-drawer-title {
+  font-family: var(--bog-font-display);
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+/* One item open on its own, editor-style: a file tab, a code pane with a status bar. */
+.bog-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: bog-focus-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bog-focus-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.bog-focus-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bog-focus-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--bog-line);
+  border-bottom-color: transparent;
+  border-radius: 10px 10px 0 0;
+  background: var(--bog-surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bog-focus-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bog-accent);
+  flex: none;
+}
+
+.bog-focus-target {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.bog-code {
+  border: 1px solid var(--bog-line-strong);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.bog-code-host .cm-editor {
+  max-height: 60vh;
+}
+
+.bog-code-host .cm-editor.cm-focused {
+  outline: none;
+}
+
+.bog-code-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 4px 12px;
+  background: var(--bog-accent);
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.bog-code-status .is-error {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--bog-danger);
+}
+
+.bog-code-hint {
+  margin-left: auto;
+  opacity: 0.85;
+}
+
+.bog-focus-preview-title {
+  margin-bottom: 6px;
+  color: var(--bog-muted);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bog-focus {
+    animation: none;
+  }
+}

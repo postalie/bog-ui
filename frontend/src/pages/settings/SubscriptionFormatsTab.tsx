@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Input, InputNumber, Select, Switch, Tabs } from 'antd';
+import { Alert, Card, Input, InputNumber, Select, Switch, Tabs } from 'antd';
 import {
   FileTextOutlined,
   NodeIndexOutlined,
@@ -21,6 +21,8 @@ import { sanitizePath, normalizePath } from './uriPath';
 import { remoteSourceBadge } from './subscriptionShared';
 import SubJsonFinalMaskForm from './SubJsonFinalMaskForm';
 import SubJsonObservatorySettings from './SubJsonObservatorySettings';
+import ClientDnsButton from '@/components/dns/ClientDnsButton';
+import { parseDnsBlock, stringifyDnsBlock } from '@/lib/xray/clientDns';
 import './SubscriptionFormatsTab.css';
 
 interface SubscriptionFormatsTabProps {
@@ -91,6 +93,7 @@ export default function SubscriptionFormatsTab({
   updateSetting,
 }: SubscriptionFormatsTabProps) {
   const { t } = useTranslation();
+  const subJsonDns = parseDnsBlock(allSetting.subJsonDns);
   const { isMobile } = useMediaQuery();
 
   const muxEnabled = allSetting.subJsonMux !== '';
@@ -252,12 +255,24 @@ export default function SubscriptionFormatsTab({
                     title={t('pages.settings.subJsonDns')}
                     description={t('pages.settings.subJsonDnsDesc')}
                   >
-                    <Input.TextArea
-                      value={allSetting.subJsonDns}
-                      placeholder='{"servers": ["https://dns.google/dns-query", "tls://1.1.1.1"]}'
-                      onChange={(e) => updateSetting({ subJsonDns: e.target.value })}
-                      autoSize={{ minRows: 2, maxRows: 6 }}
-                    />
+                    {subJsonDns === undefined ? (
+                      <>
+                        <Alert type="warning" showIcon title={t('bog.dns.settingInvalid')} />
+                        <Input.TextArea
+                          value={allSetting.subJsonDns}
+                          onChange={(e) => updateSetting({ subJsonDns: e.target.value })}
+                          autoSize={{ minRows: 2, maxRows: 6 }}
+                        />
+                      </>
+                    ) : (
+                      <ClientDnsButton
+                        title={t('pages.settings.subJsonDns')}
+                        value={subJsonDns}
+                        emptySummary={t('bog.dns.panelDefault')}
+                        emptyHint={t('bog.dns.panelEmptyHint')}
+                        onChange={(dns) => updateSetting({ subJsonDns: stringifyDnsBlock(dns) })}
+                      />
+                    )}
                   </SettingListItem>
                 </Card>
               )}

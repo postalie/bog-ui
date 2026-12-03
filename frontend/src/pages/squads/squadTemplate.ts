@@ -16,16 +16,6 @@ export function parseTemplate(text: string): ClientTemplate | null {
 
 export const stringifyTemplate = (template: ClientTemplate) => JSON.stringify(template, null, 2);
 
-export function getDnsServers(template: ClientTemplate): string[] {
-  const dns = template.dns;
-  if (!isObject(dns) || !Array.isArray(dns.servers)) return [];
-  return dns.servers.flatMap((server) => {
-    if (typeof server === 'string') return [server];
-    if (isObject(server) && typeof server.address === 'string') return [server.address];
-    return [];
-  });
-}
-
 export function setDnsServers(template: ClientTemplate, servers: unknown[]): ClientTemplate {
   const dns = isObject(template.dns) ? template.dns : {};
   return { ...template, dns: { ...dns, servers } };

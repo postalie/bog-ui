@@ -10,42 +10,61 @@ import { indentWithTab } from '@codemirror/commands';
 
 import { useTheme } from '@/hooks/useTheme';
 import { codeEditorTheme } from '@/components/form/JsonEditor';
-import { MATCHER_PREFIXES, matcherIssue, parseMatchers } from './squadMatchers';
+import {
+  MATCHER_PREFIXES,
+  matcherIssue,
+  parseMatchers,
+  type MatcherKind,
+} from '@/lib/xray/matchers';
 
 interface MatcherEditorProps {
   value: string;
   onChange: (next: string) => void;
+  kind?: MatcherKind;
+  ariaLabel: string;
+  minHeight?: string;
   autoFocus?: boolean;
 }
 
-const PREFIX_PATTERN = new RegExp(`^(${MATCHER_PREFIXES.map((p) => p.slice(0, -1)).join('|')}):`);
+function matcherLanguage(kind: MatcherKind) {
+  const prefixes = MATCHER_PREFIXES[kind].map((p) => p.slice(0, -1)).join('|');
+  const prefixPattern = new RegExp(`^(${prefixes}):`);
+  return StreamLanguage.define({
+    name: `xray-${kind}-matchers`,
+    token(stream) {
+      if (stream.sol() && (stream.match('#') || stream.match('//'))) {
+        stream.skipToEnd();
+        return 'comment';
+      }
+      if (stream.match(prefixPattern)) return 'keyword';
+      if (stream.match(/^[^\s,]+/)) return 'string';
+      stream.next();
+      return null;
+    },
+  });
+}
 
-const matcherLanguage = StreamLanguage.define({
-  name: 'xray-matchers',
-  token(stream) {
-    if (stream.sol() && (stream.match('#') || stream.match('//'))) {
-      stream.skipToEnd();
-      return 'comment';
-    }
-    if (stream.match(PREFIX_PATTERN)) return 'keyword';
-    if (stream.match(/^[^\s,]+/)) return 'string';
-    stream.next();
-    return null;
-  },
-});
-
-function prefixCompletions(context: CompletionContext) {
-  const word = context.matchBefore(/^\s*[a-z]*/);
-  if (!word || (word.from === word.to && !context.explicit)) return null;
-  return {
-    from: word.from + (word.text.length - word.text.trimStart().length),
-    options: MATCHER_PREFIXES.map((prefix) => ({ label: prefix, type: 'keyword' })),
-    validFor: /^[a-z]*$/,
+function prefixCompletions(kind: MatcherKind) {
+  return (context: CompletionContext) => {
+    const word = context.matchBefore(/^\s*[a-z]*/);
+    if (!word || (word.from === word.to && !context.explicit)) return null;
+    return {
+      from: word.from + (word.text.length - word.text.trimStart().length),
+      options: MATCHER_PREFIXES[kind].map((prefix) => ({ label: prefix, type: 'keyword' })),
+      validFor: /^[a-z]*$/,
+    };
   };
 }
 
 // One matcher per line, like a list in a config file; a paste is split into lines at once.
-export default function MatcherEditor({ value, onChange, autoFocus = false }: MatcherEditorProps) {
+export default function MatcherEditor({
+  value,
+  onChange,
+  kind = 'domain',
+  ariaLabel,
+  minHeight = '320px',
+  autoFocus = false,
+}: MatcherEditorProps) {
   const { t } = useTranslation();
   const { isDark, isUltra } = useTheme();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -65,8 +84,8 @@ export default function MatcherEditor({ value, onChange, autoFocus = false }: Ma
       const diagnostics: Diagnostic[] = [];
       for (let n = 1; n <= view.state.doc.lines; n++) {
         const line = view.state.doc.line(n);
-        for (const matcher of parseMatchers(line.text)) {
-          const issue = matcherIssue(matcher);
+        for (const matcher of parseMatchers(line.text, kind)) {
+          const issue = matcherIssue(matcher, kind);
           if (!issue) continue;
           diagnostics.push({
             from: line.from,
@@ -84,17 +103,17 @@ export default function MatcherEditor({ value, onChange, autoFocus = false }: Ma
         doc: value,
         extensions: [
           basicSetup,
-          EditorView.contentAttributes.of({ 'aria-label': t('bog.routing.domains') }),
+          EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
           keymap.of([indentWithTab]),
-          matcherLanguage,
-          autocompletion({ override: [prefixCompletions] }),
+          matcherLanguage(kind),
+          autocompletion({ override: [prefixCompletions(kind)] }),
           lint,
           lintGutter(),
           themeRef.current.of(codeEditorTheme(isDark, isUltra)),
           EditorView.domEventHandlers({
             paste(event, editor) {
               const text = event.clipboardData?.getData('text/plain') ?? '';
-              const matchers = parseMatchers(text);
+              const matchers = parseMatchers(text, kind);
               if (matchers.length === 0) return false;
               event.preventDefault();
               const { from, to } = editor.state.selection.main;
@@ -118,7 +137,7 @@ export default function MatcherEditor({ value, onChange, autoFocus = false }: Ma
             '.cm-scroller': {
               fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
               fontSize: '13px',
-              minHeight: '320px',
+              minHeight,
             },
           }),
         ],
@@ -143,5 +162,5 @@ export default function MatcherEditor({ value, onChange, autoFocus = false }: Ma
     });
   }, [isDark, isUltra]);
 
-  return <div ref={hostRef} className="squad-code-host" />;
+  return <div ref={hostRef} className="bog-code-host" />;
 }

@@ -261,7 +261,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
         size="min(720px, 100vw)"
         destroyOnHidden
         onClose={close}
-        rootClassName="squad-drawer squad-form-drawer"
+        rootClassName="bog-glass-drawer squad-drawer squad-form-drawer"
         footer={
           <div className="squad-drawer-footer">
             <Button onClick={close}>{t('cancel')}</Button>
