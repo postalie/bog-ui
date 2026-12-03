@@ -17,6 +17,7 @@ import {
 } from 'antd';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
+import { sessionHandoffFragment } from '@/api/sessionStore';
 import { setMessageInstance } from '@/utils/messageBus';
 import { useTheme } from '@/hooks/useTheme';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -107,7 +108,7 @@ export default function SettingsPage() {
           const restart = PanelRestartSchema.safeParse(msg.obj);
           const target = panelUrlAfterRestart(window.location.href, restart.data, allSetting);
           await PromiseUtil.waitForPanel(target);
-          window.location.replace(target);
+          window.location.replace(target + sessionHandoffFragment());
         } finally {
           setSpinning(false);
         }

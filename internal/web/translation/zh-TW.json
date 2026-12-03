@@ -139,7 +139,8 @@
         "emptyPassword": "請輸入密碼",
         "wrongUsernameOrPassword": "用戶名、密碼或雙重驗證碼無效。",
         "successLogin": "您已成功登入您的帳戶。"
-      }
+      },
+      "storageBlocked": "This browser blocks site storage, so the panel cannot keep you signed in: allow storage for this site and try again."
     },
     "index": {
       "cpu": "CPU",

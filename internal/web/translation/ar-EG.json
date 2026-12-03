@@ -139,7 +139,8 @@
         "emptyPassword": "الباسورد مطلوب",
         "wrongUsernameOrPassword": "اسم المستخدم أو كلمة المرور أو كود المصادقة الثنائية غير صحيح.",
         "successLogin": "لقد تم تسجيل الدخول إلى حسابك بنجاح."
-      }
+      },
+      "storageBlocked": "This browser blocks site storage, so the panel cannot keep you signed in: allow storage for this site and try again."
     },
     "index": {
       "cpu": "المعالج",

@@ -3,10 +3,12 @@
 package session
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -31,7 +34,9 @@ const (
 	WebSocketProtocolPrefix = "sid."
 
 	rotateEvery = 30 * time.Minute
-	rotateGrace = 2 * time.Minute
+	// reissueAfter: the old token still arriving this long after a rotation means the
+	// response carrying the new one was lost, so another one is handed out.
+	reissueAfter = time.Minute
 	// touchEvery throttles the idle-deadline write to one per minute per session.
 	touchEvery = time.Minute
 
@@ -43,6 +48,22 @@ const (
 )
 
 var idleLimit atomic.Int64
+
+type noRotateKey struct{}
+
+// WithoutRotation marks a request whose response headers never reach the browser (an inner
+// MCP call): it is authenticated but never handed a new token.
+func WithoutRotation(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noRotateKey{}, true)
+}
+
+func canRotate(c *gin.Context) bool {
+	// A WebSocket handshake answers with gorilla's own 101, which drops the gin headers.
+	if strings.EqualFold(c.GetHeader("Upgrade"), "websocket") {
+		return false
+	}
+	return c.Request.Context().Value(noRotateKey{}) == nil
+}
 
 func init() {
 	idleLimit.Store(int64(6 * time.Hour))
@@ -187,32 +208,62 @@ func resolve(c *gin.Context) *model.User {
 	c.Set(loginSessionKey, &row)
 
 	expires := now.Add(idle())
-	// Only a request with the current token rotates; the conditional update lets one of
-	// several parallel requests win, so the browser never stores a token that lost.
-	if row.TokenHash == hash && now.Sub(time.Unix(row.RotatedAt, 0)) >= rotateEvery {
-		next, err := newToken()
-		if err == nil {
-			res := db.Model(&model.WebSession{}).
-				Where("id = ? AND token_hash = ?", row.Id, hash).
-				Updates(map[string]any{
-					"token_hash": hashToken(next), "prev_hash": hash,
-					"prev_until": now.Add(rotateGrace).Unix(), "rotated_at": now.Unix(),
-					"last_seen_at": now.Unix(), "expires_at": expires.Unix(),
-				})
-			if res.Error == nil && res.RowsAffected == 1 {
-				announce(c, next, expires)
-				return user
-			}
+	current := row.TokenHash == hash
+	rotate := canRotate(c)
+	sinceRotation := now.Sub(time.Unix(row.RotatedAt, 0))
+	switch {
+	case current && row.PrevHash != "":
+		// The browser uses the token the last rotation handed out, so the old one ends now.
+		update(db, row.Id, hash, map[string]any{
+			"prev_hash": "", "prev_until": 0, "last_seen_at": now.Unix(), "expires_at": expires.Unix(),
+		})
+		c.Header(ExpiresHeader, strconv.FormatInt(expires.UnixMilli(), 10))
+		return user
+	case current && rotate && sinceRotation >= rotateEvery:
+		// The old token stays valid until the new one comes back, never on a timer alone:
+		// a response lost on the way must not end the session.
+		if next, ok := issueNext(db, row.Id, hash, map[string]any{
+			"prev_hash": hash, "prev_until": expires.Unix(),
+		}, now, expires); ok {
+			announce(c, next, expires)
+			return user
+		}
+	case !current && rotate && sinceRotation >= reissueAfter:
+		if next, ok := issueNext(db, row.Id, row.TokenHash, map[string]any{
+			"prev_until": expires.Unix(),
+		}, now, expires); ok {
+			announce(c, next, expires)
+			return user
 		}
 	}
 	if now.Sub(time.Unix(row.LastSeenAt, 0)) >= touchEvery {
-		if err := db.Model(&model.WebSession{}).Where("id = ?", row.Id).
-			Updates(map[string]any{"last_seen_at": now.Unix(), "expires_at": expires.Unix()}).Error; err != nil {
-			logger.Warning("session: extend session:", err)
-		}
+		update(db, row.Id, row.TokenHash, map[string]any{"last_seen_at": now.Unix(), "expires_at": expires.Unix()})
 		c.Header(ExpiresHeader, strconv.FormatInt(expires.UnixMilli(), 10))
 	}
 	return user
+}
+
+// issueNext replaces the row's current token on the condition that it is still the current
+// one, so of several parallel requests one wins and the browser never keeps a loser.
+func issueNext(db *gorm.DB, id int, currentHash string, extra map[string]any, now, expires time.Time) (string, bool) {
+	next, err := newToken()
+	if err != nil {
+		return "", false
+	}
+	updates := map[string]any{
+		"token_hash": hashToken(next), "rotated_at": now.Unix(),
+		"last_seen_at": now.Unix(), "expires_at": expires.Unix(),
+	}
+	maps.Copy(updates, extra)
+	res := db.Model(&model.WebSession{}).Where("id = ? AND token_hash = ?", id, currentHash).Updates(updates)
+	return next, res.Error == nil && res.RowsAffected == 1
+}
+
+func update(db *gorm.DB, id int, currentHash string, updates map[string]any) {
+	if err := db.Model(&model.WebSession{}).Where("id = ? AND token_hash = ?", id, currentHash).
+		Updates(updates).Error; err != nil {
+		logger.Warning("session: update session:", err)
+	}
 }
 
 func IsLogin(c *gin.Context) bool {
@@ -243,4 +294,9 @@ func ClearSession(c *gin.Context) error {
 	return database.GetDB().
 		Where("token_hash = ? OR prev_hash = ?", hash, hash).
 		Delete(&model.WebSession{}).Error
+}
+
+// EndUserSessions deletes every login of a user, after a credential change.
+func EndUserSessions(userId int) error {
+	return database.GetDB().Where("user_id = ?", userId).Delete(&model.WebSession{}).Error
 }

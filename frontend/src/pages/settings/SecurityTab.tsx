@@ -16,6 +16,7 @@ import {
 } from 'antd';
 import { ApiOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons';
 import { ClipboardManager, HttpUtil, IntlUtil, RandomUtil } from '@/utils';
+import { clearSession } from '@/api/sessionStore';
 import type { AllSetting } from '@/models/setting';
 import { SettingListItem } from '@/components/ui';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -127,6 +128,7 @@ export default function SecurityTab({ allSetting, updateSetting, saveSetting }: 
         })) as ApiMsg;
         if (msg?.success) {
           await HttpUtil.post('/logout');
+          clearSession();
           const basePath = window.X_UI_BASE_PATH || '/';
           window.location.replace(basePath);
         }

@@ -6,6 +6,7 @@ import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
 import { getMessage } from '@/utils/messageBus';
+import { useStatusQuery } from '@/api/queries/useStatusQuery';
 import './BackupModal.css';
 
 interface BusyEvent {
@@ -27,7 +28,8 @@ export default function BackupModal({
   onBusy,
 }: BackupModalProps) {
   const { t } = useTranslation();
-  const isPostgres = window.X_UI_DB_TYPE === 'postgres';
+  const { status } = useStatusQuery();
+  const isPostgres = status.dbType === 'postgres';
   const [keepHostSettings, setKeepHostSettings] = useState(true);
 
   // A plain link would carry no session header, so the file is fetched and saved from memory.

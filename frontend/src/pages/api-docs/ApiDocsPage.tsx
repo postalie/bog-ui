@@ -8,6 +8,29 @@ import { useTheme } from '@/hooks/useTheme';
 import { EXAMPLES } from '@/generated/examples';
 import { buildWebSocketEvents } from './websocket-events';
 import './ApiDocsPage.css';
+import { SESSION_HEADER, applySessionHeaders, sessionToken } from '@/api/sessionStore';
+
+type SwaggerProps = React.ComponentProps<typeof SwaggerUI>;
+type SwaggerRequest = Parameters<NonNullable<SwaggerProps['requestInterceptor']>>[0];
+type SwaggerResponse = Parameters<NonNullable<SwaggerProps['responseInterceptor']>>[0];
+
+// Swagger UI fetches the spec and runs "Try it out" itself; same-origin calls get the session.
+function withPanelSession(req: SwaggerRequest): SwaggerRequest {
+  const token = sessionToken();
+  const url = typeof req.url === 'string' ? req.url : '';
+  if (token && new URL(url, window.location.href).origin === window.location.origin) {
+    const headers = (req.headers ?? {}) as Record<string, string>;
+    headers[SESSION_HEADER] = token;
+    headers['X-Requested-With'] = 'XMLHttpRequest';
+    req.headers = headers;
+  }
+  return req;
+}
+
+function pickUpSessionRotation(res: SwaggerResponse): SwaggerResponse {
+  applySessionHeaders(new Headers((res.headers ?? {}) as Record<string, string>));
+  return res;
+}
 
 const basePath = window.X_UI_BASE_PATH || '';
 const openApiUrl = `${basePath}panel/api/openapi.json`;
@@ -98,6 +121,8 @@ export default function ApiDocsPage() {
                         plugins={[sectionTabsPlugin]}
                         tryItOutEnabled
                         persistAuthorization
+                        requestInterceptor={withPanelSession}
+                        responseInterceptor={pickUpSessionRotation}
                       />
                     </div>
                   ),

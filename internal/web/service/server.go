@@ -109,13 +109,15 @@ type Status struct {
 		Configured bool `json:"configured"`
 		Running    bool `json:"running"`
 	} `json:"amneziawg"`
-	PanelVersion string    `json:"panelVersion"`
-	PanelGuid    string    `json:"panelGuid"`
-	Uptime       uint64    `json:"uptime"`
-	Loads        []float64 `json:"loads"`
-	TcpCount     int       `json:"tcpCount"`
-	UdpCount     int       `json:"udpCount"`
-	NetIO        struct {
+	PanelVersion string `json:"panelVersion"`
+	// DbType is sqlite or postgres; with the version it stays behind login, off the public shell.
+	DbType    string    `json:"dbType"`
+	PanelGuid string    `json:"panelGuid"`
+	Uptime    uint64    `json:"uptime"`
+	Loads     []float64 `json:"loads"`
+	TcpCount  int       `json:"tcpCount"`
+	UdpCount  int       `json:"udpCount"`
+	NetIO     struct {
 		Up      uint64 `json:"up"`
 		Down    uint64 `json:"down"`
 		PktUp   uint64 `json:"pktUp"`
@@ -854,6 +856,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	status.AmneziaWG.Running = amneziawgnet.GetManager().HasRunning() || amneziawgkern.GetManager().HasRunning()
 
 	status.PanelVersion = config.GetPanelVersion()
+	status.DbType = config.GetDBKind()
 	if guid, err := s.settingService.GetPanelGuid(); err == nil {
 		status.PanelGuid = guid
 	}
@@ -1887,7 +1890,10 @@ var hostBoundSettingKeys = []string{
 type hostBoundSnapshot struct {
 	values  map[string]string
 	present map[string]struct{}
-	taken   bool
+	// sessions are the logins of this machine: the importing admin stays signed in, and
+	// sessions the source panel had (or this one revoked) do not come back.
+	sessions []model.WebSession
+	taken    bool
 }
 
 func captureHostBoundSettings() hostBoundSnapshot {
@@ -1909,6 +1915,9 @@ func captureHostBoundSettings() hostBoundSnapshot {
 		snap.values[row.Key] = row.Value
 		snap.present[row.Key] = struct{}{}
 	}
+	if err := db.Find(&snap.sessions).Error; err != nil {
+		logger.Warningf("Import: could not read this machine's sessions: %v", err)
+	}
 	return snap
 }
 
@@ -1919,6 +1928,13 @@ func restoreHostBoundSettings(snap hostBoundSnapshot) {
 	db := database.GetDB()
 	if db == nil {
 		return
+	}
+	if err := db.Where("1 = 1").Delete(&model.WebSession{}).Error; err != nil {
+		logger.Warningf("Import: could not drop imported sessions: %v", err)
+	} else if len(snap.sessions) > 0 {
+		if err := db.Create(&snap.sessions).Error; err != nil {
+			logger.Warningf("Import: could not restore this machine's sessions: %v", err)
+		}
 	}
 	settingSvc := &SettingService{}
 	for _, key := range hostBoundSettingKeys {

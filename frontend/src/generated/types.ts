@@ -1404,6 +1404,7 @@ export interface Status {
   cpu: number;
   cpuCores: number;
   cpuSpeedMhz: number;
+  dbType: string;
   disk: unknown;
   diskIO: unknown;
   diskTraffic: unknown;

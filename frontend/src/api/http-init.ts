@@ -83,6 +83,7 @@ async function performFetch(
   url: string,
   data: unknown,
   options: HttpRequestOptions,
+  sentToken?: string | null,
 ): Promise<Response> {
   const upper = method.toUpperCase();
   const headers = new Headers(options.headers);
@@ -104,7 +105,7 @@ async function performFetch(
     }
   }
 
-  const token = sessionToken();
+  const token = sentToken ?? sessionToken();
   if (token) headers.set(SESSION_HEADER, token);
 
   const query = encodeForm(options.params);
@@ -135,8 +136,16 @@ export async function httpRequest(
   data?: unknown,
   options: HttpRequestOptions = {},
 ): Promise<HttpResponse> {
-  const res = await performFetch(method, url, data, options);
+  const sent = sessionToken();
+  let res = await performFetch(method, url, data, options, sent);
   applySessionHeaders(res.headers);
+
+  // Another tab may have rotated the token while this request was on its way.
+  const latest = sessionToken();
+  if (res.status === 401 && latest && latest !== sent) {
+    res = await performFetch(method, url, data, options, latest);
+    applySessionHeaders(res.headers);
+  }
 
   if (res.status === 401) {
     if (!sessionExpired) {

@@ -38,6 +38,7 @@ import (
 func migrationModels() []any {
 	return []any{
 		&model.User{},
+		&model.WebSession{},
 		&model.Setting{},
 		&model.HistoryOfSeeders{},
 		&model.Node{},

@@ -56,6 +56,8 @@ export const StatusSchema = z.object({
   firewall: z.array(FirewallClosedPortSchema).nullish(),
   health: z.array(HealthIssueSchema).nullish(),
   country: z.string().optional(),
+  panelVersion: z.string().optional(),
+  dbType: z.string().optional(),
   netTraffic: NetTrafficSchema.optional(),
   publicIP: PublicIPSchema.optional(),
   swap: CurTotalInputSchema.optional(),

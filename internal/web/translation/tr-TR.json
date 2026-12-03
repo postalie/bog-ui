@@ -139,7 +139,8 @@
         "emptyPassword": "Şifre zorunludur",
         "wrongUsernameOrPassword": "Geçersiz kullanıcı adı, şifre veya iki adımlı doğrulama kodu.",
         "successLogin": "Hesabınıza başarıyla giriş yaptınız."
-      }
+      },
+      "storageBlocked": "This browser blocks site storage, so the panel cannot keep you signed in: allow storage for this site and try again."
     },
     "index": {
       "cpu": "CPU",

@@ -114,9 +114,9 @@ func (d *dispatcher) do(ctx context.Context, method, path string, query url.Valu
 	if len(query) > 0 {
 		target += "?" + query.Encode()
 	}
-	// Keep cancellation but drop the outer request's context values: gorilla/sessions
-	// caches the loaded session there, which would authenticate the inner request.
-	innerCtx, cancel := context.WithCancel(context.Background())
+	// Keep cancellation but drop the outer request's context values; the inner response never
+	// reaches the browser, so its session must not rotate.
+	innerCtx, cancel := context.WithCancel(session.WithoutRotation(context.Background()))
 	defer cancel()
 	defer context.AfterFunc(ctx, cancel)()
 	req, err := http.NewRequestWithContext(innerCtx, method, target, reader)

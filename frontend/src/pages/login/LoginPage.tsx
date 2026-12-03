@@ -5,7 +5,8 @@ import { KeyOutlined, LockOutlined, TranslationOutlined, UserOutlined } from '@a
 
 import { FormProvider, useForm } from 'react-hook-form';
 import { HttpUtil, LanguageManager } from '@/utils';
-import { readSession } from '@/api/sessionStore';
+import { readSession, storageAvailable } from '@/api/sessionStore';
+import { getMessage } from '@/utils/messageBus';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
 import BogMark from '@/layouts/BogMark';
@@ -65,15 +66,22 @@ export default function LoginPage() {
     };
   }, []);
 
-  const onSubmit = useCallback(async (values: LoginForm) => {
-    setSubmitting(true);
-    try {
-      const msg = await HttpUtil.post('/login', values);
-      if (msg.success) window.location.href = basePath + 'panel/';
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  const onSubmit = useCallback(
+    async (values: LoginForm) => {
+      setSubmitting(true);
+      try {
+        if (!storageAvailable()) {
+          getMessage().error(t('pages.login.storageBlocked'));
+          return;
+        }
+        const msg = await HttpUtil.post('/login', values);
+        if (msg.success) window.location.href = basePath + 'panel/';
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [t],
+  );
 
   const onLangChange = useCallback((next: string) => {
     setLang(next);

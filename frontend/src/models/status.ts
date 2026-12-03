@@ -72,7 +72,13 @@ export type HealthIssue = NonNullable<ParsedStatusInput['health']>[number];
 
 interface StatusInput extends Pick<
   ParsedStatusInput,
-  'resourceScope' | 'unavailableMetrics' | 'firewall' | 'country' | 'health'
+  | 'resourceScope'
+  | 'unavailableMetrics'
+  | 'firewall'
+  | 'country'
+  | 'health'
+  | 'panelVersion'
+  | 'dbType'
 > {
   networkInterface?: ParsedStatusInput['networkInterface'];
   cpu?: number;
@@ -117,6 +123,8 @@ export class Status {
   firewall: FirewallClosedPort[] = [];
   health: HealthIssue[] = [];
   country = '';
+  panelVersion = '';
+  dbType = '';
   netTraffic: NetTraffic = { sent: 0, recv: 0 };
   publicIP: PublicIP = { ipv4: 0, ipv6: 0 };
   swap: CurTotal = new CurTotal(0, 0);
@@ -146,6 +154,8 @@ export class Status {
     this.firewall = data.firewall ?? [];
     this.health = data.health ?? [];
     this.country = data.country ?? '';
+    this.panelVersion = data.panelVersion ?? '';
+    this.dbType = data.dbType ?? '';
     this.netTraffic = data.netTraffic ?? this.netTraffic;
     this.publicIP = data.publicIP ?? this.publicIP;
     this.swap = new CurTotal(data.swap?.current ?? 0, data.swap?.total ?? 0);

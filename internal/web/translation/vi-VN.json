@@ -139,7 +139,8 @@
         "emptyPassword": "Vui lòng nhập mật khẩu.",
         "wrongUsernameOrPassword": "Tên người dùng, mật khẩu hoặc mã xác thực hai yếu tố không hợp lệ.",
         "successLogin": "Bạn đã đăng nhập vào tài khoản thành công."
-      }
+      },
+      "storageBlocked": "This browser blocks site storage, so the panel cannot keep you signed in: allow storage for this site and try again."
     },
     "index": {
       "cpu": "CPU",

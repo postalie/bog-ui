@@ -1503,6 +1503,7 @@ export const StatusSchema = z.object({
   cpu: z.number(),
   cpuCores: z.number().int(),
   cpuSpeedMhz: z.number(),
+  dbType: z.string(),
   disk: z.unknown(),
   diskIO: z.unknown(),
   diskTraffic: z.unknown(),

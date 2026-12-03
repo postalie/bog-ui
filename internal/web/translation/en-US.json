@@ -139,7 +139,8 @@
         "emptyPassword": "Password is required",
         "wrongUsernameOrPassword": "Invalid username or password or two-factor code.",
         "successLogin": "You have successfully logged into your account."
-      }
+      },
+      "storageBlocked": "This browser blocks site storage, so the panel cannot keep you signed in: allow storage for this site and try again."
     },
     "index": {
       "cpu": "CPU",

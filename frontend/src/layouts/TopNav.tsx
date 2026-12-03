@@ -34,7 +34,7 @@ export default function TopNav() {
   const { pathname, hash } = useLocation();
   const { mode, isDark, isUltra, cycleTheme } = useTheme();
   const { open: openPalette } = useCommandPalette();
-  const { attentionCount, criticalCount } = usePulse();
+  const { attentionCount, criticalCount, status } = usePulse();
 
   // The open menu is tied to the location it was opened on, so navigating closes it.
   const here = `${pathname}${hash}`;
@@ -253,7 +253,7 @@ export default function TopNav() {
       <MoonOutlined aria-hidden />
     );
 
-  const version = window.X_UI_CUR_VER ? formatPanelVersion(window.X_UI_CUR_VER) : '';
+  const version = status.panelVersion ? formatPanelVersion(status.panelVersion) : '';
 
   const accountItems: MenuProps['items'] = [
     {

@@ -1671,6 +1671,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "cpu": 0,
     "cpuCores": 0,
     "cpuSpeedMhz": 0,
+    "dbType": "",
     "disk": null,
     "diskIO": null,
     "diskTraffic": null,

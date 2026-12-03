@@ -69,7 +69,7 @@ export default function IndexPage() {
     );
   }, []);
 
-  const displayVersion = window.X_UI_CUR_VER || '?';
+  const displayVersion = status.panelVersion || '?';
 
   const setBusy = useCallback(({ busy, tip }: { busy: boolean; tip?: string }) => {
     setLoading(busy);

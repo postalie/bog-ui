@@ -6205,6 +6205,10 @@
           "cpuSpeedMhz": {
             "type": "number"
           },
+          "dbType": {
+            "description": "DbType is sqlite or postgres; with the version it stays behind login, off the public shell.",
+            "type": "string"
+          },
           "disk": {},
           "diskIO": {},
           "diskTraffic": {},
@@ -6280,6 +6284,7 @@
           "cpu",
           "cpuCores",
           "cpuSpeedMhz",
+          "dbType",
           "disk",
           "diskIO",
           "diskTraffic",
@@ -8277,6 +8282,7 @@
                     "cpu": 0,
                     "cpuCores": 0,
                     "cpuSpeedMhz": 0,
+                    "dbType": "",
                     "disk": null,
                     "diskIO": null,
                     "diskTraffic": null,
@@ -19349,6 +19355,7 @@
                 "xray",
                 "amneziawg",
                 "panelVersion",
+                "dbType",
                 "panelGuid",
                 "uptime",
                 "loads",
@@ -19499,6 +19506,13 @@
                 },
                 "panelVersion": {
                   "type": "string"
+                },
+                "dbType": {
+                  "type": "string",
+                  "enum": [
+                    "sqlite",
+                    "postgres"
+                  ]
                 },
                 "panelGuid": {
                   "type": "string"
@@ -19744,6 +19758,7 @@
                   "running": false
                 },
                 "panelVersion": "v3.x.x",
+                "dbType": "sqlite",
                 "panelGuid": "panel-guid",
                 "uptime": 86400,
                 "loads": [

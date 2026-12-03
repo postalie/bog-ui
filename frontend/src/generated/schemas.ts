@@ -6179,6 +6179,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "cpuSpeedMhz": {
         "type": "number"
       },
+      "dbType": {
+        "description": "DbType is sqlite or postgres; with the version it stays behind login, off the public shell.",
+        "type": "string"
+      },
       "disk": {},
       "diskIO": {},
       "diskTraffic": {},
@@ -6254,6 +6258,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "cpu",
       "cpuCores",
       "cpuSpeedMhz",
+      "dbType",
       "disk",
       "diskIO",
       "diskTraffic",
