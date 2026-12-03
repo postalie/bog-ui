@@ -1,27 +1,26 @@
 ---
 title: Authentication
-description: Two authentication modes are supported. UI sessions use a cookie
-  set by the login endpoint. Programmatic clients (bots, scripts, remote panels)
-  authenticate with a Bearer token taken from Settings → Security → API Token.
-  Both work for every endpoint under /panel/api/*.
+description: 'Two authentication modes are supported. UI sessions use a session
+  token: POST /login returns it in the X-Sid-Rotate response header, and every
+  later request sends it in X-Sid. The session lasts while it is used
+  (sessionMaxAge minutes without a request ends it), and about every 30 minutes
+  a response rotates the token through the same X-Sid-Rotate header; the
+  replaced one keeps working for two minutes. Programmatic clients (bots,
+  scripts, remote panels) authenticate with a Bearer token taken from Settings →
+  Security → API Token. Both work for every endpoint under /panel/api/*.'
 full: true
 _openapi:
   preload:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: Authenticate with username + password and receive a session cookie.
-        Required before any cookie-based API call.
-      url: '#authenticate-with-username--password-and-receive-a-session-cookie-required-before-any-cookie-based-api-call'
+      title: Authenticate with username + password. The session token comes back in
+        the X-Sid-Rotate response header (its idle deadline in X-Sid-Expires,
+        unix ms); send it as X-Sid afterwards.
+      url: '#authenticate-with-username--password-the-session-token-comes-back-in-the-x-sid-rotate-response-header-its-idle-deadline-in-x-sid-expires-unix-ms-send-it-as-x-sid-afterwards'
     - depth: 2
-      title: Clear the session cookie. Requires the CSRF header for browser sessions.
-      url: '#clear-the-session-cookie-requires-the-csrf-header-for-browser-sessions'
-    - depth: 2
-      title: Mint a CSRF token for the current session. The SPA replays it in the
-        X-CSRF-Token header on unsafe requests. Bearer-token callers can skip
-        this — the middleware short-circuits CSRF for authenticated API
-        requests.
-      url: '#mint-a-csrf-token-for-the-current-session-the-spa-replays-it-in-the-x-csrf-token-header-on-unsafe-requests-bearer-token-callers-can-skip-this--the-middleware-short-circuits-csrf-for-authenticated-api-requests'
+      title: End the session named by the X-Sid header.
+      url: '#end-the-session-named-by-the-x-sid-header'
     - depth: 2
       title: Public. Active paid sponsor placements read from the project
         sponsors.json (cached for 1h); entries outside their from/until window
@@ -34,17 +33,12 @@ _openapi:
       url: '#returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-decide-whether-to-show-the-otp-field'
   structuredData:
     headings:
-      - content: Authenticate with username + password and receive a session cookie.
-          Required before any cookie-based API call.
-        id: authenticate-with-username--password-and-receive-a-session-cookie-required-before-any-cookie-based-api-call
-      - content: Clear the session cookie. Requires the CSRF header for browser
-          sessions.
-        id: clear-the-session-cookie-requires-the-csrf-header-for-browser-sessions
-      - content: Mint a CSRF token for the current session. The SPA replays it in the
-          X-CSRF-Token header on unsafe requests. Bearer-token callers can skip
-          this — the middleware short-circuits CSRF for authenticated API
-          requests.
-        id: mint-a-csrf-token-for-the-current-session-the-spa-replays-it-in-the-x-csrf-token-header-on-unsafe-requests-bearer-token-callers-can-skip-this--the-middleware-short-circuits-csrf-for-authenticated-api-requests
+      - content: Authenticate with username + password. The session token comes back in
+          the X-Sid-Rotate response header (its idle deadline in X-Sid-Expires,
+          unix ms); send it as X-Sid afterwards.
+        id: authenticate-with-username--password-the-session-token-comes-back-in-the-x-sid-rotate-response-header-its-idle-deadline-in-x-sid-expires-unix-ms-send-it-as-x-sid-afterwards
+      - content: End the session named by the X-Sid header.
+        id: end-the-session-named-by-the-x-sid-header
       - content: Public. Active paid sponsor placements read from the project
           sponsors.json (cached for 1h); entries outside their from/until window
           are dropped. Logos are proxied by the panel at /sponsors/logo/{name}.
@@ -63,7 +57,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/csrf-token","method":"get"},{"path":"/sponsors","method":"get"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/sponsors","method":"get"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
     </>
   );
 }

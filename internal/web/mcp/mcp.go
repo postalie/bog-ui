@@ -28,11 +28,10 @@ const Path = "/mcp"
 const apiPrefix = "panel/api"
 
 // forwardedHeaders carry the caller's identity into each inner API request,
-// so auth, token scope, CSRF and trusted-proxy checks run exactly as for REST.
+// so auth, token scope and trusted-proxy checks run exactly as for REST.
 var forwardedHeaders = []string{
 	"Authorization",
-	"Cookie",
-	session.CSRFHeaderName,
+	session.HeaderName,
 	"Accept-Language",
 	"X-Forwarded-For",
 	"X-Forwarded-Proto",
@@ -57,7 +56,7 @@ func NewHandler(router http.Handler) http.Handler {
 		Stateless:    true,
 		JSONResponse: true,
 		// Panels commonly sit behind a loopback reverse proxy with a public Host;
-		// the endpoint needs a bearer token or a CSRF-checked session anyway.
+		// the endpoint needs a bearer token or a session token header anyway.
 		DisableLocalhostProtection: true,
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

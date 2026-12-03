@@ -25,11 +25,12 @@ const SECURITY_SCHEMES = {
     description:
       'Scoped API token from Settings → Security → API Token. Send as `Authorization: Bearer <token>`.',
   },
-  cookieAuth: {
+  sessionAuth: {
     type: 'apiKey',
-    in: 'cookie',
-    name: '3x-ui',
-    description: 'Session cookie set by POST /login. Browser-only.',
+    in: 'header',
+    name: 'X-Sid',
+    description:
+      'Session token from POST /login (X-Sid-Rotate response header). A response may rotate it the same way; send the newest one.',
   },
 };
 
@@ -342,14 +343,14 @@ export function buildSpec() {
       title: '3X-UI Panel API',
       version: PANEL_VERSION,
       description:
-        'Programmatic interface to a 3X-UI panel. Authenticate either by logging in (cookie) or with a scoped API token from Settings → Security → API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password.',
+        'Programmatic interface to a 3X-UI panel. Authenticate either by logging in (session token) or with a scoped API token from Settings → Security → API Token (Bearer). Token access is limited by its admin, monitor, node-sync, or node-admin scope; treat admin tokens like the panel password.',
     },
     servers: [{ url: '/', description: 'Current panel (basePath aware)' }],
     components: {
       securitySchemes: SECURITY_SCHEMES,
       schemas: { ...SCHEMAS, WebSocketEnvelope: websocketEnvelopeSchema },
     },
-    security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+    security: [{ bearerAuth: [] }, { sessionAuth: [] }],
     tags,
     paths,
   };

@@ -5,8 +5,6 @@ import (
 	"path"
 	"strings"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/web/entity"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/middleware"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
 
 	"github.com/gin-gonic/gin"
@@ -31,9 +29,9 @@ func NewXUIController(g *gin.RouterGroup) *XUIController {
 // The /panel/api, /panel/setting, /panel/xray sub-routers register POST/JSON
 // endpoints on different paths and stay untouched by the shell handler.
 func (a *XUIController) initRouter(g *gin.RouterGroup) {
+	// The shell is served to anyone: it holds no data, and without a session token in
+	// localStorage the app goes straight to the login page.
 	g = g.Group("/panel")
-	g.Use(a.checkLogin)
-	g.Use(middleware.CSRFMiddleware(getRemoteIp))
 
 	g.GET("/", a.panelSPA)
 	g.GET("/inbounds", a.panelSPA)
@@ -45,11 +43,6 @@ func (a *XUIController) initRouter(g *gin.RouterGroup) {
 	g.GET("/outbound", a.panelSPA)
 	g.GET("/routing", a.panelSPA)
 	g.GET("/api-docs", a.panelSPA)
-
-	// SPA pages built by Vite don't have a server-rendered <meta name="csrf-token">,
-	// so they fetch the session token via this endpoint at startup and replay it
-	// on subsequent unsafe requests.
-	g.GET("/csrf-token", a.csrfToken)
 }
 
 // panelSPA serves the React SPA shell. Every GET under /panel/ that isn't an
@@ -68,13 +61,8 @@ func (a *XUIController) HandleNoRoutePanelSPA(c *gin.Context) bool {
 		return false
 	}
 
-	if !session.IsLogin(c) {
-		if isAjax(c) {
-			pureJsonMsg(c, http.StatusUnauthorized, false, I18nWeb(c, "pages.login.loginAgain"))
-		} else {
-			c.Header("Cache-Control", "no-store")
-			c.Redirect(http.StatusTemporaryRedirect, c.GetString("base_path"))
-		}
+	if isAjax(c) && !session.IsLogin(c) {
+		pureJsonMsg(c, http.StatusUnauthorized, false, I18nWeb(c, "pages.login.loginAgain"))
 		c.Abort()
 		return true
 	}
@@ -102,9 +90,6 @@ func isPanelSPAFallbackRequest(c *gin.Context) bool {
 		return false
 	}
 
-	if reqPath == panelPath+"/csrf-token" || strings.HasPrefix(reqPath, panelPath+"/csrf-token/") {
-		return false
-	}
 	if reqPath == panelPath+"/api" || strings.HasPrefix(reqPath, panelPath+"/api/") {
 		return false
 	}
@@ -136,16 +121,4 @@ func acceptsHTML(accept string) bool {
 	}
 	accept = strings.ToLower(accept)
 	return strings.Contains(accept, "text/html") || strings.Contains(accept, "*/*")
-}
-
-// csrfToken returns the session CSRF token to authenticated SPA clients.
-// The endpoint is GET (a safe method) so it bypasses CSRFMiddleware itself,
-// but checkLogin still gates the response — anonymous callers get 401/redirect.
-func (a *XUIController) csrfToken(c *gin.Context) {
-	token, err := session.EnsureCSRFToken(c)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, entity.Msg{Success: false, Msg: err.Error()})
-		return
-	}
-	c.JSON(http.StatusOK, entity.Msg{Success: true, Obj: token})
 }

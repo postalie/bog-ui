@@ -13,7 +13,6 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/config"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
 )
 
 var distFS fs.FS
@@ -120,12 +119,6 @@ func serveDistPage(c *gin.Context, name string) {
 		"&", `&`,
 	)
 	escapedBase := jsEscape.Replace(basePath)
-	csrfToken, err := session.EnsureCSRFToken(c)
-	if err != nil {
-		logger.Warning("Unable to mint CSRF token for", name+":", err)
-		csrfToken = ""
-	}
-	csrfMeta := []byte(`<meta name="csrf-token" content="` + htmlpkg.EscapeString(csrfToken) + `">`)
 	basePathMeta := []byte(`<meta name="base-path" content="` + htmlpkg.EscapeString(basePath) + `">`)
 
 	nonceAttr := ""
@@ -140,7 +133,6 @@ func serveDistPage(c *gin.Context, name string) {
 	}
 	script += `;</script>`
 	inject := []byte(script)
-	inject = append(inject, csrfMeta...)
 	inject = append(inject, basePathMeta...)
 	inject = append(inject, pwaHeadInjection(basePath, name)...)
 	inject = append(inject, []byte(`</head>`)...)

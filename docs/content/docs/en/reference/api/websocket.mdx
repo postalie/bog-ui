@@ -2,27 +2,28 @@
 title: WebSocket
 description: Real-time status updates via WebSocket. Connect once at
   <code>ws://<panel>/ws</code> to receive a stream of JSON messages without
-  polling. Requires an authenticated session cookie (Bearer token auth is not
-  supported). Each message has a <code>type</code> field that identifies the
-  payload shape.
+  polling. Requires a session token, offered as the WebSocket subprotocol
+  <code>sid.&lt;token&gt;</code> (browsers cannot set headers on a WebSocket;
+  Bearer token auth is not supported). Each message has a <code>type</code>
+  field that identifies the payload shape.
 full: true
 _openapi:
   preload:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: Upgrade an HTTP connection to a WebSocket. Requires an authenticated
-        session cookie (Bearer token auth is not supported here). Returns 101
-        Switching Protocols on success. The server then pushes JSON messages
-        described below.
-      url: '#upgrade-an-http-connection-to-a-websocket-requires-an-authenticated-session-cookie-bearer-token-auth-is-not-supported-here-returns-101-switching-protocols-on-success-the-server-then-pushes-json-messages-described-below'
+      title: Upgrade an HTTP connection to a WebSocket. Requires a session token,
+        offered as the subprotocol <code>sid.&lt;token&gt;</code> (Bearer token
+        auth is not supported here). Returns 101 Switching Protocols on success.
+        The server then pushes JSON messages described below.
+      url: '#upgrade-an-http-connection-to-a-websocket-requires-a-session-token-offered-as-the-subprotocol-codesidlttokengtcode-bearer-token-auth-is-not-supported-here-returns-101-switching-protocols-on-success-the-server-then-pushes-json-messages-described-below'
   structuredData:
     headings:
-      - content: Upgrade an HTTP connection to a WebSocket. Requires an authenticated
-          session cookie (Bearer token auth is not supported here). Returns 101
-          Switching Protocols on success. The server then pushes JSON messages
-          described below.
-        id: upgrade-an-http-connection-to-a-websocket-requires-an-authenticated-session-cookie-bearer-token-auth-is-not-supported-here-returns-101-switching-protocols-on-success-the-server-then-pushes-json-messages-described-below
+      - content: Upgrade an HTTP connection to a WebSocket. Requires a session token,
+          offered as the subprotocol <code>sid.&lt;token&gt;</code> (Bearer
+          token auth is not supported here). Returns 101 Switching Protocols on
+          success. The server then pushes JSON messages described below.
+        id: upgrade-an-http-connection-to-a-websocket-requires-a-session-token-offered-as-the-subprotocol-codesidlttokengtcode-bearer-token-auth-is-not-supported-here-returns-101-switching-protocols-on-success-the-server-then-pushes-json-messages-described-below
     contents: []
 ---
 

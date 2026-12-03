@@ -1,8 +1,7 @@
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
-const CSRF_TOKEN_PATH = '/csrf-token';
+import { SESSION_HEADER, applySessionHeaders, clearSession, sessionToken } from './sessionStore';
 
-let csrfToken: string | null = null;
-let csrfFetchPromise: Promise<string | null> | null = null;
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
+
 let sessionExpired = false;
 let basePathPrefix = '';
 
@@ -30,39 +29,6 @@ export interface HttpRequestOptions {
   params?: unknown;
   timeout?: number;
   signal?: AbortSignal;
-}
-
-function readMetaToken(): string | null {
-  return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || null;
-}
-
-async function fetchCsrfToken(): Promise<string | null> {
-  try {
-    const res = await fetch(basePathPrefix + CSRF_TOKEN_PATH, {
-      method: 'GET',
-      credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { success?: boolean; obj?: unknown } | null;
-    return json?.success && typeof json.obj === 'string' ? json.obj : null;
-  } catch {
-    return null;
-  }
-}
-
-async function ensureCsrfToken(): Promise<string | null> {
-  if (csrfToken) return csrfToken;
-  const meta = readMetaToken();
-  if (meta) {
-    csrfToken = meta;
-    return csrfToken;
-  }
-  if (!csrfFetchPromise) csrfFetchPromise = fetchCsrfToken();
-  const fetched = await csrfFetchPromise;
-  csrfFetchPromise = null;
-  if (fetched) csrfToken = fetched;
-  return csrfToken;
 }
 
 function encodeForm(data: unknown): string {
@@ -117,7 +83,6 @@ async function performFetch(
   url: string,
   data: unknown,
   options: HttpRequestOptions,
-  csrfOverride?: string,
 ): Promise<Response> {
   const upper = method.toUpperCase();
   const headers = new Headers(options.headers);
@@ -139,10 +104,8 @@ async function performFetch(
     }
   }
 
-  if (!SAFE_METHODS.has(upper)) {
-    const token = csrfOverride ?? (await ensureCsrfToken());
-    if (token) headers.set('X-CSRF-Token', token);
-  }
+  const token = sessionToken();
+  if (token) headers.set(SESSION_HEADER, token);
 
   const query = encodeForm(options.params);
   const fullUrl = basePathPrefix + appendQuery(url, query);
@@ -172,20 +135,13 @@ export async function httpRequest(
   data?: unknown,
   options: HttpRequestOptions = {},
 ): Promise<HttpResponse> {
-  let res = await performFetch(method, url, data, options);
-
-  if (res.status === 403 && !SAFE_METHODS.has(method.toUpperCase())) {
-    csrfToken = null;
-    const fresh = await fetchCsrfToken();
-    if (fresh) {
-      csrfToken = fresh;
-      res = await performFetch(method, url, data, options, fresh);
-    }
-  }
+  const res = await performFetch(method, url, data, options);
+  applySessionHeaders(res.headers);
 
   if (res.status === 401) {
     if (!sessionExpired) {
       sessionExpired = true;
+      clearSession();
       window.location.replace(window.X_UI_BASE_PATH || basePathPrefix || '/');
     }
     return new Promise<HttpResponse>(() => {});
@@ -210,6 +166,4 @@ export function setupHttp(): void {
     typeof basePath === 'string' && basePath !== '' && basePath !== '/'
       ? basePath.replace(/\/$/, '')
       : '';
-
-  csrfToken = readMetaToken();
 }

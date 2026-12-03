@@ -1098,6 +1098,26 @@ type ClientRecord struct {
 
 func (ClientRecord) TableName() string { return "clients" }
 
+// WebSession is one browser login. The browser keeps the token; the panel keeps only its
+// hash, so a database leak hands out no live session.
+type WebSession struct {
+	Id        int    `gorm:"primaryKey;autoIncrement"`
+	UserId    int    `gorm:"index;not null"`
+	TokenHash string `gorm:"column:token_hash;uniqueIndex;not null"`
+	// PrevHash is the token the last rotation replaced, still accepted until PrevUntil for
+	// requests that were already in flight.
+	PrevHash  string `gorm:"column:prev_hash;index"`
+	PrevUntil int64
+	// Epoch is the user's LoginEpoch at login: a password change ends every older session.
+	Epoch      int64
+	CreatedAt  int64
+	RotatedAt  int64
+	LastSeenAt int64
+	ExpiresAt  int64 `gorm:"index"`
+}
+
+func (WebSession) TableName() string { return "web_sessions" }
+
 func (r *ClientRecord) BeforeSave(*gorm.DB) error {
 	legacy, ranged, err := splitKeepAliveStorage(r.KeepAlive)
 	if err != nil {

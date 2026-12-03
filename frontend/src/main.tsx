@@ -10,6 +10,7 @@ import '@/styles/page-shell.css';
 import '@/styles/page-cards.css';
 
 import { setupHttp } from '@/api/http-init';
+import { readSession } from '@/api/sessionStore';
 import { readyI18n } from '@/i18n/react';
 import { AntdRootConfig } from '@/i18n/AntdRootConfig';
 import { ThemeProvider } from '@/hooks/useTheme';
@@ -43,6 +44,10 @@ window.addEventListener('vite:preloadError', (event) => {
 });
 
 setupHttp();
+// The shell is served to anyone; without a stored session there is nothing to show but login.
+if (!readSession()) {
+  window.location.replace(window.X_UI_BASE_PATH || '/');
+}
 
 const messageContainer = document.getElementById('message');
 if (messageContainer) {

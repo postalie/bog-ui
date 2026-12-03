@@ -15,6 +15,7 @@ import {
 } from '@ant-design/icons';
 
 import { HttpUtil } from '@/utils';
+import { clearSession } from '@/api/sessionStore';
 import { formatPanelVersion } from '@/lib/panel-version';
 import { themeModeKey, useTheme } from '@/hooks/useTheme';
 import { usePulse } from '@/hooks/usePulse';
@@ -277,6 +278,7 @@ export default function TopNav() {
     }
     if (key === 'logout') {
       await HttpUtil.post('/logout');
+      clearSession();
       window.location.href = window.X_UI_BASE_PATH || '/';
     }
   };

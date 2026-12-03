@@ -1,40 +1,138 @@
+// Package session authenticates browser logins. The browser keeps the session token in
+// localStorage and sends it in a header; the panel stores only the token's hash.
 package session
 
 import (
-	"encoding/gob"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"net/http"
+	"strconv"
+	"strings"
+	"sync/atomic"
 	"time"
+
+	"github.com/gin-gonic/gin"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
-
-	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
 )
 
 const (
-	loginUserKey      = "LOGIN_USER"
-	loginEpochKey     = "LOGIN_EPOCH"
-	apiAuthUserKey    = "api_auth_user"
-	sessionCookieName = "3x-ui"
+	// HeaderName carries the session token on every request.
+	HeaderName = "X-Sid"
+	// RotateHeader hands the browser a new token (and ExpiresHeader its idle deadline, unix ms);
+	// the browser stores it and drops the old one.
+	RotateHeader  = "X-Sid-Rotate"
+	ExpiresHeader = "X-Sid-Expires"
+	// WebSocketProtocolPrefix carries the token for a WebSocket, which cannot set headers.
+	WebSocketProtocolPrefix = "sid."
+
+	rotateEvery = 30 * time.Minute
+	rotateGrace = 2 * time.Minute
+	// touchEvery throttles the idle-deadline write to one per minute per session.
+	touchEvery = time.Minute
+
+	apiAuthUserKey  = "api_auth_user"
+	loginUserKey    = "session_user"
+	loginSessionKey = "session_row"
+	// legacyCookieName is the cookie sessions used to live in; it is expired on sight.
+	legacyCookieName = "3x-ui"
 )
 
+var idleLimit atomic.Int64
+
 func init() {
-	gob.Register(model.User{})
+	idleLimit.Store(int64(6 * time.Hour))
 }
 
+// SetIdleLimit sets how long a session lives without a request; every request extends it.
+func SetIdleLimit(limit time.Duration) {
+	if limit > 0 {
+		idleLimit.Store(int64(limit))
+	}
+}
+
+func idle() time.Duration { return time.Duration(idleLimit.Load()) }
+
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
+}
+
+func newToken() (string, error) {
+	var b [32]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:]), nil
+}
+
+// TokenFromRequest reads the token from the header, or from the WebSocket subprotocol list.
+func TokenFromRequest(c *gin.Context) string {
+	if token := strings.TrimSpace(c.GetHeader(HeaderName)); token != "" {
+		return token
+	}
+	for _, field := range c.Request.Header.Values("Sec-WebSocket-Protocol") {
+		for _, protocol := range strings.Split(field, ",") {
+			if token, ok := strings.CutPrefix(strings.TrimSpace(protocol), WebSocketProtocolPrefix); ok {
+				return token
+			}
+		}
+	}
+	return ""
+}
+
+func announce(c *gin.Context, token string, expiresAt time.Time) {
+	c.Header(RotateHeader, token)
+	c.Header(ExpiresHeader, strconv.FormatInt(expiresAt.UnixMilli(), 10))
+}
+
+func dropLegacyCookie(c *gin.Context) {
+	if _, err := c.Request.Cookie(legacyCookieName); err != nil {
+		return
+	}
+	for _, path := range []string{c.GetString("base_path"), "/"} {
+		if path == "" {
+			continue
+		}
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name: legacyCookieName, Value: "", Path: path, MaxAge: -1, Expires: time.Unix(0, 0),
+			HttpOnly: true, Secure: c.Request.TLS != nil, SameSite: http.SameSiteLaxMode,
+		})
+	}
+}
+
+// SetLoginUser starts a session for user and hands its token to the browser in RotateHeader.
 func SetLoginUser(c *gin.Context, user *model.User) error {
 	if user == nil {
 		return nil
 	}
-	s := sessions.Default(c)
-	// Anyone can mint the anonymous session this request carried and plant it in a browser,
-	// so nothing in it, the CSRF token above all, outlives the privilege change.
-	s.Clear()
-	s.Set(loginUserKey, user.Id)
-	s.Set(loginEpochKey, user.LoginEpoch)
-	return s.Save()
+	token, err := newToken()
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	row := model.WebSession{
+		UserId: user.Id, TokenHash: hashToken(token), Epoch: user.LoginEpoch,
+		CreatedAt: now.Unix(), RotatedAt: now.Unix(), LastSeenAt: now.Unix(),
+		ExpiresAt: now.Add(idle()).Unix(),
+	}
+	db := database.GetDB()
+	// Sessions nobody came back to are swept here, on the rare write that adds one.
+	if err := db.Where("expires_at < ?", now.Unix()).Delete(&model.WebSession{}).Error; err != nil {
+		logger.Warning("session: sweep expired sessions:", err)
+	}
+	if err := db.Create(&row).Error; err != nil {
+		return err
+	}
+	c.Set(loginUserKey, user)
+	c.Set(loginSessionKey, &row)
+	announce(c, token, now.Add(idle()))
+	dropLegacyCookie(c)
+	return nil
 }
 
 func SetAPIAuthUser(c *gin.Context, user *model.User) {
@@ -44,110 +142,81 @@ func SetAPIAuthUser(c *gin.Context, user *model.User) {
 	c.Set(apiAuthUserKey, user)
 }
 
+// GetLoginUser resolves the request's session, extends it, and rotates its token when due.
 func GetLoginUser(c *gin.Context) *model.User {
 	if v, ok := c.Get(apiAuthUserKey); ok {
 		if u, ok2 := v.(*model.User); ok2 {
 			return u
 		}
 	}
-	s := sessions.Default(c)
-	obj := s.Get(loginUserKey)
-	if obj == nil {
+	if v, ok := c.Get(loginUserKey); ok {
+		u, _ := v.(*model.User)
+		return u
+	}
+	user := resolve(c)
+	c.Set(loginUserKey, user)
+	return user
+}
+
+func resolve(c *gin.Context) *model.User {
+	token := TokenFromRequest(c)
+	if token == "" {
 		return nil
 	}
-	userID, ok := sessionUserID(obj)
-	if !ok {
-		s.Delete(loginUserKey)
-		s.Delete(loginEpochKey)
-		if err := s.Save(); err != nil {
-			logger.Warning("session: failed to drop stale user payload:", err)
-		}
+	db := database.GetDB()
+	if db == nil {
 		return nil
 	}
-	if legacyUserID, ok := legacySessionUserID(obj); ok {
-		s.Set(loginUserKey, legacyUserID)
-		if err := s.Save(); err != nil {
-			logger.Warning("session: failed to migrate legacy user payload:", err)
-		}
-	}
-	user, err := getUserByID(userID)
+	now := time.Now()
+	hash := hashToken(token)
+	var row model.WebSession
+	err := db.Where("token_hash = ? OR (prev_hash = ? AND prev_until > ?)", hash, hash, now.Unix()).
+		Take(&row).Error
 	if err != nil {
-		logger.Warning("session: failed to load user:", err)
-		s.Delete(loginUserKey)
-		s.Delete(loginEpochKey)
-		if saveErr := s.Save(); saveErr != nil {
-			logger.Warning("session: failed to drop missing user:", saveErr)
-		}
 		return nil
 	}
-	if !sessionEpochMatches(s.Get(loginEpochKey), user.LoginEpoch) {
-		s.Delete(loginUserKey)
-		s.Delete(loginEpochKey)
-		if saveErr := s.Save(); saveErr != nil {
-			logger.Warning("session: failed to drop stale epoch:", saveErr)
-		}
+	if row.ExpiresAt <= now.Unix() {
+		db.Delete(&model.WebSession{}, row.Id)
 		return nil
+	}
+	user, err := getUserByID(row.UserId)
+	if err != nil || user.LoginEpoch != row.Epoch {
+		db.Delete(&model.WebSession{}, row.Id)
+		return nil
+	}
+	c.Set(loginSessionKey, &row)
+
+	expires := now.Add(idle())
+	// Only a request with the current token rotates; the conditional update lets one of
+	// several parallel requests win, so the browser never stores a token that lost.
+	if row.TokenHash == hash && now.Sub(time.Unix(row.RotatedAt, 0)) >= rotateEvery {
+		next, err := newToken()
+		if err == nil {
+			res := db.Model(&model.WebSession{}).
+				Where("id = ? AND token_hash = ?", row.Id, hash).
+				Updates(map[string]any{
+					"token_hash": hashToken(next), "prev_hash": hash,
+					"prev_until": now.Add(rotateGrace).Unix(), "rotated_at": now.Unix(),
+					"last_seen_at": now.Unix(), "expires_at": expires.Unix(),
+				})
+			if res.Error == nil && res.RowsAffected == 1 {
+				announce(c, next, expires)
+				return user
+			}
+		}
+	}
+	if now.Sub(time.Unix(row.LastSeenAt, 0)) >= touchEvery {
+		if err := db.Model(&model.WebSession{}).Where("id = ?", row.Id).
+			Updates(map[string]any{"last_seen_at": now.Unix(), "expires_at": expires.Unix()}).Error; err != nil {
+			logger.Warning("session: extend session:", err)
+		}
+		c.Header(ExpiresHeader, strconv.FormatInt(expires.UnixMilli(), 10))
 	}
 	return user
 }
 
-func sessionEpochMatches(cookieVal any, userEpoch int64) bool {
-	var got int64
-	switch v := cookieVal.(type) {
-	case nil:
-	case int64:
-		got = v
-	case int:
-		got = int64(v)
-	case int32:
-		got = int64(v)
-	case float64:
-		got = int64(v)
-	default:
-		return false
-	}
-	return got == userEpoch
-}
-
 func IsLogin(c *gin.Context) bool {
 	return GetLoginUser(c) != nil
-}
-
-func sessionUserID(obj any) (int, bool) {
-	switch v := obj.(type) {
-	case int:
-		return v, v > 0
-	case int64:
-		return int(v), v > 0
-	case int32:
-		return int(v), v > 0
-	case float64:
-		id := int(v)
-		return id, v == float64(id) && id > 0
-	case model.User:
-		return v.Id, v.Id > 0
-	case *model.User:
-		if v == nil {
-			return 0, false
-		}
-		return v.Id, v.Id > 0
-	default:
-		return 0, false
-	}
-}
-
-func legacySessionUserID(obj any) (int, bool) {
-	switch v := obj.(type) {
-	case model.User:
-		return v.Id, v.Id > 0
-	case *model.User:
-		if v == nil {
-			return 0, false
-		}
-		return v.Id, v.Id > 0
-	default:
-		return 0, false
-	}
 }
 
 func getUserByID(id int) (*model.User, error) {
@@ -162,35 +231,16 @@ func getUserByID(id int) (*model.User, error) {
 	return user, nil
 }
 
+// ClearSession ends the request's session on the server; the browser forgets its token.
 func ClearSession(c *gin.Context) error {
-	s := sessions.Default(c)
-	s.Clear()
-	cookiePath := c.GetString("base_path")
-	if cookiePath == "" {
-		cookiePath = "/"
+	dropLegacyCookie(c)
+	token := TokenFromRequest(c)
+	if token == "" {
+		return nil
 	}
-	secure := c.Request.TLS != nil
-	s.Options(sessions.Options{
-		Path:     cookiePath,
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   secure,
-		SameSite: http.SameSiteLaxMode,
-	})
-	if err := s.Save(); err != nil {
-		return err
-	}
-	if cookiePath != "/" {
-		http.SetCookie(c.Writer, &http.Cookie{
-			Name:     sessionCookieName,
-			Value:    "",
-			Path:     "/",
-			MaxAge:   -1,
-			Expires:  time.Unix(0, 0),
-			HttpOnly: true,
-			Secure:   secure,
-			SameSite: http.SameSiteLaxMode,
-		})
-	}
-	return nil
+	hash := hashToken(token)
+	c.Set(loginUserKey, (*model.User)(nil))
+	return database.GetDB().
+		Where("token_hash = ? OR prev_hash = ?", hash, hash).
+		Delete(&model.WebSession{}).Error
 }

@@ -171,13 +171,13 @@ export const sections: readonly Section[] = [
     id: 'authentication',
     title: 'Authentication',
     description:
-      'Two authentication modes are supported. UI sessions use a cookie set by the login endpoint. Programmatic clients (bots, scripts, remote panels) authenticate with a Bearer token taken from Settings → Security → API Token. Both work for every endpoint under /panel/api/*.',
+      'Two authentication modes are supported. UI sessions use a session token: POST /login returns it in the X-Sid-Rotate response header, and every later request sends it in X-Sid. The session lasts while it is used (sessionMaxAge minutes without a request ends it), and about every 30 minutes a response rotates the token through the same X-Sid-Rotate header; the replaced one keeps working for two minutes. Programmatic clients (bots, scripts, remote panels) authenticate with a Bearer token taken from Settings → Security → API Token. Both work for every endpoint under /panel/api/*.',
     endpoints: [
       {
         method: 'POST',
         path: '/login',
         summary:
-          'Authenticate with username + password and receive a session cookie. Required before any cookie-based API call.',
+          'Authenticate with username + password. The session token comes back in the X-Sid-Rotate response header (its idle deadline in X-Sid-Expires, unix ms); send it as X-Sid afterwards.',
         params: [
           {
             name: 'username',
@@ -206,15 +206,8 @@ export const sections: readonly Section[] = [
       {
         method: 'POST',
         path: '/logout',
-        summary: 'Clear the session cookie. Requires the CSRF header for browser sessions.',
+        summary: 'End the session named by the X-Sid header.',
         response: '{\n  "success": true\n}',
-      },
-      {
-        method: 'GET',
-        path: '/csrf-token',
-        summary:
-          'Mint a CSRF token for the current session. The SPA replays it in the X-CSRF-Token header on unsafe requests. Bearer-token callers can skip this — the middleware short-circuits CSRF for authenticated API requests.',
-        response: '{\n  "success": true,\n  "obj": "csrf-token-string"\n}',
       },
       {
         method: 'GET',
@@ -3470,20 +3463,20 @@ export const sections: readonly Section[] = [
     id: 'websocket',
     title: 'WebSocket',
     description:
-      'Real-time status updates via WebSocket. Connect once at <code>ws://<panel>/ws</code> to receive a stream of JSON messages without polling. Requires an authenticated session cookie (Bearer token auth is not supported). Each message has a <code>type</code> field that identifies the payload shape.',
+      'Real-time status updates via WebSocket. Connect once at <code>ws://<panel>/ws</code> to receive a stream of JSON messages without polling. Requires a session token, offered as the WebSocket subprotocol <code>sid.&lt;token&gt;</code> (browsers cannot set headers on a WebSocket; Bearer token auth is not supported). Each message has a <code>type</code> field that identifies the payload shape.',
     endpoints: [
       {
         method: 'GET',
         path: '/ws',
         summary:
-          'Upgrade an HTTP connection to a WebSocket. Requires an authenticated session cookie (Bearer token auth is not supported here). Returns 101 Switching Protocols on success. The server then pushes JSON messages described below.',
+          'Upgrade an HTTP connection to a WebSocket. Requires a session token, offered as the subprotocol <code>sid.&lt;token&gt;</code> (Bearer token auth is not supported here). Returns 101 Switching Protocols on success. The server then pushes JSON messages described below.',
         responses: {
           '101': {
             description: 'Switching Protocols. WebSocket messages use WebSocketEnvelope.',
           },
-          '401': { description: 'No authenticated panel session cookie.' },
+          '401': { description: 'No valid session token.' },
         },
-        security: [{ cookieAuth: [] }],
+        security: [{ sessionAuth: [] }],
       },
     ],
   },

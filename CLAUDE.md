@@ -61,7 +61,7 @@ file locations when it can answer in one hop.
     node sync); subpackages tgbot/, discord/, email/, outbound/, panel/, integration/.
   - `job/` — 19 cron jobs (traffic, fail2ban IP-limit, node heartbeat/sync, LDAP,
     CPU/memory watchdogs, …); full table in `docs/architecture.md` §5.4.
-  - `middleware/`, `entity/`, `global/`, `session/` (CSRF), `network/`,
+  - `middleware/`, `entity/`, `global/`, `session/` (header session tokens, hashed in `web_sessions`), `network/`,
     `runtime/` (master/sub-node over mTLS), `websocket/`.
   - `mcp/` — MCP server at `POST /panel/api/mcp` (official go-sdk, stateless).
     Tools never call services: each re-enters the router via `dispatcher.call`

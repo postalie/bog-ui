@@ -1,3 +1,4 @@
+import { SESSION_WS_PROTOCOL_PREFIX, sessionToken } from './sessionStore';
 type WebSocketListener = (...args: unknown[]) => void;
 
 interface WebSocketMessage {
@@ -86,7 +87,11 @@ export class WebSocketClient {
     const url = this.#buildUrl();
     let socket: WebSocket;
     try {
-      socket = new WebSocket(url);
+      // A WebSocket cannot carry headers, so the session token rides as a subprotocol.
+      const token = sessionToken();
+      socket = token
+        ? new WebSocket(url, [SESSION_WS_PROTOCOL_PREFIX + token])
+        : new WebSocket(url);
     } catch (err) {
       console.error('WebSocket: failed to construct connection', err);
       this.#emit('error', err);

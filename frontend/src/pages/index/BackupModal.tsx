@@ -1,9 +1,11 @@
+import { SESSION_HEADER, applySessionHeaders, sessionToken } from '@/api/sessionStore';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, Modal } from 'antd';
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
+import { getMessage } from '@/utils/messageBus';
 import './BackupModal.css';
 
 interface BusyEvent {
@@ -28,12 +30,34 @@ export default function BackupModal({
   const isPostgres = window.X_UI_DB_TYPE === 'postgres';
   const [keepHostSettings, setKeepHostSettings] = useState(true);
 
+  // A plain link would carry no session header, so the file is fetched and saved from memory.
+  async function download(path: string) {
+    const token = sessionToken();
+    const res = await fetch((window.X_UI_BASE_PATH || '/') + path, {
+      headers: token ? { [SESSION_HEADER]: token } : {},
+    });
+    applySessionHeaders(res.headers);
+    if (!res.ok) {
+      getMessage().error(t('somethingWentWrong'));
+      return;
+    }
+    const disposition = res.headers.get('content-disposition') ?? '';
+    const name =
+      /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? path.split('/').pop() ?? 'download';
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   function exportDb() {
-    window.location.href = (window.X_UI_BASE_PATH || '') + 'panel/api/server/getDb';
+    void download('panel/api/server/getDb');
   }
 
   function exportMigration() {
-    window.location.href = (window.X_UI_BASE_PATH || '') + 'panel/api/server/getMigration';
+    void download('panel/api/server/getMigration');
   }
 
   function importDb() {

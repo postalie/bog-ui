@@ -12,7 +12,7 @@ export class AllSetting {
   webCertFile = '';
   webKeyFile = '';
   webBasePath = '/';
-  sessionMaxAge = 360;
+  sessionMaxAge = 43200;
   publicIpRefreshMinutes = 5;
   publicIpv6Detect = true;
   publicIpv4Override = '';

@@ -5,6 +5,7 @@ import { KeyOutlined, LockOutlined, TranslationOutlined, UserOutlined } from '@a
 
 import { FormProvider, useForm } from 'react-hook-form';
 import { HttpUtil, LanguageManager } from '@/utils';
+import { readSession } from '@/api/sessionStore';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
 import BogMark from '@/layouts/BogMark';
@@ -47,6 +48,11 @@ export default function LoginPage() {
   const [lang, setLang] = useState<string>(() => LanguageManager.getLanguage());
 
   useEffect(() => {
+    // A stored session goes straight on; the panel bounces back here if it no longer works.
+    if (readSession()) {
+      window.location.replace(basePath + 'panel/');
+      return;
+    }
     let cancelled = false;
     (async () => {
       const msg = await HttpUtil.post('/getTwoFactorEnable');

@@ -88,7 +88,13 @@ func (w *WebSocketController) HandleWebSocket(c *gin.Context) {
 		return
 	}
 
-	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
+	// The browser offered its session token as a subprotocol; a client that offers protocols
+	// closes the socket unless the server picks one of them.
+	var reply http.Header
+	if token := session.TokenFromRequest(c); token != "" && c.GetHeader(session.HeaderName) == "" {
+		reply = http.Header{"Sec-WebSocket-Protocol": {session.WebSocketProtocolPrefix + token}}
+	}
+	conn, err := upgrader.Upgrade(c.Writer, c.Request, reply)
 	if err != nil {
 		logger.Error("Failed to upgrade WebSocket connection:", err)
 		return

@@ -91,9 +91,9 @@ Browser (React, fetch)
   → POST {basePath}/panel/api/...
     → Gin engine (internal/web/web.go: initRouter)
       → middleware chain: SecurityHeaders → MaxBodyBytes (10 MiB; importDB exempt)
-                          → [DomainValidator, if webDomain set] → gzip → sessions("3x-ui")
+                          → [DomainValidator, if webDomain set] → gzip
                           → base-path/cache-control context → Localizer
-                          → API routes add: ConfigEnvelope (zstd + SHA-256) → CSRF
+                          → API routes add: ConfigEnvelope (zstd + SHA-256); auth = X-Sid session token or Bearer API token
         → Controller (internal/web/controller/*.go)   // HTTP concerns only: bind, validate, respond
           → Service (internal/web/service/*.go)        // business logic + transactions
             → GORM → DB (internal/database)            // persistence
@@ -171,8 +171,8 @@ node heartbeat every 5s, periodic traffic resets (hourly/daily/weekly/monthly). 
 │   │   │   ├── server.go       #   /panel/api/server  (status, xray version, certs, logs, DB import/export)
 │   │   │   ├── setting.go      #   /panel/api/setting (settings + API tokens)
 │   │   │   ├── xray_setting.go #   /panel/api/xray    (raw Xray config editor, WARP/Nord/PIA, geodata)
-│   │   │   ├── api.go          #   /panel/api gateway (token auth, envelope + CSRF wiring)
-│   │   │   ├── index.go        #   login/logout/csrf/2FA
+│   │   │   ├── api.go          #   /panel/api gateway (session/token auth, envelope wiring)
+│   │   │   ├── index.go        #   login/logout/2FA
 │   │   │   ├── spa.go          #   SPA fallback for /panel UI routes
 │   │   │   └── websocket.go    #   WS upgrade endpoint
 │   │   ├── service/            # ⭐⭐ Business logic. This is where most real work happens.
@@ -226,7 +226,7 @@ node heartbeat every 5s, periodic traffic resets (hourly/daily/weekly/monthly). 
 │   │   │   └── manager.go      #   RuntimeFor(nodeID) → picks Local or Remote
 │   │   ├── job/               # Cron job structs (one file per job — see §5.4)
 │   │   ├── middleware/        # Gin middleware: security.go (headers/HSTS), bodylimit.go,
-│   │   │                      #   domainValidator.go, validate.go (CSRF), config_envelope.go
+│   │   │                      #   domainValidator.go, validate.go, config_envelope.go
 │   │   ├── global/           # Global singletons: web server + sub server handles, restart hook
 │   │   ├── network/          # Custom net listeners (e.g. proxy-protocol aware)
 │   │   ├── session/          # Session/cookie helpers
@@ -529,7 +529,7 @@ for AutoMigrate in `internal/database/db.go`.
 | Subscription **host overrides** not applied                                       | `service/host.go`, `sub/host_sub.go`                                         | model `Host`, `frontend/src/pages/hosts/`                                                           |
 | **External subscription** import/aggregation                                      | `sub/external_subscription.go`, `sub/external_config.go`                     | `sub/clash_external.go`                                                                             |
 | **Settings** not saving / defaults                                                | `service/setting.go`, `controller/setting.go`                                | model `Setting`                                                                                     |
-| **Login / 2FA / sessions / CSRF**                                                 | `controller/index.go`, `service/panel/user.go`, `middleware/`                | `session/`                                                                                          |
+| **Login / 2FA / sessions**                                                 | `controller/index.go`, `service/panel/user.go`, `middleware/`                | `session/`                                                                                          |
 | **API tokens**                                                                    | `service/panel/api_token.go`, `controller/setting.go`                        | model `ApiToken`                                                                                    |
 | **Port conflict** on inbound add                                                  | `service/port_conflict.go`                                                   | `controller/inbound.go`                                                                             |
 | **Fallbacks** (shared 443, SNI routing)                                           | `service/fallback.go`, `controller/inbound.go`                               | model `InboundFallback`                                                                             |

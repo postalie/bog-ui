@@ -86,7 +86,7 @@ var defaultValueMap = map[string]string{
 	"nodeMtlsClientCertSha256":    "",
 	"nodeMtlsClientCAPem":         "",
 	"webBasePath":                 normalizeBasePath(getEnv("XUI_INIT_WEB_BASE_PATH", "/")),
-	"sessionMaxAge":               "360",
+	"sessionMaxAge":               "43200",
 	"publicIpRefreshMinutes":      "5",
 	"publicIpv6Detect":            "true",
 	"publicIpv4Override":          "",

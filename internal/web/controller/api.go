@@ -213,9 +213,8 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	api.Use(a.checkAPIAuth)
 	api.Use(a.enforceTokenScope)
 	// Decode + verify the node config envelope (zstd + X-Config-Sha256) and
-	// advertise support, before CSRF/handlers read the body.
+	// advertise support, before handlers read the body.
 	api.Use(middleware.ConfigEnvelopeMiddleware())
-	api.Use(middleware.CSRFMiddleware(getRemoteIp))
 
 	api.GET("/openapi.json", ServeOpenAPISpec)
 
