@@ -332,3 +332,80 @@
     font-size: 12px;
   }
 }
+
+.setup-choice-column.ant-radio-group {
+  grid-template-columns: 1fr;
+}
+
+.setup-choice .ant-radio-button-wrapper-disabled,
+.setup-choice .ant-radio-button-wrapper-disabled:hover {
+  opacity: 0.45;
+  border-color: var(--bog-line);
+  cursor: not-allowed;
+}
+
+.setup-lang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--bog-text-2);
+}
+
+.setup-lang .ant-select {
+  min-width: 200px;
+}
+
+.setup-welcome-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-welcome-list li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--bog-radius-sm);
+  border: 1px solid var(--bog-line);
+  background: var(--bog-surface);
+  animation: setup-enter 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.setup-welcome-list li:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.setup-welcome-list li:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.setup-welcome-list li:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.setup-welcome-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--bog-accent-soft);
+  color: var(--bog-accent-2);
+  font-size: 16px;
+}
+
+.setup-welcome-list b {
+  display: block;
+  color: var(--bog-text);
+}
+
+.setup-welcome-text {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--bog-text-2);
+}

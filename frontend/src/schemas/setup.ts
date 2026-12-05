@@ -21,6 +21,7 @@ export const SetupStateSchema = z.object({
   outbounds: z.array(z.string()).catch([]),
   balancers: z.array(z.string()).catch([]),
   frontInboundId: z.number().catch(0),
+  postgresAvailable: z.boolean().catch(false),
 });
 export type SetupState = z.infer<typeof SetupStateSchema>;
 
@@ -41,7 +42,13 @@ export type SetupFrontResult = z.infer<typeof SetupFrontResultSchema>;
 export const SetupFinishSchema = z.object({
   username: z.string().catch(''),
   restarting: z.boolean().catch(false),
+  databaseError: z.string().catch(''),
 });
+
+export const SetupDsnSchema = z
+  .string()
+  .trim()
+  .regex(/^postgres(ql)?:\/\/\S+$/, 'bog.setup.errDsn');
 
 export const SetupSubDomainSchema = z
   .string()

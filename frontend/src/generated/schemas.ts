@@ -6222,6 +6222,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "panel.example.com",
         "type": "string"
       },
+      "postgresAvailable": {
+        "description": "PostgresAvailable: this host can install PostgreSQL and switch to it (systemd, x-ui menu).",
+        "example": true,
+        "type": "boolean"
+      },
       "publicIPv4": {
         "example": "203.0.113.10",
         "type": "string"
@@ -6255,6 +6260,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "nginxFrontPort",
       "outbounds",
       "panelDomain",
+      "postgresAvailable",
       "publicIPv4",
       "publicIPv6",
       "realityTargets",

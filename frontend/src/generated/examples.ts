@@ -1605,6 +1605,7 @@ export const EXAMPLES: Record<string, unknown> = {
       "blocked"
     ],
     "panelDomain": "panel.example.com",
+    "postgresAvailable": true,
     "publicIPv4": "203.0.113.10",
     "publicIPv6": "2001:db8::10",
     "realityTargets": [

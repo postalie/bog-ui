@@ -6248,6 +6248,11 @@
             "example": "panel.example.com",
             "type": "string"
           },
+          "postgresAvailable": {
+            "description": "PostgresAvailable: this host can install PostgreSQL and switch to it (systemd, x-ui menu).",
+            "example": true,
+            "type": "boolean"
+          },
           "publicIPv4": {
             "example": "203.0.113.10",
             "type": "string"
@@ -6281,6 +6286,7 @@
           "nginxFrontPort",
           "outbounds",
           "panelDomain",
+          "postgresAvailable",
           "publicIPv4",
           "publicIPv6",
           "realityTargets",
@@ -7319,6 +7325,7 @@
                       "blocked"
                     ],
                     "panelDomain": "panel.example.com",
+                    "postgresAvailable": true,
                     "publicIPv4": "203.0.113.10",
                     "publicIPv6": "2001:db8::10",
                     "realityTargets": [
@@ -7492,6 +7499,51 @@
         "security": []
       }
     },
+    "/setup/api/database": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). Choose the database: sqlite keeps the installed SQLite; external checks a PostgreSQL DSN right away; local installs PostgreSQL on this server in a job (poll /setup/api/job/:id). The data moves to PostgreSQL when the setup finishes.",
+        "operationId": "post_setup_api_database",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "mode": "external",
+                "dsn": "postgres://xui:secret@127.0.0.1:5432/xui?sslmode=disable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/setup/api/front": {
       "post": {
         "tags": [
@@ -7548,7 +7600,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when a domain changed and the panel restarts to apply it.",
+        "summary": "First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when the panel restarts to apply a changed domain or to move onto the chosen PostgreSQL; obj.databaseError explains a switch that could not start.",
         "operationId": "post_setup_api_finish",
         "responses": {
           "200": {
@@ -7571,7 +7623,8 @@
                   "success": true,
                   "obj": {
                     "username": "admin",
-                    "restarting": false
+                    "restarting": false,
+                    "databaseError": ""
                   }
                 }
               }

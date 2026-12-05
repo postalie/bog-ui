@@ -18,6 +18,8 @@ import { forgetSetupToken, setupPost, takeSetupToken } from './setupApi';
 import StepDomain from './StepDomain';
 import StepCredentials from './StepCredentials';
 import StepFront from './StepFront';
+import StepWelcome from './StepWelcome';
+import StepDatabase, { type DatabaseChoice } from './StepDatabase';
 import '../login/LoginPage.css';
 import './SetupPage.css';
 
@@ -26,7 +28,15 @@ const SETUP_THEME = buildAntdThemeConfig(true, false);
 const GLOBE_SPARKS = 24;
 const RESTART_POLL_MS = 1500;
 
-type Phase = 'loading' | 'badToken' | 'error' | 'wizard' | 'finishing' | 'restarting';
+type Phase =
+  | 'loading'
+  | 'badToken'
+  | 'error'
+  | 'welcome'
+  | 'wizard'
+  | 'finishing'
+  | 'restarting'
+  | 'dbWarning';
 
 // Waits for the panel to answer again after the restart a domain change needs.
 async function waitForPanel(): Promise<void> {
@@ -49,6 +59,8 @@ export default function SetupPage() {
   const [error, setError] = useState('');
   const [state, setState] = useState<SetupState | null>(null);
   const [step, setStep] = useState(0);
+  const [database, setDatabase] = useState<DatabaseChoice>('sqlite');
+  const [restartPending, setRestartPending] = useState(false);
   const [username, setUsername] = useState('');
   const [front, setFront] = useState<SetupFrontResult | null>(null);
 
@@ -86,7 +98,7 @@ export default function SetupPage() {
         return;
       }
       setState(reply.data);
-      setPhase('wizard');
+      setPhase('welcome');
     })();
     return () => {
       cancelled = true;
@@ -111,7 +123,17 @@ export default function SetupPage() {
       return;
     }
     forgetSetupToken();
-    if (reply.data.restarting) {
+    if (reply.data.databaseError) {
+      setError(reply.data.databaseError);
+      setRestartPending(reply.data.restarting);
+      setPhase('dbWarning');
+      return;
+    }
+    await enterPanel(reply.data.restarting);
+  };
+
+  const enterPanel = async (restarting: boolean) => {
+    if (restarting) {
       setPhase('restarting');
       await waitForPanel();
     }
@@ -121,9 +143,15 @@ export default function SetupPage() {
   const steps = [
     { key: 'domain', title: t('bog.setup.stepDomain') },
     { key: 'credentials', title: t('bog.setup.stepCredentials') },
+    { key: 'database', title: t('bog.setup.stepDatabase') },
     { key: 'front', title: t('bog.setup.stepFront') },
     { key: 'done', title: t('bog.setup.stepDone') },
   ];
+  const databaseLabel = {
+    sqlite: t('bog.setup.dbSqlite'),
+    local: t('bog.setup.dbLocal'),
+    external: t('bog.setup.dbExternal'),
+  }[database];
 
   let body: ReactNode;
   if (phase === 'loading') {
@@ -151,6 +179,21 @@ export default function SetupPage() {
         <Alert type="error" showIcon title={t('bog.setup.loadFailed')} description={error} />
         <Button size="large" block onClick={reload}>
           {t('bog.setup.retry')}
+        </Button>
+      </div>
+    );
+  } else if (phase === 'welcome' && state) {
+    body = (
+      <div className="setup-panel">
+        <StepWelcome state={state} onStart={() => setPhase('wizard')} />
+      </div>
+    );
+  } else if (phase === 'dbWarning') {
+    body = (
+      <div className="setup-step">
+        <Alert type="warning" showIcon title={t('bog.setup.dbSwitchFailed')} description={error} />
+        <Button type="primary" size="large" block onClick={() => void enterPanel(restartPending)}>
+          {t('bog.setup.openPanel')}
         </Button>
       </div>
     );
@@ -191,16 +234,26 @@ export default function SetupPage() {
             />
           )}
           {step === 2 && (
-            <StepFront
+            <StepDatabase
               token={token}
               state={state}
-              onDone={(result) => {
-                setFront(result);
+              onDone={(choice) => {
+                setDatabase(choice);
                 setStep(3);
               }}
             />
           )}
           {step === 3 && (
+            <StepFront
+              token={token}
+              state={state}
+              onDone={(result) => {
+                setFront(result);
+                setStep(4);
+              }}
+            />
+          )}
+          {step === 4 && (
             <div className="setup-step">
               <div className="setup-done">
                 <CheckCircleFilled className="setup-done-icon" aria-hidden />
@@ -211,6 +264,9 @@ export default function SetupPage() {
                   </li>
                   <li>
                     {t('username')}: <b>{username || state.username}</b>
+                  </li>
+                  <li>
+                    {t('bog.setup.stepDatabase')}: <b>{databaseLabel}</b>
                   </li>
                   <li>
                     {t('bog.setup.doneFront')}:{' '}

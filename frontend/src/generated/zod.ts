@@ -1507,6 +1507,7 @@ export const SetupStateSchema = z.object({
   nginxFrontPort: z.number().int(),
   outbounds: z.array(z.string()),
   panelDomain: z.string(),
+  postgresAvailable: z.boolean(),
   publicIPv4: z.string(),
   publicIPv6: z.string(),
   realityTargets: z.array(z.string()),

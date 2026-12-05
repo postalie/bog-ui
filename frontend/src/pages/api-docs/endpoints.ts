@@ -258,6 +258,14 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/setup/api/database',
+        summary:
+          'First-run setup (X-Setup-Token). Choose the database: sqlite keeps the installed SQLite; external checks a PostgreSQL DSN right away; local installs PostgreSQL on this server in a job (poll /setup/api/job/:id). The data moves to PostgreSQL when the setup finishes.',
+        body: '{\n  "mode": "external",\n  "dsn": "postgres://xui:secret@127.0.0.1:5432/xui?sslmode=disable"\n}',
+        security: [],
+      },
+      {
+        method: 'POST',
         path: '/setup/api/front',
         summary:
           'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.',
@@ -269,9 +277,9 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/setup/api/finish',
         summary:
-          'First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when a domain changed and the panel restarts to apply it.',
+          'First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when the panel restarts to apply a changed domain or to move onto the chosen PostgreSQL; obj.databaseError explains a switch that could not start.',
         response:
-          '{\n  "success": true,\n  "obj": {\n    "username": "admin",\n    "restarting": false\n  }\n}',
+          '{\n  "success": true,\n  "obj": {\n    "username": "admin",\n    "restarting": false,\n    "databaseError": ""\n  }\n}',
         security: [],
       },
       {

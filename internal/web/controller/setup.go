@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -38,6 +39,10 @@ type SetupController struct {
 	panelService   panel.PanelService
 	// ranDeployment: a domain change finished during the wizard; listeners read theirs at start.
 	ranDeployment bool
+	// postgresDSN is the database chosen in the wizard; finish moves the data there. Memory only,
+	// since it holds a password.
+	dbMu        sync.Mutex
+	postgresDSN string
 }
 
 // NewSetupController mounts the wizard page and its API on the base-path group.
@@ -49,6 +54,7 @@ func NewSetupController(g *gin.RouterGroup) *SetupController {
 	api.POST("/subDomain", a.subDomain)
 	api.GET("/job/:id", a.job)
 	api.POST("/credentials", a.credentials)
+	api.POST("/database", a.database)
 	api.POST("/front", a.front)
 	api.POST("/finish", a.finish)
 	return a
@@ -188,6 +194,43 @@ func (a *SetupController) front(c *gin.Context) {
 	}, nil)
 }
 
+func (a *SetupController) setPostgresDSN(dsn string) {
+	a.dbMu.Lock()
+	a.postgresDSN = dsn
+	a.dbMu.Unlock()
+}
+
+// database records the store the panel will run on: SQLite as installed, PostgreSQL installed
+// here in a job, or an existing PostgreSQL checked right away.
+func (a *SetupController) database(c *gin.Context) {
+	var req struct {
+		Mode string `json:"mode"`
+		DSN  string `json:"dsn"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonObj(c, nil, err)
+		return
+	}
+	switch req.Mode {
+	case "sqlite":
+		a.setPostgresDSN("")
+		jsonObj(c, nil, nil)
+	case "external":
+		dsn := strings.TrimSpace(req.DSN)
+		if err := a.setupService.VerifyPostgresDSN(c.Request.Context(), dsn); err != nil {
+			jsonMsg(c, I18nWeb(c, "bog.setup.dbConnectFailed"), err)
+			return
+		}
+		a.setPostgresDSN(dsn)
+		jsonObj(c, nil, nil)
+	case "local":
+		job, err := a.setupService.StartLocalPostgres(a.setPostgresDSN)
+		jsonObj(c, job, err)
+	default:
+		jsonObj(c, nil, errors.New("mode must be sqlite, local or external"))
+	}
+}
+
 // finish ends the wizard and signs the browser in, exactly as /login would.
 func (a *SetupController) finish(c *gin.Context) {
 	user, err := a.userService.GetFirstUser()
@@ -204,9 +247,20 @@ func (a *SetupController) finish(c *gin.Context) {
 		return
 	}
 	logger.Infof("setup finished: username=%q, IP=%q", user.Username, getRemoteIp(c))
-	restarting := false
-	if a.ranDeployment {
+	a.dbMu.Lock()
+	dsn := a.postgresDSN
+	a.dbMu.Unlock()
+	restarting, dbErr := false, ""
+	if dsn != "" {
+		// The switch restarts the panel itself, which also picks up a changed domain.
+		if err := a.setupService.SwitchToPostgres(dsn); err != nil {
+			dbErr = err.Error()
+		} else {
+			restarting = true
+		}
+	}
+	if !restarting && a.ranDeployment {
 		restarting = a.panelService.RestartPanel(3*time.Second) == nil
 	}
-	jsonObj(c, gin.H{"username": user.Username, "restarting": restarting}, nil)
+	jsonObj(c, gin.H{"username": user.Username, "restarting": restarting, "databaseError": dbErr}, nil)
 }

@@ -52,6 +52,12 @@ _openapi:
         username (1-256 bytes) and password (8-128 characters).'
       url: '#first-run-setup-x-setup-token-replace-the-generated-admin-login-username-1-256-bytes-and-password-8-128-characters'
     - depth: 2
+      title: 'First-run setup (X-Setup-Token). Choose the database: sqlite keeps the
+        installed SQLite; external checks a PostgreSQL DSN right away; local
+        installs PostgreSQL on this server in a job (poll /setup/api/job/:id).
+        The data moves to PostgreSQL when the setup finishes.'
+      url: '#first-run-setup-x-setup-token-choose-the-database-sqlite-keeps-the-installed-sqlite-external-checks-a-postgresql-dsn-right-away-local-installs-postgresql-on-this-server-in-a-job-poll-setupapijobid-the-data-moves-to-postgresql-when-the-setup-finishes'
+    - depth: 2
       title: 'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS
         REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with
         Accept PROXY protocol behind the nginx SNI router (public 443 without
@@ -61,9 +67,10 @@ _openapi:
     - depth: 2
       title: 'First-run setup (X-Setup-Token). End the setup for good (the token stops
         working) and sign in: the session token comes back in X-Sid-Rotate like
-        /login. obj.restarting is true when a domain changed and the panel
-        restarts to apply it.'
-      url: '#first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-a-domain-changed-and-the-panel-restarts-to-apply-it'
+        /login. obj.restarting is true when the panel restarts to apply a
+        changed domain or to move onto the chosen PostgreSQL; obj.databaseError
+        explains a switch that could not start.'
+      url: '#first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-the-panel-restarts-to-apply-a-changed-domain-or-to-move-onto-the-chosen-postgresql-objdatabaseerror-explains-a-switch-that-could-not-start'
     - depth: 2
       title: Returns whether 2FA is enabled on the panel — used by the login page to
         decide whether to show the OTP field.
@@ -101,6 +108,11 @@ _openapi:
       - content: 'First-run setup (X-Setup-Token). Replace the generated admin login:
           username (1-256 bytes) and password (8-128 characters).'
         id: first-run-setup-x-setup-token-replace-the-generated-admin-login-username-1-256-bytes-and-password-8-128-characters
+      - content: 'First-run setup (X-Setup-Token). Choose the database: sqlite keeps the
+          installed SQLite; external checks a PostgreSQL DSN right away; local
+          installs PostgreSQL on this server in a job (poll /setup/api/job/:id).
+          The data moves to PostgreSQL when the setup finishes.'
+        id: first-run-setup-x-setup-token-choose-the-database-sqlite-keeps-the-installed-sqlite-external-checks-a-postgresql-dsn-right-away-local-installs-postgresql-on-this-server-in-a-job-poll-setupapijobid-the-data-moves-to-postgresql-when-the-setup-finishes
       - content: 'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS
           REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort>
           with Accept PROXY protocol behind the nginx SNI router (public 443
@@ -109,9 +121,10 @@ _openapi:
         id: first-run-setup-x-setup-token-create-the-first-443-front-a-vless-reality-inbound-with-generated-keys-on-127001nginxfrontport-with-accept-proxy-protocol-behind-the-nginx-sni-router-public-443-without-it-links-advertising-address443-an-optional-first-client-and-optional-route-variants
       - content: 'First-run setup (X-Setup-Token). End the setup for good (the token
           stops working) and sign in: the session token comes back in
-          X-Sid-Rotate like /login. obj.restarting is true when a domain changed
-          and the panel restarts to apply it.'
-        id: first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-a-domain-changed-and-the-panel-restarts-to-apply-it
+          X-Sid-Rotate like /login. obj.restarting is true when the panel
+          restarts to apply a changed domain or to move onto the chosen
+          PostgreSQL; obj.databaseError explains a switch that could not start.'
+        id: first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-the-panel-restarts-to-apply-a-changed-domain-or-to-move-onto-the-chosen-postgresql-objdatabaseerror-explains-a-switch-that-could-not-start
       - content: Returns whether 2FA is enabled on the panel — used by the login page to
           decide whether to show the OTP field.
         id: returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-decide-whether-to-show-the-otp-field
@@ -125,7 +138,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/sponsors","method":"get"},{"path":"/setup","method":"get"},{"path":"/setup/api/status","method":"post"},{"path":"/setup/api/subDomain","method":"post"},{"path":"/setup/api/job/{id}","method":"get"},{"path":"/setup/api/credentials","method":"post"},{"path":"/setup/api/front","method":"post"},{"path":"/setup/api/finish","method":"post"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/sponsors","method":"get"},{"path":"/setup","method":"get"},{"path":"/setup/api/status","method":"post"},{"path":"/setup/api/subDomain","method":"post"},{"path":"/setup/api/job/{id}","method":"get"},{"path":"/setup/api/credentials","method":"post"},{"path":"/setup/api/database","method":"post"},{"path":"/setup/api/front","method":"post"},{"path":"/setup/api/finish","method":"post"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
     </>
   );
 }

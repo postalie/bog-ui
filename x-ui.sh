@@ -3738,6 +3738,31 @@ pg_install_server_action() {
     echo -e "${yellow}Use option 2 to migrate your SQLite data and switch the panel to PostgreSQL.${plain}"
 }
 
+# pg_install_cli installs PostgreSQL locally for the panel's web setup and prints only the DSN;
+# every progress line goes to stderr.
+pg_install_cli() {
+    local dsn
+    dsn=$(pg_install_local) || return 1
+    [[ -n "$dsn" ]] || return 1
+    pg_ensure_client > /dev/null 2>&1 || true
+    printf '%s\n' "$dsn"
+}
+
+# pg_switch_cli copies the SQLite data into the database named by XUI_PG_DSN (or $1) and
+# restarts the panel on it; the panel's web setup runs it detached, as it restarts the panel.
+pg_switch_cli() {
+    local dsn="${XUI_PG_DSN:-$1}"
+    [[ -n "$dsn" ]] || { LOGE "No PostgreSQL DSN given."; return 1; }
+    stop 0 > /dev/null 2>&1
+    if ! "${xui_folder}/x-ui" migrate-db --dsn "$dsn"; then
+        LOGE "Migration failed; the panel stays on SQLite."
+        start 0 > /dev/null 2>&1
+        return 1
+    fi
+    pg_write_env "$dsn"
+    start 0 > /dev/null 2>&1
+}
+
 # Copies the current SQLite data into PostgreSQL, then switches the panel over.
 migrate_to_postgres() {
     if [[ ! -x "${xui_folder}/x-ui" ]]; then
@@ -4157,6 +4182,12 @@ if [[ $# -gt 0 ]]; then
             ;;
         "domain")
             check_install 0 && domain_setup "$2"
+            ;;
+        "pg-install")
+            pg_install_cli
+            ;;
+        "pg-switch")
+            check_install 0 > /dev/null && pg_switch_cli "$2"
             ;;
         "enable")
             check_install 0 && enable 0

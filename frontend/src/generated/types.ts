@@ -1409,6 +1409,7 @@ export interface SetupState {
   nginxFrontPort: number;
   outbounds: string[];
   panelDomain: string;
+  postgresAvailable: boolean;
   publicIPv4: string;
   publicIPv6: string;
   realityTargets: string[];

@@ -11,12 +11,20 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
+	"os/exec"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/config"
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
@@ -45,6 +53,8 @@ type SetupState struct {
 	Outbounds      []string `json:"outbounds" example:"[\"direct\",\"blocked\"]"`
 	Balancers      []string `json:"balancers" example:"[]"`
 	FrontInboundId int      `json:"frontInboundId" example:"0"`
+	// PostgresAvailable: this host can install PostgreSQL and switch to it (systemd, x-ui menu).
+	PostgresAvailable bool `json:"postgresAvailable" example:"true"`
 }
 
 // SetupFrontRequest describes the first 443 front: a VLESS REALITY inbound, optionally with a
@@ -167,7 +177,103 @@ func (s *SetupService) State(ipv4, ipv6, username string) (*SetupState, error) {
 	} else if front != nil {
 		state.FrontInboundId = front.Id
 	}
+	state.PostgresAvailable = postgresSetupBlocker() == ""
 	return state, nil
+}
+
+// xuiMenuPath is the x-ui menu script, whose pg-install/pg-switch the web setup runs.
+const xuiMenuPath = "/usr/bin/x-ui"
+
+func postgresSetupBlocker() string {
+	if reason := panelSelfUpdateBlocker(); reason != "" {
+		return reason
+	}
+	if _, err := os.Stat(xuiMenuPath); err != nil {
+		return "the x-ui menu script is missing"
+	}
+	if config.GetDBKind() == "postgres" {
+		return "the panel already runs on PostgreSQL"
+	}
+	return ""
+}
+
+// VerifyPostgresDSN connects to dsn once, so a typo is reported before the switch.
+func (s *SetupService) VerifyPostgresDSN(ctx context.Context, dsn string) error {
+	dsn = strings.TrimSpace(dsn)
+	if !strings.HasPrefix(dsn, "postgres://") && !strings.HasPrefix(dsn, "postgresql://") {
+		return errors.New("the DSN must start with postgres://")
+	}
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: gormlogger.Discard})
+	if err != nil {
+		return err
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
+	defer sqlDB.Close()
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	return sqlDB.PingContext(ctx)
+}
+
+// StartLocalPostgres installs PostgreSQL on this server in a background job and hands the new
+// database's DSN to onReady.
+func (s *SetupService) StartLocalPostgres(onReady func(dsn string)) (DeploymentJob, error) {
+	if reason := postgresSetupBlocker(); reason != "" {
+		return DeploymentJob{}, errors.New(reason)
+	}
+	return StartDeploymentJob(func(ctx context.Context) (string, string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+		defer cancel()
+		var stderr strings.Builder
+		cmd := exec.CommandContext(ctx, xuiMenuPath, "pg-install")
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err != nil {
+			return "", "", fmt.Errorf("installing PostgreSQL failed: %s (%w)", lastLines(stderr.String(), 3), err)
+		}
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+		dsn := strings.TrimSpace(lines[len(lines)-1])
+		if !strings.HasPrefix(dsn, "postgres://") {
+			return "", "", fmt.Errorf("installing PostgreSQL gave no connection string: %s", lastLines(stderr.String(), 3))
+		}
+		onReady(dsn)
+		return "", "", nil
+	})
+}
+
+var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
+
+// lastLines keeps the last n non-blank lines; apt and dpkg redraw progress with \r, so it splits there too.
+func lastLines(text string, n int) string {
+	var lines []string
+	for _, line := range strings.FieldsFunc(ansiEscapeRe.ReplaceAllString(text, ""), func(r rune) bool { return r == '\n' || r == '\r' }) {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, " / ")
+}
+
+// SwitchToPostgres copies the data into dsn and restarts the panel on it, detached because the
+// switch stops this process; the DSN travels in the unit's environment, not its command line.
+func (s *SetupService) SwitchToPostgres(dsn string) error {
+	if reason := postgresSetupBlocker(); reason != "" {
+		return errors.New(reason)
+	}
+	unit := "x-ui-pg-switch-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "systemd-run", "--unit="+unit, "--collect", "--quiet",
+		"--setenv=XUI_PG_DSN="+dsn, xuiMenuPath, "pg-switch").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("starting the switch to PostgreSQL failed: %s (%w)", strings.TrimSpace(string(out)), err)
+	}
+	return nil
 }
 
 // StartSubDomain points subscriptions at domain (empty: the panel's own domain) through the
