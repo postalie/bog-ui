@@ -25,11 +25,18 @@ type NodeView struct {
 	InboundSyncMode     string   `json:"inboundSyncMode" example:"all"`
 	InboundTags         []string `json:"inboundTags" example:"[\"in-443-tcp\"]"`
 	OutboundTag         string   `json:"outboundTag" example:"direct"`
-	Guid                string   `json:"guid" example:"node-guid"`
-	Status              string   `json:"status" example:"online"`
-	LastHeartbeat       int64    `json:"lastHeartbeat" example:"1700000000"`
-	HeartbeatAgeMillis  *int64   `json:"heartbeatAgeMillis,omitempty" example:"1250"`
-	LatencyMs           int      `json:"latencyMs" example:"42"`
+	// AutoUpdate* is the master's schedule for updating this node's panel (see model.Node).
+	AutoUpdate           bool   `json:"autoUpdate" example:"false"`
+	AutoUpdateChannel    string `json:"autoUpdateChannel" example:"release"`
+	AutoUpdateTime       string `json:"autoUpdateTime" example:"04:00"`
+	AutoUpdateDays       string `json:"autoUpdateDays" example:"1,3,5"`
+	AutoUpdateLastAt     int64  `json:"autoUpdateLastAt" example:"0"`
+	AutoUpdateLastResult string `json:"autoUpdateLastResult" example:""`
+	Guid                 string `json:"guid" example:"node-guid"`
+	Status               string `json:"status" example:"online"`
+	LastHeartbeat        int64  `json:"lastHeartbeat" example:"1700000000"`
+	HeartbeatAgeMillis   *int64 `json:"heartbeatAgeMillis,omitempty" example:"1250"`
+	LatencyMs            int    `json:"latencyMs" example:"42"`
 	// Country is the ISO code geoip.dat gives the node's address; empty until looked up.
 	Country            string   `json:"country,omitempty" example:"NL"`
 	XrayVersion        string   `json:"xrayVersion" example:"25.10.31"`
@@ -70,54 +77,60 @@ func toNodeView(n *model.Node) *NodeView {
 		return nil
 	}
 	return &NodeView{
-		Id:                  n.Id,
-		Name:                n.Name,
-		Remark:              n.Remark,
-		Scheme:              n.Scheme,
-		Address:             n.Address,
-		Port:                n.Port,
-		BasePath:            n.BasePath,
-		HasApiToken:         n.ApiToken != "",
-		Enable:              n.Enable,
-		AllowPrivateAddress: n.AllowPrivateAddress,
-		TlsVerifyMode:       n.TlsVerifyMode,
-		PinnedCertSha256:    n.PinnedCertSha256,
-		InboundSyncMode:     n.InboundSyncMode,
-		InboundTags:         n.InboundTags,
-		OutboundTag:         n.OutboundTag,
-		Guid:                n.Guid,
-		Status:              n.Status,
-		LastHeartbeat:       n.LastHeartbeat,
-		LatencyMs:           n.LatencyMs,
-		Country:             HostCountry(n.Address),
-		XrayVersion:         n.XrayVersion,
-		PanelVersion:        n.PanelVersion,
-		CpuPct:              n.CpuPct,
-		MemPct:              n.MemPct,
-		DiskPct:             n.DiskPct,
-		CertNotBefore:       n.CertNotBefore,
-		CertNotAfter:        n.CertNotAfter,
-		Fail2banUsable:      n.Fail2banUsable,
-		UptimeSecs:          n.UptimeSecs,
-		UnavailableMetrics:  n.UnavailableMetrics,
-		NetUp:               n.NetUp,
-		NetDown:             n.NetDown,
-		LastError:           n.LastError,
-		XrayState:           n.XrayState,
-		XrayError:           n.XrayError,
-		ConfigDirty:         n.ConfigDirty,
-		ConfigDirtyAt:       n.ConfigDirtyAt,
-		InboundCount:        n.InboundCount,
-		ClientCount:         n.ClientCount,
-		OnlineCount:         n.OnlineCount,
-		OnlineTotalCount:    n.OnlineTotalCount,
-		ActiveCount:         n.ActiveCount,
-		DisabledCount:       n.DisabledCount,
-		DepletedCount:       n.DepletedCount,
-		ParentGuid:          n.ParentGuid,
-		Transitive:          n.Transitive,
-		CreatedAt:           n.CreatedAt,
-		UpdatedAt:           n.UpdatedAt,
+		Id:                   n.Id,
+		Name:                 n.Name,
+		Remark:               n.Remark,
+		Scheme:               n.Scheme,
+		Address:              n.Address,
+		Port:                 n.Port,
+		BasePath:             n.BasePath,
+		HasApiToken:          n.ApiToken != "",
+		Enable:               n.Enable,
+		AllowPrivateAddress:  n.AllowPrivateAddress,
+		TlsVerifyMode:        n.TlsVerifyMode,
+		PinnedCertSha256:     n.PinnedCertSha256,
+		InboundSyncMode:      n.InboundSyncMode,
+		InboundTags:          n.InboundTags,
+		OutboundTag:          n.OutboundTag,
+		AutoUpdate:           n.AutoUpdate,
+		AutoUpdateChannel:    n.AutoUpdateChannel,
+		AutoUpdateTime:       n.AutoUpdateTime,
+		AutoUpdateDays:       n.AutoUpdateDays,
+		AutoUpdateLastAt:     n.AutoUpdateLastAt,
+		AutoUpdateLastResult: n.AutoUpdateLastResult,
+		Guid:                 n.Guid,
+		Status:               n.Status,
+		LastHeartbeat:        n.LastHeartbeat,
+		LatencyMs:            n.LatencyMs,
+		Country:              HostCountry(n.Address),
+		XrayVersion:          n.XrayVersion,
+		PanelVersion:         n.PanelVersion,
+		CpuPct:               n.CpuPct,
+		MemPct:               n.MemPct,
+		DiskPct:              n.DiskPct,
+		CertNotBefore:        n.CertNotBefore,
+		CertNotAfter:         n.CertNotAfter,
+		Fail2banUsable:       n.Fail2banUsable,
+		UptimeSecs:           n.UptimeSecs,
+		UnavailableMetrics:   n.UnavailableMetrics,
+		NetUp:                n.NetUp,
+		NetDown:              n.NetDown,
+		LastError:            n.LastError,
+		XrayState:            n.XrayState,
+		XrayError:            n.XrayError,
+		ConfigDirty:          n.ConfigDirty,
+		ConfigDirtyAt:        n.ConfigDirtyAt,
+		InboundCount:         n.InboundCount,
+		ClientCount:          n.ClientCount,
+		OnlineCount:          n.OnlineCount,
+		OnlineTotalCount:     n.OnlineTotalCount,
+		ActiveCount:          n.ActiveCount,
+		DisabledCount:        n.DisabledCount,
+		DepletedCount:        n.DepletedCount,
+		ParentGuid:           n.ParentGuid,
+		Transitive:           n.Transitive,
+		CreatedAt:            n.CreatedAt,
+		UpdatedAt:            n.UpdatedAt,
 	}
 }
 
@@ -149,6 +162,10 @@ type NodeMutationRequest struct {
 	InboundSyncMode     string   `json:"inboundSyncMode" form:"inboundSyncMode" validate:"omitempty,oneof=all selected"`
 	InboundTags         []string `json:"inboundTags" form:"inboundTags"`
 	OutboundTag         string   `json:"outboundTag" form:"outboundTag"`
+	AutoUpdate          bool     `json:"autoUpdate" form:"autoUpdate"`
+	AutoUpdateChannel   string   `json:"autoUpdateChannel" form:"autoUpdateChannel" validate:"omitempty,oneof=release dev"`
+	AutoUpdateTime      string   `json:"autoUpdateTime" form:"autoUpdateTime"`
+	AutoUpdateDays      string   `json:"autoUpdateDays" form:"autoUpdateDays"`
 }
 
 func (r *NodeMutationRequest) validateCredentials(create bool) error {
@@ -197,6 +214,10 @@ func (r *NodeMutationRequest) toNode() *model.Node {
 		InboundSyncMode:     r.InboundSyncMode,
 		InboundTags:         r.InboundTags,
 		OutboundTag:         r.OutboundTag,
+		AutoUpdate:          r.AutoUpdate,
+		AutoUpdateChannel:   r.AutoUpdateChannel,
+		AutoUpdateTime:      r.AutoUpdateTime,
+		AutoUpdateDays:      r.AutoUpdateDays,
 	}
 	if r.ApiToken != nil {
 		n.ApiToken = *r.ApiToken

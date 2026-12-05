@@ -360,6 +360,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceXrayLogPrune, job.NewPruneXrayLogsJob())
 	_, _ = s.cron.AddJob("@hourly", job.NewWarpIpJob())
 	_, _ = s.cron.AddJob(cadenceRealityWatch, job.NewRealityWatchJob())
+	_, _ = s.cron.AddJob("@every 1m", job.NewNodeAutoUpdateJob(loc))
 
 	// Inbound traffic reset jobs
 	// Run every hour

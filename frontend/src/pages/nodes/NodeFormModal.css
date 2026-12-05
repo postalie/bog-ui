@@ -44,3 +44,32 @@
 .node-advanced .ant-collapse-content-box {
   padding-inline: 0 !important;
 }
+
+.node-auto-update {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bog-line);
+}
+
+.node-update-list {
+  border: 1px solid var(--bog-line);
+  border-radius: var(--bog-radius-sm);
+  overflow: hidden;
+}
+
+.node-update-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--bog-line);
+}
+
+.node-update-item:last-child {
+  border-bottom: 0;
+}
+
+.node-update-item .hint {
+  margin-inline-start: 6px;
+}

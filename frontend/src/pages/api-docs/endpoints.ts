@@ -2248,6 +2248,39 @@ export const sections: readonly Section[] = [
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
       },
       {
+        method: 'POST',
+        path: '/panel/api/nodes/updatePanel/:id',
+        summary:
+          'Have the node update its own panel to a published tag (a stable release or dev-latest). Requires admin or node-admin credentials and a node build that supports it; the node restarts during the update. Returns the run id for /panelUpdateStatus/:id.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
+        body: '{\n  "tag": "v3.12.1"\n}',
+        response: '{\n  "success": true,\n  "obj": {\n    "runId": "1796490000123456789"\n  }\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/panelUpdateStatus/:id',
+        summary:
+          "State of a node's panel update run, as the node reports it. Fails while the node restarts; poll again.",
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Node ID.' },
+          {
+            name: 'runId',
+            in: 'query',
+            type: 'string',
+            desc: 'Run id returned by /updatePanel/:id.',
+          },
+        ],
+        responseSchema: 'PanelUpdateStatus',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/updateAll',
+        summary:
+          "Move every enabled, online node that runs another build to this panel's own published build (its stable tag, or dev-latest for a dev build). Returns one result per node: started, current, newer (a newer stable build is never downgraded), offline or failed.",
+        responseSchema: 'NodeUpdateResult',
+        responseSchemaArray: true,
+      },
+      {
         method: 'GET',
         path: '/panel/api/nodes/history/:id/:metric/:bucket',
         summary:
@@ -2610,7 +2643,7 @@ export const sections: readonly Section[] = [
     id: 'api-tokens',
     title: 'API Tokens',
     description:
-      'Manage scoped Bearer tokens for programmatic auth. admin grants the full panel API; monitor is read-only for status and metrics; node-sync manages node configuration; node-admin adds panel restart to node-sync. Tokens may expire and are stored as SHA-256 hashes. The plaintext is returned only once at creation.',
+      'Manage scoped Bearer tokens for programmatic auth. admin grants the full panel API; monitor is read-only for status and metrics; node-sync manages node configuration; node-admin adds panel restart and update to node-sync. Tokens may expire and are stored as SHA-256 hashes. The plaintext is returned only once at creation.',
     endpoints: [
       {
         method: 'GET',
@@ -2636,7 +2669,7 @@ export const sections: readonly Section[] = [
             name: 'scope',
             in: 'body',
             type: 'string',
-            desc: 'admin (default), monitor, node-sync, or node-admin. node-admin inherits node-sync and may also restart the panel.',
+            desc: 'admin (default), monitor, node-sync, or node-admin. node-admin inherits node-sync and may also restart and update the panel.',
             enum: ['admin', 'monitor', 'node-sync', 'node-admin'],
             optional: true,
           },

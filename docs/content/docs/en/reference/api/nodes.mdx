@@ -88,6 +88,22 @@ _openapi:
         node-admin access until upgraded.
       url: '#request-a-restart-of-the-panel-and-subscription-services-on-one-enabled-directly-configured-node-requires-admin-or-node-admin-credentials-on-the-node-mtls-requires-an-explicit-node-admin-bearer-token-success-acknowledges-scheduling-before-the-three-second-restart-delay-a-stale-heartbeat-does-not-prevent-the-request-older-nodes-may-reject-node-admin-access-until-upgraded'
     - depth: 2
+      title: Have the node update its own panel to a published tag (a stable release
+        or dev-latest). Requires admin or node-admin credentials and a node
+        build that supports it; the node restarts during the update. Returns the
+        run id for /panelUpdateStatus/:id.
+      url: '#have-the-node-update-its-own-panel-to-a-published-tag-a-stable-release-or-dev-latest-requires-admin-or-node-admin-credentials-and-a-node-build-that-supports-it-the-node-restarts-during-the-update-returns-the-run-id-for-panelupdatestatusid'
+    - depth: 2
+      title: State of a node's panel update run, as the node reports it. Fails while
+        the node restarts; poll again.
+      url: '#state-of-a-nodes-panel-update-run-as-the-node-reports-it-fails-while-the-node-restarts-poll-again'
+    - depth: 2
+      title: "Move every enabled, online node that runs another build to this panel's
+        own published build (its stable tag, or dev-latest for a dev build).
+        Returns one result per node: started, current, newer (a newer stable
+        build is never downgraded), offline or failed."
+      url: '#move-every-enabled-online-node-that-runs-another-build-to-this-panels-own-published-build-its-stable-tag-or-dev-latest-for-a-dev-build-returns-one-result-per-node-started-current-newer-a-newer-stable-build-is-never-downgraded-offline-or-failed'
+    - depth: 2
       title: Aggregated metric history for a node — same shape as /server/history,
         scoped to one node.
       url: '#aggregated-metric-history-for-a-node--same-shape-as-serverhistory-scoped-to-one-node'
@@ -157,6 +173,19 @@ _openapi:
           restart delay. A stale heartbeat does not prevent the request. Older
           nodes may reject node-admin access until upgraded.
         id: request-a-restart-of-the-panel-and-subscription-services-on-one-enabled-directly-configured-node-requires-admin-or-node-admin-credentials-on-the-node-mtls-requires-an-explicit-node-admin-bearer-token-success-acknowledges-scheduling-before-the-three-second-restart-delay-a-stale-heartbeat-does-not-prevent-the-request-older-nodes-may-reject-node-admin-access-until-upgraded
+      - content: Have the node update its own panel to a published tag (a stable release
+          or dev-latest). Requires admin or node-admin credentials and a node
+          build that supports it; the node restarts during the update. Returns
+          the run id for /panelUpdateStatus/:id.
+        id: have-the-node-update-its-own-panel-to-a-published-tag-a-stable-release-or-dev-latest-requires-admin-or-node-admin-credentials-and-a-node-build-that-supports-it-the-node-restarts-during-the-update-returns-the-run-id-for-panelupdatestatusid
+      - content: State of a node's panel update run, as the node reports it. Fails while
+          the node restarts; poll again.
+        id: state-of-a-nodes-panel-update-run-as-the-node-reports-it-fails-while-the-node-restarts-poll-again
+      - content: "Move every enabled, online node that runs another build to this
+          panel's own published build (its stable tag, or dev-latest for a dev
+          build). Returns one result per node: started, current, newer (a newer
+          stable build is never downgraded), offline or failed."
+        id: move-every-enabled-online-node-that-runs-another-build-to-this-panels-own-published-build-its-stable-tag-or-dev-latest-for-a-dev-build-returns-one-result-per-node-started-current-newer-a-newer-stable-build-is-never-downgraded-offline-or-failed
       - content: Aggregated metric history for a node — same shape as /server/history,
           scoped to one node.
         id: aggregated-metric-history-for-a-node--same-shape-as-serverhistory-scoped-to-one-node
@@ -170,7 +199,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel/{id}","method":"post"},{"path":"/panel/api/nodes/panelUpdateStatus/{id}","method":"get"},{"path":"/panel/api/nodes/updateAll","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"}]} showTitle />
     </>
   );
 }

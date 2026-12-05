@@ -4423,6 +4423,32 @@
           "allowPrivateAddress": {
             "type": "boolean"
           },
+          "autoUpdate": {
+            "description": "AutoUpdate* is the master's schedule for updating this node's panel: AutoUpdateDays are Go\nweekdays (\"1,3,5\"; empty is every day), AutoUpdateTime is HH:MM in the panel's timezone.",
+            "example": false,
+            "type": "boolean"
+          },
+          "autoUpdateChannel": {
+            "example": "release",
+            "type": "string"
+          },
+          "autoUpdateDays": {
+            "example": "1,3,5",
+            "type": "string"
+          },
+          "autoUpdateLastAt": {
+            "example": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "autoUpdateLastResult": {
+            "example": "started v3.12.1",
+            "type": "string"
+          },
+          "autoUpdateTime": {
+            "example": "04:00",
+            "type": "string"
+          },
           "basePath": {
             "example": "/",
             "type": "string"
@@ -4626,6 +4652,12 @@
           "activeCount",
           "address",
           "allowPrivateAddress",
+          "autoUpdate",
+          "autoUpdateChannel",
+          "autoUpdateDays",
+          "autoUpdateLastAt",
+          "autoUpdateLastResult",
+          "autoUpdateTime",
           "basePath",
           "certNotAfter",
           "certNotBefore",
@@ -4829,6 +4861,22 @@
             "nullable": true,
             "type": "string"
           },
+          "autoUpdate": {
+            "type": "boolean"
+          },
+          "autoUpdateChannel": {
+            "enum": [
+              "release",
+              "dev"
+            ],
+            "type": "string"
+          },
+          "autoUpdateDays": {
+            "type": "string"
+          },
+          "autoUpdateTime": {
+            "type": "string"
+          },
           "basePath": {
             "type": "string"
           },
@@ -4891,6 +4939,10 @@
         "required": [
           "address",
           "allowPrivateAddress",
+          "autoUpdate",
+          "autoUpdateChannel",
+          "autoUpdateDays",
+          "autoUpdateTime",
           "basePath",
           "enable",
           "id",
@@ -5024,6 +5076,36 @@
         ],
         "type": "object"
       },
+      "NodeUpdateResult": {
+        "description": "NodeUpdateResult is one node's outcome of an update request.",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "name": {
+            "example": "de-fra-1",
+            "type": "string"
+          },
+          "nodeId": {
+            "example": 1,
+            "type": "integer"
+          },
+          "result": {
+            "example": "started",
+            "type": "string"
+          },
+          "runId": {
+            "example": "1796490000123456789",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "nodeId",
+          "result"
+        ],
+        "type": "object"
+      },
       "NodeView": {
         "description": "NodeView is the browser/API read contract for nodes. Credentials are\nwrite-only: responses expose only whether a node has a token configured.",
         "properties": {
@@ -5038,6 +5120,31 @@
           "allowPrivateAddress": {
             "example": false,
             "type": "boolean"
+          },
+          "autoUpdate": {
+            "description": "AutoUpdate* is the master's schedule for updating this node's panel (see model.Node).",
+            "example": false,
+            "type": "boolean"
+          },
+          "autoUpdateChannel": {
+            "example": "release",
+            "type": "string"
+          },
+          "autoUpdateDays": {
+            "example": "1,3,5",
+            "type": "string"
+          },
+          "autoUpdateLastAt": {
+            "example": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "autoUpdateLastResult": {
+            "type": "string"
+          },
+          "autoUpdateTime": {
+            "example": "04:00",
+            "type": "string"
           },
           "basePath": {
             "example": "/",
@@ -5246,6 +5353,12 @@
           "activeCount",
           "address",
           "allowPrivateAddress",
+          "autoUpdate",
+          "autoUpdateChannel",
+          "autoUpdateDays",
+          "autoUpdateLastAt",
+          "autoUpdateLastResult",
+          "autoUpdateTime",
           "basePath",
           "certNotAfter",
           "certNotBefore",
@@ -6941,7 +7054,7 @@
     },
     {
       "name": "API Tokens",
-      "description": "Manage scoped Bearer tokens for programmatic auth. admin grants the full panel API; monitor is read-only for status and metrics; node-sync manages node configuration; node-admin adds panel restart to node-sync. Tokens may expire and are stored as SHA-256 hashes. The plaintext is returned only once at creation."
+      "description": "Manage scoped Bearer tokens for programmatic auth. admin grants the full panel API; monitor is read-only for status and metrics; node-sync manages node configuration; node-admin adds panel restart and update to node-sync. Tokens may expire and are stored as SHA-256 hashes. The plaintext is returned only once at creation."
     },
     {
       "name": "Xray Settings",
@@ -14512,6 +14625,12 @@
                       "activeCount": 20,
                       "address": "node.example.com",
                       "allowPrivateAddress": false,
+                      "autoUpdate": false,
+                      "autoUpdateChannel": "release",
+                      "autoUpdateDays": "1,3,5",
+                      "autoUpdateLastAt": 0,
+                      "autoUpdateLastResult": "",
+                      "autoUpdateTime": "04:00",
                       "basePath": "/",
                       "certNotAfter": 1795000000,
                       "certNotBefore": 1787224000,
@@ -14723,6 +14842,12 @@
                     "activeCount": 20,
                     "address": "node.example.com",
                     "allowPrivateAddress": false,
+                    "autoUpdate": false,
+                    "autoUpdateChannel": "release",
+                    "autoUpdateDays": "1,3,5",
+                    "autoUpdateLastAt": 0,
+                    "autoUpdateLastResult": "",
+                    "autoUpdateTime": "04:00",
                     "basePath": "/",
                     "certNotAfter": 1795000000,
                     "certNotBefore": 1787224000,
@@ -14883,6 +15008,12 @@
                     "activeCount": 20,
                     "address": "node.example.com",
                     "allowPrivateAddress": false,
+                    "autoUpdate": false,
+                    "autoUpdateChannel": "release",
+                    "autoUpdateDays": "1,3,5",
+                    "autoUpdateLastAt": 0,
+                    "autoUpdateLastResult": "",
+                    "autoUpdateTime": "04:00",
                     "basePath": "/",
                     "certNotAfter": 1795000000,
                     "certNotBefore": 1787224000,
@@ -15402,6 +15533,174 @@
                     },
                     "obj": {}
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/updatePanel/{id}": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Have the node update its own panel to a published tag (a stable release or dev-latest). Requires admin or node-admin credentials and a node build that supports it; the node restarts during the update. Returns the run id for /panelUpdateStatus/:id.",
+        "operationId": "post_panel_api_nodes_updatePanel_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "tag": "v3.12.1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "runId": "1796490000123456789"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panelUpdateStatus/{id}": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "State of a node's panel update run, as the node reports it. Fails while the node restarts; poll again.",
+        "operationId": "get_panel_api_nodes_panelUpdateStatus_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node ID.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "query",
+            "required": true,
+            "description": "Run id returned by /updatePanel/:id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/PanelUpdateStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "exitCode": 0,
+                    "finishedAt": 0,
+                    "runId": "1796490000123456789",
+                    "state": "running"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/updateAll": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Move every enabled, online node that runs another build to this panel's own published build (its stable tag, or dev-latest for a dev build). Returns one result per node: started, current, newer (a newer stable build is never downgraded), offline or failed.",
+        "operationId": "post_panel_api_nodes_updateAll",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NodeUpdateResult"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "error": "",
+                      "name": "de-fra-1",
+                      "nodeId": 1,
+                      "result": "started",
+                      "runId": "1796490000123456789"
+                    }
+                  ]
                 }
               }
             }
@@ -17447,7 +17746,7 @@
                       "node-sync",
                       "node-admin"
                     ],
-                    "description": "admin (default), monitor, node-sync, or node-admin. node-admin inherits node-sync and may also restart the panel."
+                    "description": "admin (default), monitor, node-sync, or node-admin. node-admin inherits node-sync and may also restart and update the panel."
                   },
                   "expiresAt": {
                     "type": "integer",
@@ -21008,6 +21307,12 @@
                   "activeCount": 20,
                   "address": "node.example.com",
                   "allowPrivateAddress": false,
+                  "autoUpdate": false,
+                  "autoUpdateChannel": "release",
+                  "autoUpdateDays": "1,3,5",
+                  "autoUpdateLastAt": 0,
+                  "autoUpdateLastResult": "",
+                  "autoUpdateTime": "04:00",
                   "basePath": "/",
                   "certNotAfter": 1795000000,
                   "certNotBefore": 1787224000,

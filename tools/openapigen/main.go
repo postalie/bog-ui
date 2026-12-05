@@ -139,6 +139,7 @@ func run(root, outDir string) error {
 				"PanelRelease",
 				"PanelUpdateInfo",
 				"PanelUpdateStatus",
+				"NodeUpdateResult",
 				"SetupFrontRequest",
 				"SetupFrontResult",
 				"ProbeResultUI",

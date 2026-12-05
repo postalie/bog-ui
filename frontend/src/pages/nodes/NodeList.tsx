@@ -5,6 +5,7 @@ import type { BadgeProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
   ApartmentOutlined,
+  CloudUploadOutlined,
   ClusterOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -24,6 +25,8 @@ import {
 import NodeHistoryPanel from './NodeHistoryPanel';
 import NodeNetworkSpeed from './NodeNetworkSpeed';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
+import type { PanelUpdateInfo } from '@/schemas/panel-update';
+import { availableUpdate, releaseLabel } from '@/lib/nodes/panel-version';
 import { activateOnKey } from '@/utils/a11y';
 import './NodeList.css';
 
@@ -39,6 +42,9 @@ interface NodeListProps {
   onProbe: (node: NodeRecord) => void;
   onToggleEnable: (node: NodeRecord, next: boolean) => void;
   onRestart: (node: NodeRecord, target: 'xray' | 'panel') => void;
+  onUpdate: (node: NodeRecord) => void;
+  onUpdateAll: () => void;
+  panelReleases?: PanelUpdateInfo;
   restartingIds?: ReadonlySet<number>;
 }
 
@@ -210,6 +216,9 @@ export default function NodeList({
   onProbe,
   onToggleEnable,
   onRestart,
+  onUpdate,
+  onUpdateAll,
+  panelReleases,
   restartingIds = noRestarts,
 }: NodeListProps) {
   const { t } = useTranslation();
@@ -221,14 +230,24 @@ export default function NodeList({
 
   const restartItems = useCallback(
     (node: NodeRecord) =>
-      (['xray', 'panel'] as const).map((target) => ({
-        key: `restart-${target}`,
-        icon: <ReloadOutlined aria-hidden />,
-        label: t(`pages.nodes.${target === 'xray' ? 'restartXray' : 'restartPanel'}`),
-        disabled: !node.enable || !!node.transitive || restartingIds.has(node.id),
-        onClick: () => onRestart(node, target),
-      })),
-    [t, onRestart, restartingIds],
+      (['xray', 'panel'] as const)
+        .map((target) => ({
+          key: `restart-${target}`,
+          icon: <ReloadOutlined aria-hidden />,
+          label: t(`pages.nodes.${target === 'xray' ? 'restartXray' : 'restartPanel'}`),
+          disabled: !node.enable || !!node.transitive || restartingIds.has(node.id),
+          onClick: () => onRestart(node, target),
+        }))
+        .concat([
+          {
+            key: 'update-panel',
+            icon: <CloudUploadOutlined aria-hidden />,
+            label: t('pages.nodes.updatePanel'),
+            disabled: !node.enable || !!node.transitive,
+            onClick: () => onUpdate(node),
+          },
+        ]),
+    [t, onRestart, onUpdate, restartingIds],
   );
 
   // Map a direct node's GUID to its display name so a transitive sub-node can show
@@ -477,7 +496,25 @@ export default function NodeList({
         title: t('pages.nodes.panelVersion') || 'Panel version',
         dataIndex: 'panelVersion',
         align: 'center',
-        render: (_value, record) => record.panelVersion || '-',
+        render: (_value, record) => {
+          const update = record.transitive
+            ? undefined
+            : availableUpdate(record.panelVersion, panelReleases);
+          return (
+            <span className="node-panel-version">
+              {record.panelVersion || '-'}
+              {update && (
+                <Tooltip
+                  title={t('pages.nodes.updateAvailable', { version: releaseLabel(update) })}
+                >
+                  <Tag color="orange" className="node-update-tag" onClick={() => onUpdate(record)}>
+                    {t('pages.nodes.updateBadge')}
+                  </Tag>
+                </Tooltip>
+              )}
+            </span>
+          );
+        },
       },
       {
         title: t('pages.nodes.uptime'),
@@ -555,6 +592,8 @@ export default function NodeList({
       onDelete,
       restartItems,
       nameByGuid,
+      panelReleases,
+      onUpdate,
     ],
   );
 
@@ -593,9 +632,14 @@ export default function NodeList({
         <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onAdd}>
           {t('pages.nodes.addNode')}
         </Button>
-        <Button icon={<SafetyCertificateOutlined aria-hidden />} onClick={onMtls}>
-          {t('pages.nodes.mtls.title')}
-        </Button>
+        <Space wrap>
+          <Button icon={<CloudUploadOutlined aria-hidden />} onClick={onUpdateAll}>
+            {t('pages.nodes.updateAll')}
+          </Button>
+          <Button icon={<SafetyCertificateOutlined aria-hidden />} onClick={onMtls}>
+            {t('pages.nodes.mtls.title')}
+          </Button>
+        </Space>
       </div>
 
       {isMobile ? (

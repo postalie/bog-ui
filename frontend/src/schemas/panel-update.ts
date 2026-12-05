@@ -26,3 +26,11 @@ export const PanelUpdateStatusSchema = z.object({
   exitCode: z.number().catch(0),
   finishedAt: z.number().catch(0),
 });
+
+export const NodeUpdateResultSchema = z.object({
+  nodeId: z.number(),
+  name: z.string().catch(''),
+  runId: z.string().optional(),
+  result: z.string(),
+  error: z.string().optional(),
+});

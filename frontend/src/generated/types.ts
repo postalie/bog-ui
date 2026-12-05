@@ -1018,6 +1018,12 @@ export interface Node {
   activeCount: number;
   address: string;
   allowPrivateAddress: boolean;
+  autoUpdate: boolean;
+  autoUpdateChannel: string;
+  autoUpdateDays: string;
+  autoUpdateLastAt: number;
+  autoUpdateLastResult: string;
+  autoUpdateTime: string;
   basePath: string;
   certNotAfter: number;
   certNotBefore: number;
@@ -1099,6 +1105,10 @@ export interface NodeMutationRequest {
   address: string;
   allowPrivateAddress: boolean;
   apiToken?: string | null;
+  autoUpdate: boolean;
+  autoUpdateChannel: string;
+  autoUpdateDays: string;
+  autoUpdateTime: string;
   basePath: string;
   clearApiToken?: boolean;
   enable: boolean;
@@ -1136,10 +1146,24 @@ export interface NodeTrafficSnapshotV1 {
   version: number;
 }
 
+export interface NodeUpdateResult {
+  error?: string;
+  name: string;
+  nodeId: number;
+  result: string;
+  runId?: string;
+}
+
 export interface NodeView {
   activeCount: number;
   address: string;
   allowPrivateAddress: boolean;
+  autoUpdate: boolean;
+  autoUpdateChannel: string;
+  autoUpdateDays: string;
+  autoUpdateLastAt: number;
+  autoUpdateLastResult: string;
+  autoUpdateTime: string;
   basePath: string;
   certNotAfter: number;
   certNotBefore: number;

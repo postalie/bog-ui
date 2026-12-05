@@ -4,6 +4,7 @@ export const keys = {
     status: () => ['server', 'status'] as const,
     networkInterfaces: () => ['server', 'networkInterfaces'] as const,
     fail2banStatus: () => ['server', 'fail2banStatus'] as const,
+    panelReleases: () => ['server', 'panelReleases'] as const,
   },
   nodes: {
     root: () => ['nodes'] as const,

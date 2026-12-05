@@ -1089,6 +1089,12 @@ export const NodeSchema = z.object({
   activeCount: z.number().int(),
   address: z.string(),
   allowPrivateAddress: z.boolean(),
+  autoUpdate: z.boolean(),
+  autoUpdateChannel: z.string(),
+  autoUpdateDays: z.string(),
+  autoUpdateLastAt: z.number().int(),
+  autoUpdateLastResult: z.string(),
+  autoUpdateTime: z.string(),
   basePath: z.string(),
   certNotAfter: z.number().int(),
   certNotBefore: z.number().int(),
@@ -1174,6 +1180,10 @@ export const NodeMutationRequestSchema = z.object({
   address: z.string(),
   allowPrivateAddress: z.boolean(),
   apiToken: z.string().nullable().optional(),
+  autoUpdate: z.boolean(),
+  autoUpdateChannel: z.enum(['release', 'dev']),
+  autoUpdateDays: z.string(),
+  autoUpdateTime: z.string(),
   basePath: z.string(),
   clearApiToken: z.boolean().optional(),
   enable: z.boolean(),
@@ -1215,10 +1225,25 @@ export const NodeTrafficSnapshotV1Schema = z.object({
 });
 export type NodeTrafficSnapshotV1 = z.infer<typeof NodeTrafficSnapshotV1Schema>;
 
+export const NodeUpdateResultSchema = z.object({
+  error: z.string().optional(),
+  name: z.string(),
+  nodeId: z.number().int(),
+  result: z.string(),
+  runId: z.string().optional(),
+});
+export type NodeUpdateResult = z.infer<typeof NodeUpdateResultSchema>;
+
 export const NodeViewSchema = z.object({
   activeCount: z.number().int(),
   address: z.string(),
   allowPrivateAddress: z.boolean(),
+  autoUpdate: z.boolean(),
+  autoUpdateChannel: z.string(),
+  autoUpdateDays: z.string(),
+  autoUpdateLastAt: z.number().int(),
+  autoUpdateLastResult: z.string(),
+  autoUpdateTime: z.string(),
   basePath: z.string(),
   certNotAfter: z.number().int(),
   certNotBefore: z.number().int(),

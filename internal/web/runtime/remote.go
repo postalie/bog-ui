@@ -857,6 +857,57 @@ func (r *Remote) RestartPanel(ctx context.Context) error {
 	return err
 }
 
+// ErrPanelUpdateUnsupported means the node's panel predates updates from its master.
+var ErrPanelUpdateUnsupported = errors.New("this node's panel cannot be updated from the master yet; update it once on the node (x-ui update)")
+
+// PanelUpdateState is a node's report on one panel update run.
+type PanelUpdateState struct {
+	RunId      string `json:"runId"`
+	State      string `json:"state"`
+	ExitCode   int    `json:"exitCode"`
+	FinishedAt int64  `json:"finishedAt"`
+}
+
+// unsupportedOnNode turns the 404/403 an older node answers for a new route into one error.
+func unsupportedOnNode(err error) error {
+	var httpErr *remoteHTTPError
+	if errors.As(err, &httpErr) && (httpErr.code == http.StatusNotFound || httpErr.code == http.StatusForbidden) {
+		return ErrPanelUpdateUnsupported
+	}
+	return err
+}
+
+// UpdatePanel starts the node's own update to a published tag and returns its run id.
+func (r *Remote) UpdatePanel(ctx context.Context, tag string) (string, error) {
+	env, err := r.do(ctx, http.MethodPost, "panel/api/server/updatePanel", map[string]string{"tag": tag})
+	if err != nil {
+		return "", unsupportedOnNode(err)
+	}
+	var out struct {
+		RunId string `json:"runId"`
+	}
+	if err := json.Unmarshal(env.Obj, &out); err != nil {
+		return "", fmt.Errorf("decode update run: %w", err)
+	}
+	if out.RunId == "" {
+		return "", errors.New("the node did not start the update")
+	}
+	return out.RunId, nil
+}
+
+// PanelUpdateStatus reads the node's report on an update run.
+func (r *Remote) PanelUpdateStatus(ctx context.Context, runId string) (*PanelUpdateState, error) {
+	env, err := r.do(ctx, http.MethodGet, "panel/api/server/panelUpdateStatus?runId="+url.QueryEscape(runId), nil)
+	if err != nil {
+		return nil, unsupportedOnNode(err)
+	}
+	var state PanelUpdateState
+	if err := json.Unmarshal(env.Obj, &state); err != nil {
+		return nil, fmt.Errorf("decode update status: %w", err)
+	}
+	return &state, nil
+}
+
 // WebCertFiles holds a node's own web TLS certificate and key file paths.
 type WebCertFiles struct {
 	WebCertFile string `json:"webCertFile"`

@@ -42,6 +42,9 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.POST("/probe/:id", a.probe)
 	g.POST("/restartXray/:id", a.restartXray)
 	g.POST("/restartPanel/:id", a.restartPanel)
+	g.POST("/updatePanel/:id", a.updatePanel)
+	g.GET("/panelUpdateStatus/:id", a.panelUpdateStatus)
+	g.POST("/updateAll", a.updateAll)
 	g.GET("/history/:id/:metric/:bucket", a.history)
 	g.POST("/mtls/ca", a.mtlsCa)
 	g.POST("/mtls/trustCA", a.setMtlsTrustCA)
@@ -359,6 +362,46 @@ func (a *NodeController) restartPanel(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, I18nWeb(c, "pages.nodes.toasts.panelRestartAccepted"), nil)
+}
+
+// updatePanel has one node update its own panel to a published tag.
+func (a *NodeController) updatePanel(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		jsonMsg(c, I18nWeb(c, "pages.nodes.updatePanel"), fmt.Errorf("invalid node ID"))
+		return
+	}
+	var req struct {
+		Tag string `json:"tag" form:"tag"`
+	}
+	if err := c.ShouldBind(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.nodes.updatePanel"), err)
+		return
+	}
+	runId, err := a.nodeService.UpdatePanel(c.Request.Context(), id, req.Tag)
+	jsonMsgObj(c, I18nWeb(c, "pages.nodes.updatePanel"), gin.H{"runId": runId}, err)
+}
+
+func (a *NodeController) panelUpdateStatus(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil || id <= 0 {
+		jsonMsg(c, I18nWeb(c, "pages.nodes.updatePanel"), fmt.Errorf("invalid node ID"))
+		return
+	}
+	state, err := a.nodeService.PanelUpdateStatus(c.Request.Context(), id, c.Query("runId"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.nodes.updatePanel"), err)
+		return
+	}
+	jsonObj(c, service.PanelUpdateStatus{
+		RunId: state.RunId, State: state.State, ExitCode: state.ExitCode, FinishedAt: state.FinishedAt,
+	}, nil)
+}
+
+// updateAll moves every online node that runs another build to this panel's published build.
+func (a *NodeController) updateAll(c *gin.Context) {
+	results, err := a.nodeService.UpdateAllToMaster(c.Request.Context())
+	jsonMsgObj(c, I18nWeb(c, "pages.nodes.updateAll"), results, err)
 }
 
 func (a *NodeController) history(c *gin.Context) {

@@ -502,7 +502,7 @@ func (s *NodeService) normalize(n *model.Node) error {
 		}
 	}
 	n.BasePath = normalizeBasePath(n.BasePath)
-	return nil
+	return normalizeNodeAutoUpdate(n)
 }
 
 func (s *NodeService) Create(n *model.Node) error {
@@ -601,6 +601,10 @@ func (s *NodeService) Update(id int, in *model.Node) error {
 		"inbound_sync_mode":     in.InboundSyncMode,
 		"inbound_tags":          string(inboundTagsJSON),
 		"outbound_tag":          in.OutboundTag,
+		"auto_update":           in.AutoUpdate,
+		"auto_update_channel":   in.AutoUpdateChannel,
+		"auto_update_time":      in.AutoUpdateTime,
+		"auto_update_days":      in.AutoUpdateDays,
 	}
 	if nodeSelectionGrew(existing, in) {
 		updates["inbounds_adopted_at"] = 0
@@ -664,6 +668,10 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 		"inbound_sync_mode":     in.InboundSyncMode,
 		"inbound_tags":          string(inboundTagsJSON),
 		"outbound_tag":          in.OutboundTag,
+		"auto_update":           in.AutoUpdate,
+		"auto_update_channel":   in.AutoUpdateChannel,
+		"auto_update_time":      in.AutoUpdateTime,
+		"auto_update_days":      in.AutoUpdateDays,
 	}
 	if nodeSelectionGrew(existing, in) {
 		updates["inbounds_adopted_at"] = 0

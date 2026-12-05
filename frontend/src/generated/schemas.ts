@@ -4397,6 +4397,32 @@ export const SCHEMAS: Record<string, unknown> = {
       "allowPrivateAddress": {
         "type": "boolean"
       },
+      "autoUpdate": {
+        "description": "AutoUpdate* is the master's schedule for updating this node's panel: AutoUpdateDays are Go\nweekdays (\"1,3,5\"; empty is every day), AutoUpdateTime is HH:MM in the panel's timezone.",
+        "example": false,
+        "type": "boolean"
+      },
+      "autoUpdateChannel": {
+        "example": "release",
+        "type": "string"
+      },
+      "autoUpdateDays": {
+        "example": "1,3,5",
+        "type": "string"
+      },
+      "autoUpdateLastAt": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "autoUpdateLastResult": {
+        "example": "started v3.12.1",
+        "type": "string"
+      },
+      "autoUpdateTime": {
+        "example": "04:00",
+        "type": "string"
+      },
       "basePath": {
         "example": "/",
         "type": "string"
@@ -4600,6 +4626,12 @@ export const SCHEMAS: Record<string, unknown> = {
       "activeCount",
       "address",
       "allowPrivateAddress",
+      "autoUpdate",
+      "autoUpdateChannel",
+      "autoUpdateDays",
+      "autoUpdateLastAt",
+      "autoUpdateLastResult",
+      "autoUpdateTime",
       "basePath",
       "certNotAfter",
       "certNotBefore",
@@ -4803,6 +4835,22 @@ export const SCHEMAS: Record<string, unknown> = {
         "nullable": true,
         "type": "string"
       },
+      "autoUpdate": {
+        "type": "boolean"
+      },
+      "autoUpdateChannel": {
+        "enum": [
+          "release",
+          "dev"
+        ],
+        "type": "string"
+      },
+      "autoUpdateDays": {
+        "type": "string"
+      },
+      "autoUpdateTime": {
+        "type": "string"
+      },
       "basePath": {
         "type": "string"
       },
@@ -4865,6 +4913,10 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "address",
       "allowPrivateAddress",
+      "autoUpdate",
+      "autoUpdateChannel",
+      "autoUpdateDays",
+      "autoUpdateTime",
       "basePath",
       "enable",
       "id",
@@ -4998,6 +5050,36 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "NodeUpdateResult": {
+    "description": "NodeUpdateResult is one node's outcome of an update request.",
+    "properties": {
+      "error": {
+        "type": "string"
+      },
+      "name": {
+        "example": "de-fra-1",
+        "type": "string"
+      },
+      "nodeId": {
+        "example": 1,
+        "type": "integer"
+      },
+      "result": {
+        "example": "started",
+        "type": "string"
+      },
+      "runId": {
+        "example": "1796490000123456789",
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "nodeId",
+      "result"
+    ],
+    "type": "object"
+  },
   "NodeView": {
     "description": "NodeView is the browser/API read contract for nodes. Credentials are\nwrite-only: responses expose only whether a node has a token configured.",
     "properties": {
@@ -5012,6 +5094,31 @@ export const SCHEMAS: Record<string, unknown> = {
       "allowPrivateAddress": {
         "example": false,
         "type": "boolean"
+      },
+      "autoUpdate": {
+        "description": "AutoUpdate* is the master's schedule for updating this node's panel (see model.Node).",
+        "example": false,
+        "type": "boolean"
+      },
+      "autoUpdateChannel": {
+        "example": "release",
+        "type": "string"
+      },
+      "autoUpdateDays": {
+        "example": "1,3,5",
+        "type": "string"
+      },
+      "autoUpdateLastAt": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "autoUpdateLastResult": {
+        "type": "string"
+      },
+      "autoUpdateTime": {
+        "example": "04:00",
+        "type": "string"
       },
       "basePath": {
         "example": "/",
@@ -5220,6 +5327,12 @@ export const SCHEMAS: Record<string, unknown> = {
       "activeCount",
       "address",
       "allowPrivateAddress",
+      "autoUpdate",
+      "autoUpdateChannel",
+      "autoUpdateDays",
+      "autoUpdateLastAt",
+      "autoUpdateLastResult",
+      "autoUpdateTime",
       "basePath",
       "certNotAfter",
       "certNotBefore",

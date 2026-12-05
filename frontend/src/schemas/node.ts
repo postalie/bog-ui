@@ -55,6 +55,12 @@ export const NodeRecordSchema = z
     // Backend serializes a nil []string as null for nodes saved before #5178.
     inboundTags: z.array(z.string()).nullish(),
     outboundTag: z.string().optional(),
+    autoUpdate: z.boolean().optional(),
+    autoUpdateChannel: z.enum(['release', 'dev']).optional(),
+    autoUpdateTime: z.string().optional(),
+    autoUpdateDays: z.string().optional(),
+    autoUpdateLastAt: z.number().optional(),
+    autoUpdateLastResult: z.string().optional(),
     // Multi-hop node tree (#4983): a node's stable GUID, its parent's GUID, and
     // whether it's a read-only transitive sub-node surfaced from a downstream node.
     guid: z.string().optional(),
@@ -115,6 +121,14 @@ export const NodeFormSchema = z
       .nullish()
       .transform((tags) => tags ?? []),
     outboundTag: z.string().optional(),
+    autoUpdate: z.boolean().optional().default(false),
+    autoUpdateChannel: z.enum(['release', 'dev']).optional().default('release'),
+    autoUpdateTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'pages.nodes.autoUpdateTimeInvalid')
+      .optional()
+      .default('04:00'),
+    autoUpdateDays: z.array(z.number().int().min(0).max(6)).optional().default([]),
   })
   .superRefine((val, ctx) => {
     if (val.tlsVerifyMode !== 'mtls' && val.apiToken.length === 0 && !val.hasStoredToken) {

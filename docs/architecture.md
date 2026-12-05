@@ -346,7 +346,7 @@ Bearer tokens use the narrowest scope that matches the caller's duties:
 | ------------ | ---------------------------------------------------------------------- |
 | `monitor`    | Read-only status, version, and metric endpoints.                       |
 | `node-sync`  | Node configuration, inbound/client synchronization, traffic, and Xray. |
-| `node-admin` | All `node-sync` access plus `POST /panel/api/setting/restartPanel`.    |
+| `node-admin` | All `node-sync` access plus restarting and updating the panel (`setting/restartPanel`, `server/panelReleases`, `server/updatePanel`, `server/panelUpdateStatus`). |
 | `admin`      | Every panel API endpoint; intended for fully trusted automation.       |
 
 `node-admin` remains a node synchronization identity when inbound rules are applied. This
@@ -407,6 +407,7 @@ All registered in `web.go` → `startTask()`. Each is a struct with a `Run()` me
 | `@every 30s`        | (inline func in `startTask`)                                                                     | Debounced Xray restart — consumes the "need restart" flag (§5.1)                      |
 | `@every 5s`         | `xray_traffic_job`                                                                               | Pull traffic stats from Xray (5s start delay)                                         |
 | `@every 5s`         | `node_heartbeat_job`                                                                             | Probe child nodes (online/offline)                                                    |
+| `@every 1m`         | `node_auto_update_job`                                                                           | Start each node's scheduled panel update (its own days/time, panel timezone)         |
 | `@every 5s`         | `node_traffic_sync_job`                                                                          | Pull + merge node traffic; push reconciliation                                        |
 | `@every 10s`        | `check_client_ip_job`                                                                            | Record client IPs (30-min window) and enforce per-client IP limits                    |
 | `@every 10s`        | `mtproto_job`                                                                                    | Reconcile `mtg` sidecars against enabled MTProto inbounds                             |

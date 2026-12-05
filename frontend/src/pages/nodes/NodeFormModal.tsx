@@ -3,16 +3,19 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
+  Checkbox,
   Col,
   Collapse,
   Form,
   Input,
   Modal,
   Row,
+  Segmented,
   Select,
   Switch,
   message,
 } from 'antd';
+import dayjs from 'dayjs';
 import { CheckCircleFilled, SafetyCertificateOutlined } from '@ant-design/icons';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { selectTagRender } from '@/components/form';
@@ -69,7 +72,21 @@ function defaultValues(): FormValues {
     inboundSyncMode: 'all',
     inboundTags: [],
     outboundTag: '',
+    autoUpdate: false,
+    autoUpdateChannel: 'release',
+    autoUpdateTime: '04:00',
+    autoUpdateDays: [],
   };
+}
+
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
+
+function parseDays(raw: string | undefined): number[] {
+  return (raw ?? '')
+    .split(',')
+    .map((d) => d.trim())
+    .filter((d) => /^[0-6]$/.test(d))
+    .map(Number);
 }
 
 export default function NodeFormModal({
@@ -101,6 +118,7 @@ export default function NodeFormModal({
   const tlsVerifyMode = useWatch({ control: methods.control, name: 'tlsVerifyMode' }) ?? 'verify';
   const inboundSyncMode = useWatch({ control: methods.control, name: 'inboundSyncMode' }) ?? 'all';
   const pinnedCertSha256 = useWatch({ control: methods.control, name: 'pinnedCertSha256' }) ?? '';
+  const autoUpdate = useWatch({ control: methods.control, name: 'autoUpdate' }) ?? false;
   const { data: outboundGroups } = useOutboundTagGroups({ excludeBlackhole: true });
 
   // Outbounds and balancers share one picker (like the panel-outbound selector);
@@ -143,6 +161,10 @@ export default function NodeFormModal({
             inboundTags: node.inboundTags ?? [],
             apiToken: '',
             hasStoredToken: node.hasApiToken ?? false,
+            autoUpdate: node.autoUpdate ?? false,
+            autoUpdateChannel: node.autoUpdateChannel ?? 'release',
+            autoUpdateTime: node.autoUpdateTime || '04:00',
+            autoUpdateDays: parseDays(node.autoUpdateDays),
             endpoint: formatNodeEndpoint({
               scheme: (node.scheme as 'http' | 'https') || 'https',
               address: node.address,
@@ -212,6 +234,10 @@ export default function NodeFormModal({
       inboundSyncMode: values.inboundSyncMode,
       inboundTags: values.inboundSyncMode === 'selected' ? values.inboundTags : [],
       outboundTag: values.outboundTag || '',
+      autoUpdate: values.autoUpdate,
+      autoUpdateChannel: values.autoUpdateChannel,
+      autoUpdateTime: values.autoUpdateTime,
+      autoUpdateDays: [...values.autoUpdateDays].sort((a, b) => a - b).join(','),
     };
     if (token) payload.apiToken = token;
     return payload;
@@ -505,6 +531,63 @@ export default function NodeFormModal({
           />
         </FormField>
       )}
+
+      <div className="node-auto-update">
+        <FormField
+          label={t('pages.nodes.autoUpdate')}
+          name="autoUpdate"
+          valueProp="checked"
+          tooltip={t('pages.nodes.autoUpdateHint')}
+        >
+          <Switch />
+        </FormField>
+        {autoUpdate && (
+          <>
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <FormField label={t('pages.nodes.autoUpdateChannel')} name="autoUpdateChannel">
+                  <Segmented
+                    block
+                    options={[
+                      { value: 'release', label: t('pages.index.panelChannelRelease') },
+                      { value: 'dev', label: t('pages.index.panelChannelDev') },
+                    ]}
+                  />
+                </FormField>
+              </Col>
+              <Col xs={24} md={12}>
+                <FormField
+                  label={t('pages.nodes.autoUpdateTime')}
+                  name="autoUpdateTime"
+                  rules={{ validate: rhfZodValidate(NodeFormSchema.shape.autoUpdateTime) }}
+                >
+                  <Input type="time" />
+                </FormField>
+              </Col>
+            </Row>
+            <FormField
+              label={t('pages.nodes.autoUpdateDays')}
+              name="autoUpdateDays"
+              extra={t('pages.nodes.autoUpdateDaysHint')}
+            >
+              <Checkbox.Group
+                options={WEEKDAYS.map((day) => ({
+                  value: day,
+                  label: dayjs().day(day).format('dd'),
+                }))}
+              />
+            </FormField>
+            {mode === 'edit' && node?.autoUpdateLastAt ? (
+              <p className="hint">
+                {t('pages.nodes.autoUpdateLast', {
+                  when: dayjs.unix(node.autoUpdateLastAt).format('YYYY-MM-DD HH:mm'),
+                  result: node.autoUpdateLastResult || '-',
+                })}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
     </>
   );
 

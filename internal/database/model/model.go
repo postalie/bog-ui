@@ -913,6 +913,15 @@ type Node struct {
 	InboundTags         []string `json:"inboundTags" form:"inboundTags" gorm:"serializer:json;column:inbound_tags"`
 	OutboundTag         string   `json:"outboundTag" form:"outboundTag" gorm:"column:outbound_tag"`
 
+	// AutoUpdate* is the master's schedule for updating this node's panel: AutoUpdateDays are Go
+	// weekdays ("1,3,5"; empty is every day), AutoUpdateTime is HH:MM in the panel's timezone.
+	AutoUpdate           bool   `json:"autoUpdate" form:"autoUpdate" gorm:"column:auto_update;default:false" example:"false"`
+	AutoUpdateChannel    string `json:"autoUpdateChannel" form:"autoUpdateChannel" gorm:"column:auto_update_channel;default:release" example:"release"`
+	AutoUpdateTime       string `json:"autoUpdateTime" form:"autoUpdateTime" gorm:"column:auto_update_time;default:04:00" example:"04:00"`
+	AutoUpdateDays       string `json:"autoUpdateDays" form:"autoUpdateDays" gorm:"column:auto_update_days" example:"1,3,5"`
+	AutoUpdateLastAt     int64  `json:"autoUpdateLastAt" form:"-" gorm:"column:auto_update_last_at;default:0" example:"0"`
+	AutoUpdateLastResult string `json:"autoUpdateLastResult" form:"-" gorm:"column:auto_update_last_result" example:"started v3.12.1"`
+
 	// Guid is the remote panel's stable self-identifier (its panelGuid),
 	// learned from each heartbeat. It is the globally stable node identity used
 	// to attribute online clients/inbounds to the physical node across a chain

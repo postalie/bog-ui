@@ -29,6 +29,10 @@ import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import { useNodeMutations } from '@/api/queries/useNodeMutations';
 import NodeList from './NodeList';
 import NodeFormModal from './NodeFormModal';
+import NodeUpdateModal from './NodeUpdateModal';
+import { usePanelReleases } from '@/api/queries/usePanelReleases';
+import { NodeUpdateResultSchema } from '@/schemas/panel-update';
+import { parseMsg } from '@/utils/zodValidate';
 import { setMessageInstance } from '@/utils/messageBus';
 import { HttpUtil } from '@/utils';
 
@@ -58,6 +62,8 @@ export default function NodesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
   const [formNode, setFormNode] = useState<NodeRecord | null>(null);
+  const [updateNode, setUpdateNode] = useState<NodeRecord | null>(null);
+  const releases = usePanelReleases();
   const [restartingIds, setRestartingIds] = useState<ReadonlySet<number>>(new Set());
   const restartLocks = useRef(new Set<number>());
   const [mtlsOpen, setMtlsOpen] = useState(false);
@@ -155,6 +161,46 @@ export default function NodesPage() {
     },
     [probe, t, messageApi, refetch],
   );
+
+  const onUpdateAll = useCallback(() => {
+    modal.confirm({
+      title: t('pages.nodes.updateAllConfirm'),
+      content: t('pages.nodes.updateAllConfirmDesc'),
+      okText: t('pages.nodes.updateAll'),
+      cancelText: t('cancel'),
+      onOk: async () => {
+        const raw = await HttpUtil.post('/panel/api/nodes/updateAll', undefined, { silent: true });
+        const msg = parseMsg(raw, NodeUpdateResultSchema.array(), 'nodes/updateAll');
+        if (!msg.success || !msg.obj) {
+          messageApi.error(msg.msg || t('somethingWentWrong'));
+          return;
+        }
+        const count = (state: string) => msg.obj?.filter((r) => r.result === state).length ?? 0;
+        const failed = msg.obj.filter((r) => r.result === 'failed');
+        modal.info({
+          title: t('pages.nodes.updateAllResult'),
+          content: (
+            <div>
+              <p>
+                {t('pages.nodes.updateAllSummary', {
+                  started: count('started'),
+                  current: count('current') + count('newer'),
+                  offline: count('offline'),
+                  failed: failed.length,
+                })}
+              </p>
+              {failed.map((r) => (
+                <p key={r.nodeId}>
+                  <b>{r.name}</b>: {r.error}
+                </p>
+              ))}
+            </div>
+          ),
+        });
+        refetch();
+      },
+    });
+  }, [modal, t, messageApi, refetch]);
 
   const onRestart = useCallback(
     (node: NodeRecord, target: 'xray' | 'panel') => {
@@ -303,6 +349,9 @@ export default function NodesPage() {
                       onProbe={onProbe}
                       onToggleEnable={onToggleEnable}
                       onRestart={onRestart}
+                      onUpdate={setUpdateNode}
+                      onUpdateAll={onUpdateAll}
+                      panelReleases={releases.data}
                       restartingIds={restartingIds}
                     />
                   </Col>
@@ -312,6 +361,18 @@ export default function NodesPage() {
           </Layout.Content>
         </Layout>
 
+        <NodeUpdateModal
+          node={updateNode}
+          info={releases.data}
+          loading={releases.isLoading}
+          onClose={() => setUpdateNode(null)}
+          onDone={(ok, text) => {
+            setUpdateNode(null);
+            if (ok) messageApi.success(text);
+            else messageApi.error(text);
+            refetch();
+          }}
+        />
         <NodeFormModal
           open={formOpen}
           mode={formMode}

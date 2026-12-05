@@ -246,6 +246,28 @@ func migrateNodeFail2banUsableColumn(tx *gorm.DB) error {
 	return migrator.AddColumn(&model.Node{}, "Fail2banUsable")
 }
 
+// migrateNodeAutoUpdateColumns adds the per-node panel auto-update schedule.
+func migrateNodeAutoUpdateColumns(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Node{}) {
+		return nil
+	}
+	columns := map[string]string{
+		"auto_update": "AutoUpdate", "auto_update_channel": "AutoUpdateChannel",
+		"auto_update_time": "AutoUpdateTime", "auto_update_days": "AutoUpdateDays",
+		"auto_update_last_at": "AutoUpdateLastAt", "auto_update_last_result": "AutoUpdateLastResult",
+	}
+	for column, field := range columns {
+		if migrator.HasColumn(&model.Node{}, column) {
+			continue
+		}
+		if err := migrator.AddColumn(&model.Node{}, field); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func migrateNodeKnownDescendantsColumn(tx *gorm.DB) error {
 	migrator := tx.Migrator()
 	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "known_descendants") {
@@ -309,6 +331,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateNodeKnownDescendantsColumn(db); err != nil {
+		return err
+	}
+	if err := migrateNodeAutoUpdateColumns(db); err != nil {
 		return err
 	}
 	models := allModels()
