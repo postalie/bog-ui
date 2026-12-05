@@ -151,7 +151,8 @@ before_show_menu() {
     show_menu
 }
 
-install() {
+# Not named install: that would shadow coreutils install(1), which pg_write_env and others call.
+install_panel() {
     bash <(curl -Ls https://raw.githubusercontent.com/${xui_repo}/main/install.sh)
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
@@ -4000,7 +4001,7 @@ show_menu() {
             exit 0
             ;;
         1)
-            check_uninstall && install
+            check_uninstall && install_panel
             ;;
         2)
             check_install && update
@@ -4140,7 +4141,7 @@ if [[ $# -gt 0 ]]; then
             check_install 0 && legacy_version 0
             ;;
         "install")
-            check_uninstall 0 && install 0
+            check_uninstall 0 && install_panel 0
             ;;
         "uninstall")
             check_install 0 && uninstall 0
