@@ -396,16 +396,23 @@ func (s *SubService) linkFromHosts(inbound *model.Inbound, client model.Client, 
 	}
 	stream := unmarshalStreamSettings(inbound.StreamSettings)
 	transport, _ := stream["network"].(string)
+	all := make([]any, len(eps))
+	for i, ep := range eps {
+		all[i] = ep
+	}
+	// Variants expand before the remarks render, as on the JSON/Clash path, so each gets its own.
+	all = routeVariantEndpoints(inbound, all)
 	// Clone each ep before expanding its remark template: the eps slice is
 	// shared across all clients of this inbound, so the rendered (per-client)
 	// remark must not leak into the next client's links.
-	rendered := make([]map[string]any, len(eps))
-	for i, ep := range eps {
-		cp := maps.Clone(ep)
+	rendered := make([]map[string]any, 0, len(all))
+	for _, raw := range all {
+		cp := maps.Clone(raw.(map[string]any))
 		s.renderHostRemark(inbound, client, cp, transport)
-		rendered[i] = cp
+		rendered = append(rendered, cp)
 	}
 	clone := *inbound
+	clone.RouteVariants = ""
 	injectExternalProxy(&clone, rendered)
 	return s.GetLink(&clone, client.Email)
 }
@@ -429,6 +436,14 @@ func (s *SubService) renderHostRemark(inbound *model.Inbound, client model.Clien
 // carries remarkFinal and is used verbatim; every other entry flows through the
 // standard genRemark composition unchanged.
 func (s *SubService) endpointRemark(inbound *model.Inbound, email string, ep map[string]any, transport string) string {
+	remark := s.baseEndpointRemark(inbound, email, ep, transport)
+	if name, ok := ep[routeVariantNameKey].(string); ok {
+		return routeVariantRemark(remark, name)
+	}
+	return remark
+}
+
+func (s *SubService) baseEndpointRemark(inbound *model.Inbound, email string, ep map[string]any, transport string) string {
 	if ep != nil {
 		if final, _ := ep["remarkFinal"].(bool); final {
 			r, _ := ep["remark"].(string)

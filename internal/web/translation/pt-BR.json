@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "Roteador SNI do nginx em :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "O nginx ocupa a porta 443 e roteia pelo nome do servidor TLS sem descriptografar: os domínios do painel e de assinaturas vão para o painel, qualquer outro nome para o inbound frontal 443.",
+      "frontPort": "Endereço do frontal 443",
+      "frontPortHelp": "Crie o inbound frontal 443 neste endereço loopback com Accept PROXY protocol ativado. Enquanto ele não existir, conexões para outros nomes são fechadas.",
+      "frontPortPending": "Alocado ao aplicar o roteador nginx",
+      "legacyNginx": "Este servidor ainda usa o modo nginx antigo (TLS encerrado por um servidor web nginx em :443). Aplique os domínios novamente para mudar para o roteador SNI."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "Rotas por UUID",
+      "help": "Várias configurações em uma só porta para o mesmo cliente. O número de rota escrito no 3º grupo do UUID do cliente (xxxxxxxx-xxxx-NNNN-…, em hexadecimal) escolhe para onde a conexão vai; o Xray ignora esse grupo ao verificar o usuário, então tráfego, limites e cliente continuam sendo um só. Cada link do cliente é entregue uma vez como está (o roteamento próprio desta entrada) e uma vez por rota.",
+      "add": "Adicionar rota",
+      "empty": "Nenhuma rota ainda",
+      "route": "Rota",
+      "name": "Nome",
+      "target": "Destino",
+      "kindInbound": "Entrada (o roteamento dela)",
+      "kindOutbound": "Saída",
+      "kindBalancer": "Balanceador",
+      "nodeTag": "Tag no nó",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Números de rota são inteiros de 1 a 4095.",
+      "errName": "Cada rota precisa de um nome com até 64 caracteres.",
+      "errTarget": "Escolha para onde cada rota vai.",
+      "errDuplicate": "Cada número de rota só pode ser usado uma vez."
     }
   },
   "configCheck": {

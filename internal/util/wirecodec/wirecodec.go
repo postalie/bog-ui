@@ -34,8 +34,11 @@ const (
 	CapWireguardDevices = "wg-devices"
 	// CapTrafficSnapshot marks a node that serves revisioned traffic snapshots.
 	CapTrafficSnapshot = "traffic-snapshot-v1"
+	// CapRouteVariants marks a node that turns a VLESS inbound's route variants into routing
+	// rules; an older node drops them and every variant UUID takes the default route.
+	CapRouteVariants = "vless-route-variants"
 	// NodeCaps is the full CapsHeader value this build advertises.
-	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapTrafficSnapshot
+	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapTrafficSnapshot + "," + CapRouteVariants
 
 	// maxDecodeBytes bounds in-memory decompression to defuse a zstd bomb from
 	// an (authenticated) node-API caller.

@@ -9,6 +9,22 @@ automatic HTTPS, and hide the real ports behind ports 80/443. Prefer to let the
 panel terminate TLS directly? Get a certificate with the
 [`x-ui` SSL menu](/docs/config/ssl-certificates) instead.
 
+## Built-in nginx SNI router
+
+On Debian/Ubuntu the panel can manage nginx for you: **Settings → Domains**, turn on
+the nginx router and apply (the interactive installer does this when you enter a
+panel domain). nginx then owns port 443 and routes each TLS connection by its server
+name without decrypting it:
+
+- the panel and subscription domains go to an nginx TLS server with Let's Encrypt
+  certificates, which proxies to the panel and subscription listeners on `127.0.0.1`;
+- every other name (REALITY SNIs, the inbound domain, no SNI) goes to
+  `127.0.0.1:<nginxFrontPort>` with a PROXY protocol header — create your 443 front
+  inbound on that address with *Accept PROXY protocol* enabled.
+
+Only x-ui's own names are claimed. If another nginx site, program or inbound already
+uses port 443, the panel refuses and tells you what holds it.
+
 ## Generate a config
 
 <ReverseProxyGenerator />

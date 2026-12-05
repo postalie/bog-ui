@@ -966,6 +966,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "nginxEnabled": {
         "type": "boolean"
       },
+      "nginxFrontPort": {
+        "description": "Read-only: set by the nginx deployment, never saved from the settings form.",
+        "example": 24873,
+        "type": "integer"
+      },
       "nodeDownThreshold": {
         "maximum": 100,
         "minimum": 1,
@@ -1513,6 +1518,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "networkTrafficInterface",
       "networkTrafficMode",
       "nginxEnabled",
+      "nginxFrontPort",
       "nodeDownThreshold",
       "nodeTrafficFetchTimeout",
       "outboundDownThreshold",
@@ -3905,6 +3911,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "VLESS-443",
         "type": "string"
       },
+      "routeVariants": {
+        "description": "JSON array of RouteVariant ('' = none): panel data turned into routing rules, never inbound settings.",
+        "type": "string"
+      },
       "settings": {},
       "shareAddr": {
         "type": "string"
@@ -3984,6 +3994,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "port",
       "protocol",
       "remark",
+      "routeVariants",
       "settings",
       "shareAddr",
       "shareAddrStrategy",

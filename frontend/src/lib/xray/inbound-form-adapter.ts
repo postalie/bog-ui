@@ -65,6 +65,7 @@ export interface RawInboundRow {
   subSockopt?: string;
   subFinalMask?: string;
   disableFlow?: boolean;
+  routeVariants?: string;
   clientStats?: unknown;
 }
 
@@ -100,6 +101,7 @@ export interface WireInboundPayload {
   subSockopt: string;
   subFinalMask: string;
   disableFlow: boolean;
+  routeVariants: string;
 }
 
 function coerceJsonObject(value: unknown): Record<string, unknown> {
@@ -249,6 +251,7 @@ export function rawInboundToFormValues(row: RawInboundRow): InboundFormValues {
     subSockopt: row.subSockopt ?? '',
     subFinalMask: row.subFinalMask ?? '',
     disableFlow: row.disableFlow ?? false,
+    routeVariants: row.routeVariants ?? '',
     protocol,
     settings,
   } as InboundFormValues;
@@ -420,6 +423,7 @@ export function formValuesToWirePayload(
     subSockopt: values.subSockopt,
     subFinalMask: values.subFinalMask,
     disableFlow: values.disableFlow,
+    routeVariants: values.protocol === 'vless' ? values.routeVariants : '',
   };
   if (values.nodeId != null) payload.nodeId = values.nodeId;
   return payload;

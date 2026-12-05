@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "nginx SNI router on :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx takes port 443 and routes by TLS server name without decrypting: the panel and subscription domains go to the panel, every other name to the 443 front inbound.",
+      "frontPort": "443 front address",
+      "frontPortHelp": "Create the 443 front inbound on this loopback address with Accept PROXY protocol enabled. Until it exists, connections for other names are closed.",
+      "frontPortPending": "Allocated when the nginx router is applied",
+      "legacyNginx": "This server still runs the old nginx mode (TLS terminated by an nginx web server on :443). Apply the domains again to switch to the SNI router."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "Routes by UUID",
+      "help": "Several configs on one port for the same client. Writing a route number into the 3rd group of the client's UUID (xxxxxxxx-xxxx-NNNN-…, in hex) picks where that connection goes; Xray ignores that group when it checks the user, so traffic, limits and the client stay one. Every client link is given once as is (this inbound's own routing) and once per route.",
+      "add": "Add route",
+      "empty": "No routes yet",
+      "route": "Route",
+      "name": "Name",
+      "target": "Goes to",
+      "kindInbound": "Inbound (its routing)",
+      "kindOutbound": "Outbound",
+      "kindBalancer": "Balancer",
+      "nodeTag": "Tag on the node",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Route numbers are whole numbers from 1 to 4095.",
+      "errName": "Every route needs a name of up to 64 characters.",
+      "errTarget": "Choose where every route goes.",
+      "errDuplicate": "Each route number can be used only once."
     }
   },
   "configCheck": {

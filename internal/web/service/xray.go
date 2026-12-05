@@ -509,6 +509,9 @@ func (s *XrayService) buildXrayConfig(templateConfig string) (*xray.Config, erro
 
 	xrayConfig.RouterConfig = dropRefusedScript(xrayConfig.RouterConfig, "routing", routingScriptRefused)
 	xrayConfig.DNSConfig = dropRefusedScript(xrayConfig.DNSConfig, "dns", dnsScriptRefused)
+	// After every other injection, so a target inbound's inlined rules are its final ones; before
+	// the source ACLs, so a front's own ACL still runs first.
+	injectRouteVariantRules(xrayConfig, inbounds)
 	if err := applyInboundSourcePolicies(xrayConfig, inbounds); err != nil {
 		return nil, err
 	}

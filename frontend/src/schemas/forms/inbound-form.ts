@@ -9,6 +9,7 @@ import {
   tlsCertUsesFiles,
 } from '@/schemas/protocols/security';
 import { NetworkSettingsSchema, StreamExtrasSchema } from '@/schemas/protocols/stream';
+import { RouteVariantListSchema, parseRouteVariants } from '@/schemas/route-variant';
 
 // Inbound certificates must follow the selected editor mode. The shared wire
 // union also serves outbound TLS, where a client certificate is optional.
@@ -89,6 +90,8 @@ export const InboundDbFieldsSchema = z.object({
   subSockopt: z.string().default(''),
   subFinalMask: z.string().default(''),
   disableFlow: z.boolean().default(false),
+  // JSON array of route variants ('' = none), validated in the superRefine below.
+  routeVariants: z.string().default(''),
 });
 export type InboundDbFields = z.infer<typeof InboundDbFieldsSchema>;
 
@@ -117,6 +120,16 @@ export type InboundFormBase = z.infer<typeof InboundFormBaseSchema>;
 export const InboundFormSchema = InboundFormBaseSchema.and(InboundDbFieldsSchema)
   .and(InboundSettingsSchema)
   .superRefine((form, ctx) => {
+    if (form.protocol === 'vless') {
+      const routes = RouteVariantListSchema.safeParse(parseRouteVariants(form.routeVariants));
+      for (const issue of routes.success ? [] : routes.error.issues) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['routeVariants', ...issue.path],
+          message: issue.message,
+        });
+      }
+    }
     const stream = form.streamSettings;
     if (stream?.network !== 'xhttp') return;
     const xhttp = stream.xhttpSettings;

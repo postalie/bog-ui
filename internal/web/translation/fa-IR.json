@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "مسیریاب SNI انجین‌ایکس روی :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx پورت 443 را در اختیار می‌گیرد و بدون رمزگشایی بر اساس نام سرور TLS مسیریابی می‌کند: دامنه‌های پنل و اشتراک به پنل می‌روند و هر نام دیگری به اینباند جلویی 443.",
+      "frontPort": "آدرس جلویی 443",
+      "frontPortHelp": "اینباند جلویی 443 را روی این آدرس loopback با فعال بودن Accept PROXY protocol بسازید. تا زمانی که وجود ندارد، اتصال‌های نام‌های دیگر بسته می‌شوند.",
+      "frontPortPending": "هنگام اعمال مسیریاب nginx اختصاص داده می‌شود",
+      "legacyNginx": "این سرور هنوز حالت قدیمی nginx را اجرا می‌کند (TLS در وب‌سرور nginx روی :443 پایان می‌یابد). برای رفتن به مسیریاب SNI دامنه‌ها را دوباره اعمال کنید."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "مسیرها بر اساس UUID",
+      "help": "چند کانفیگ روی یک پورت برای یک کاربر. شماره مسیری که در گروه سوم UUID کاربر (xxxxxxxx-xxxx-NNNN-…، به صورت hex) نوشته شود تعیین می‌کند اتصال به کجا برود؛ Xray هنگام بررسی کاربر این گروه را نادیده می‌گیرد، پس ترافیک، محدودیت‌ها و خود کاربر یکی می‌مانند. هر لینک کاربر یک بار بدون تغییر (مسیریابی خود این ورودی) و یک بار برای هر مسیر داده می‌شود.",
+      "add": "افزودن مسیر",
+      "empty": "هنوز مسیری وجود ندارد",
+      "route": "مسیر",
+      "name": "نام",
+      "target": "مقصد",
+      "kindInbound": "ورودی (مسیریابی آن)",
+      "kindOutbound": "خروجی",
+      "kindBalancer": "متعادل‌کننده",
+      "nodeTag": "تگ روی نود",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "شماره مسیر باید عددی صحیح از ۱ تا ۴۰۹۵ باشد.",
+      "errName": "هر مسیر به نامی تا ۶۴ نویسه نیاز دارد.",
+      "errTarget": "مقصد هر مسیر را انتخاب کنید.",
+      "errDuplicate": "هر شماره مسیر فقط یک بار قابل استفاده است."
     }
   },
   "configCheck": {

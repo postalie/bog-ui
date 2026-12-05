@@ -249,6 +249,8 @@ type AllSettingView struct {
 	HasWarpSecret     bool `json:"hasWarpSecret"`
 	HasNordSecret     bool `json:"hasNordSecret"`
 	HasSmtpPassword   bool `json:"hasSmtpPassword"`
+	// Read-only: set by the nginx deployment, never saved from the settings form.
+	NginxFrontPort int `json:"nginxFrontPort" example:"24873"`
 }
 
 func pathHasForbiddenChar(s string) bool {

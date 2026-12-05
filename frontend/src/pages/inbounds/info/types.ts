@@ -68,6 +68,7 @@ export interface DBInboundLike {
   settings: unknown;
   streamSettings: unknown;
   sniffing: unknown;
+  routeVariants?: string;
   clientStats?: ClientStats[];
 }
 

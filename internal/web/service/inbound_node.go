@@ -983,6 +983,7 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 					Down:                  snapIb.Down,
 					ShareAddrStrategy:     "node",
 					DisableFlow:           snapIb.DisableFlow,
+					RouteVariants:         snapIb.RouteVariants,
 					PreserveClientTraffic: snapIb.PreserveClientTraffic,
 				}
 				if err := tx.Create(&newIb).Error; err != nil {

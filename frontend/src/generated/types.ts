@@ -244,6 +244,7 @@ export interface AllSettingView {
   networkTrafficInterface: string;
   networkTrafficMode: string;
   nginxEnabled: boolean;
+  nginxFrontPort: number;
   nodeDownThreshold: number;
   nodeTrafficFetchTimeout: number;
   outboundDownThreshold: number;
@@ -896,6 +897,7 @@ export interface Inbound {
   preserveClientTraffic?: boolean | null;
   protocol: Protocol;
   remark: string;
+  routeVariants: string;
   settings: unknown;
   shareAddr: string;
   shareAddrStrategy: string;

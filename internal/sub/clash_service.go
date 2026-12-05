@@ -402,6 +402,7 @@ func (s *SubClashService) getProxies(subReq *SubService, inbound *model.Inbound,
 	}
 	delete(stream, "externalProxy")
 	network, _ := stream["network"].(string)
+	externalProxies = routeVariantEndpoints(inbound, externalProxies)
 
 	proxies := make([]map[string]any, 0, len(externalProxies))
 	for _, ep := range externalProxies {

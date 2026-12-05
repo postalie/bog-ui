@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": ":443 üzerinde nginx SNI yönlendirici",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx 443 numaralı portu alır ve şifreyi çözmeden TLS sunucu adına göre yönlendirir: panel ve abonelik alan adları panele, diğer tüm adlar 443 ön inbound'una gider.",
+      "frontPort": "443 ön adresi",
+      "frontPortHelp": "443 ön inbound'unu bu loopback adresinde Accept PROXY protocol açık olarak oluşturun. Oluşturulana kadar diğer adların bağlantıları kapatılır.",
+      "frontPortPending": "nginx yönlendirici uygulandığında atanır",
+      "legacyNginx": "Bu sunucu hâlâ eski nginx modunda (TLS, :443 üzerindeki nginx web sunucusunda sonlanıyor). SNI yönlendiriciye geçmek için alan adlarını yeniden uygulayın."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "UUID ile rotalar",
+      "help": "Aynı istemci için tek bir portta birden fazla yapılandırma. İstemci UUID'sinin 3. grubuna (xxxxxxxx-xxxx-NNNN-…, onaltılık) yazılan rota numarası bağlantının nereye gideceğini seçer; Xray kullanıcıyı doğrularken bu grubu yok sayar, böylece trafik, limitler ve istemci tek kalır. Her istemci bağlantısı bir kez olduğu gibi (bu gelen bağlantının kendi yönlendirmesi) ve her rota için bir kez verilir.",
+      "add": "Rota ekle",
+      "empty": "Henüz rota yok",
+      "route": "Rota",
+      "name": "Ad",
+      "target": "Hedef",
+      "kindInbound": "Gelen (kendi yönlendirmesi)",
+      "kindOutbound": "Giden",
+      "kindBalancer": "Dengeleyici",
+      "nodeTag": "Düğümdeki etiket",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Rota numaraları 1 ile 4095 arasında tam sayılardır.",
+      "errName": "Her rotanın en fazla 64 karakterlik bir adı olmalı.",
+      "errTarget": "Her rotanın nereye gideceğini seçin.",
+      "errDuplicate": "Her rota numarası yalnızca bir kez kullanılabilir."
     }
   },
   "configCheck": {

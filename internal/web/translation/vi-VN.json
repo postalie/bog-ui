@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "Bộ định tuyến SNI nginx trên :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx chiếm cổng 443 và định tuyến theo tên máy chủ TLS mà không giải mã: tên miền bảng điều khiển và đăng ký đi tới bảng điều khiển, mọi tên khác tới inbound phía trước 443.",
+      "frontPort": "Địa chỉ phía trước 443",
+      "frontPortHelp": "Tạo inbound phía trước 443 trên địa chỉ loopback này với Accept PROXY protocol được bật. Cho đến khi có nó, kết nối cho các tên khác sẽ bị đóng.",
+      "frontPortPending": "Được cấp khi áp dụng bộ định tuyến nginx",
+      "legacyNginx": "Máy chủ này vẫn chạy chế độ nginx cũ (TLS kết thúc tại máy chủ web nginx trên :443). Áp dụng lại tên miền để chuyển sang bộ định tuyến SNI."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "Tuyến theo UUID",
+      "help": "Nhiều cấu hình trên một cổng cho cùng một khách hàng. Số tuyến ghi vào nhóm thứ 3 của UUID khách hàng (xxxxxxxx-xxxx-NNNN-…, dạng hex) quyết định kết nối đi đâu; Xray bỏ qua nhóm này khi xác thực người dùng, nên lưu lượng, giới hạn và khách hàng vẫn là một. Mỗi liên kết của khách hàng được cấp một lần nguyên bản (định tuyến riêng của inbound này) và một lần cho mỗi tuyến.",
+      "add": "Thêm tuyến",
+      "empty": "Chưa có tuyến nào",
+      "route": "Tuyến",
+      "name": "Tên",
+      "target": "Đi đến",
+      "kindInbound": "Inbound (định tuyến của nó)",
+      "kindOutbound": "Outbound",
+      "kindBalancer": "Bộ cân bằng",
+      "nodeTag": "Tag trên node",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Số tuyến là số nguyên từ 1 đến 4095.",
+      "errName": "Mỗi tuyến cần một tên tối đa 64 ký tự.",
+      "errTarget": "Hãy chọn nơi mỗi tuyến đi đến.",
+      "errDuplicate": "Mỗi số tuyến chỉ được dùng một lần."
     }
   },
   "configCheck": {

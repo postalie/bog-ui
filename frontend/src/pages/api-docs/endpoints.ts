@@ -457,7 +457,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/server/deployment',
         summary:
-          'Configure public panel, subscription and inbound domains; provision ACME certificates and optionally nginx on HTTPS :443. Returns a background job; restart the panel after completion.',
+          'Configure public panel, subscription and inbound domains and provision ACME certificates. With nginx=true, nginx runs an SNI router on :443: panel and subscription domains reach the panel through nginx TLS, every other name goes with PROXY protocol to 127.0.0.1:nginxFrontPort (the 443 front inbound). Returns a background job; restart the panel after completion.',
         params: [
           { name: 'panelDomain', in: 'body (json)', type: 'string' },
           { name: 'subscriptionDomain', in: 'body (json)', type: 'string', optional: true },

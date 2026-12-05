@@ -8,10 +8,13 @@ _openapi:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: Configure public panel, subscription and inbound domains; provision ACME
-        certificates and optionally nginx on HTTPS :443. Returns a background
-        job; restart the panel after completion.
-      url: '#configure-public-panel-subscription-and-inbound-domains-provision-acme-certificates-and-optionally-nginx-on-https-443-returns-a-background-job-restart-the-panel-after-completion'
+      title: 'Configure public panel, subscription and inbound domains and provision
+        ACME certificates. With nginx=true, nginx runs an SNI router on :443:
+        panel and subscription domains reach the panel through nginx TLS, every
+        other name goes with PROXY protocol to 127.0.0.1:nginxFrontPort (the 443
+        front inbound). Returns a background job; restart the panel after
+        completion.'
+      url: '#configure-public-panel-subscription-and-inbound-domains-and-provision-acme-certificates-with-nginxtrue-nginx-runs-an-sni-router-on-443-panel-and-subscription-domains-reach-the-panel-through-nginx-tls-every-other-name-goes-with-proxy-protocol-to-127001nginxfrontport-the-443-front-inbound-returns-a-background-job-restart-the-panel-after-completion'
     - depth: 2
       title: Issue a domain certificate and return a background job. On completion
         certFile and keyFile can be saved into an inbound TLS configuration.
@@ -196,10 +199,13 @@ _openapi:
       url: '#submit-a-list-of-recently-active-ip-timestamps-the-panel-merges-them-with-the-existing-database-to-maintain-a-unified-global-ip-limit-view'
   structuredData:
     headings:
-      - content: Configure public panel, subscription and inbound domains; provision
-          ACME certificates and optionally nginx on HTTPS :443. Returns a
-          background job; restart the panel after completion.
-        id: configure-public-panel-subscription-and-inbound-domains-provision-acme-certificates-and-optionally-nginx-on-https-443-returns-a-background-job-restart-the-panel-after-completion
+      - content: 'Configure public panel, subscription and inbound domains and provision
+          ACME certificates. With nginx=true, nginx runs an SNI router on :443:
+          panel and subscription domains reach the panel through nginx TLS,
+          every other name goes with PROXY protocol to 127.0.0.1:nginxFrontPort
+          (the 443 front inbound). Returns a background job; restart the panel
+          after completion.'
+        id: configure-public-panel-subscription-and-inbound-domains-and-provision-acme-certificates-with-nginxtrue-nginx-runs-an-sni-router-on-443-panel-and-subscription-domains-reach-the-panel-through-nginx-tls-every-other-name-goes-with-proxy-protocol-to-127001nginxfrontport-the-443-front-inbound-returns-a-background-job-restart-the-panel-after-completion
       - content: Issue a domain certificate and return a background job. On completion
           certFile and keyFile can be saved into an inbound TLS configuration.
           Requires Certbot on Linux.

@@ -1532,7 +1532,7 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 
 	if len(externalProxies) > 0 {
 		return s.buildExternalProxyURLLinks(
-			externalProxies,
+			routeVariantEndpoints(inbound, externalProxies),
 			params,
 			security,
 			func(ep map[string]any, dest string, port int) string {
@@ -1544,8 +1544,14 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 		)
 	}
 
-	link := fmt.Sprintf("vless://%s@%s", encodeLinkUserinfo(uuid), joinHostPort(address, port))
-	return buildLinkWithParams(link, params, s.genRemark(inbound, email, "", streamNetwork))
+	remark := s.genRemark(inbound, email, "", streamNetwork)
+	links := []string{buildLinkWithParams(fmt.Sprintf("vless://%s@%s", encodeLinkUserinfo(uuid), joinHostPort(address, port)), params, remark)}
+	for _, variant := range inbound.RouteVariantList() {
+		routed := applyVlessRoute(uuid, strconv.Itoa(variant.Route))
+		link := fmt.Sprintf("vless://%s@%s", encodeLinkUserinfo(routed), joinHostPort(address, port))
+		links = append(links, buildLinkWithParams(link, params, routeVariantRemark(s.genRemark(inbound, email, "", streamNetwork), variant.Name)))
+	}
+	return strings.Join(links, "\n")
 }
 
 func (s *SubService) genTrojanLink(inbound *model.Inbound, email string) string {

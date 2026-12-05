@@ -1148,6 +1148,30 @@ prompt_and_setup_ssl() {
     esac
 }
 
+# deploy_panel_domain runs the panel's domain deployment for config_after_install's
+# config_* variables: certificates and, with config_nginx=true, the nginx SNI router on :443.
+deploy_panel_domain() {
+    local packages=(certbot) output status=0
+    [[ "$config_nginx" == true ]] && packages+=(nginx libnginx-mod-stream)
+    case "$release" in
+        ubuntu | debian | armbian)
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}" || return 1
+            if [[ "$config_nginx" == true ]]; then systemctl enable --now nginx || return 1; fi
+            ;;
+        *)
+            echo 'Automatic domain provisioning currently requires Debian/Ubuntu.' >&2
+            return 1
+            ;;
+    esac
+    output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$config_panel_domain" \
+        -subDomain "$config_sub_domain" -inboundDomain "$config_inbound_domain" \
+        -nginx="$config_nginx" -acmeEmail "${XUI_ACME_EMAIL:-}" 2>&1) || status=$?
+    printf '%s\n' "$output"
+    [[ "$status" == 0 ]] && grep -Fxq 'Deployment configured successfully' <<< "$output" || return 1
+    config_front_port=$(awk '/^nginxFrontPort: [0-9]+$/ {print $2}' <<< "$output")
+}
+
 config_after_install() {
     local settings existing_webBasePath
     if ! settings=$("${xui_folder}/x-ui" setting -show true) ||
@@ -1230,13 +1254,17 @@ config_after_install() {
                         echo "Passwords do not match."
                     done
                 fi
-                read -rp "Panel domain (empty keeps the IP-based setup): " config_panel_domain
+                echo ""
+                echo -e "${green}Panel domain:${plain} nginx takes HTTPS :443 and routes only this name to the panel;"
+                echo -e "other names on :443 go to the 443 front inbound you create later. Its DNS A record"
+                echo -e "must already point to ${server_ip:-this server}. Leave empty to keep the IP-based setup."
+                read -rp "Panel domain (e.g. panel.example.com): " config_panel_domain
+                config_panel_domain="${config_panel_domain// /}"
+                config_panel_domain="${config_panel_domain,,}"
                 if [[ -n "$config_panel_domain" ]]; then
-                    read -rp "Subscription domain [$config_panel_domain]: " config_sub_domain
-                    read -rp "Default inbound domain [$config_panel_domain]: " config_inbound_domain
-                    local nginx_answer
-                    read -rp "Use nginx for panel and subscriptions on HTTPS :443? [Y/n]: " nginx_answer
-                    case "${nginx_answer,,}" in n|no) config_nginx=false ;; *) config_nginx=true ;; esac
+                    read -rp "ACME email for Let's Encrypt (optional): " XUI_ACME_EMAIL
+                    XUI_ACME_EMAIL="${XUI_ACME_EMAIL// /}"
+                    config_nginx=true
                 fi
             fi
             config_sub_domain="${config_sub_domain:-$config_panel_domain}"
@@ -1394,29 +1422,22 @@ EOF
             echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
             echo ""
 
-            if [[ -n "$config_panel_domain" ]]; then
-                case "$release" in
-                    ubuntu|debian|armbian)
-                        apt-get update
-                        DEBIAN_FRONTEND=noninteractive apt-get install -y certbot
-                        if [[ "$config_nginx" == true ]]; then
-                            DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
-                            systemctl enable --now nginx
-                        fi
-                        ;;
-                    *) echo 'Automatic domain provisioning currently requires Debian/Ubuntu.' >&2; exit 1 ;;
-                esac
-                "${xui_folder}/x-ui" setting -deployment -webDomain "$config_panel_domain" \
-                    -subDomain "$config_sub_domain" -inboundDomain "$config_inbound_domain" \
-                    -nginx="$config_nginx" -acmeEmail "${XUI_ACME_EMAIL:-}" || exit 1
+            local config_public_port="$config_port" config_front_port=""
+            if [[ -n "$config_panel_domain" ]] && deploy_panel_domain; then
                 SSL_SCHEME=https
                 SSL_HOST="$config_panel_domain"
+                if [[ "$config_nginx" == true ]]; then config_public_port=443; fi
             else
+                if [[ -n "$config_panel_domain" ]]; then
+                    [[ "$NONINTERACTIVE" == "1" ]] && exit 1
+                    echo -e "${yellow}Domain setup failed (see above); falling back to the IP-based setup.${plain}"
+                    echo -e "${yellow}Fix the cause, then apply the domain again in Settings → Domains.${plain}"
+                    if systemctl is-active --quiet nginx 2> /dev/null; then
+                        echo -e "${yellow}nginx is running and holds port 80: stop it before a Let's Encrypt option below.${plain}"
+                    fi
+                fi
                 prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
             fi
-
-            local config_public_port="$config_port"
-            if [[ -n "$config_panel_domain" && "$config_nginx" == true ]]; then config_public_port=443; fi
             # Retrieve the API token for display
             local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
 
@@ -1431,6 +1452,9 @@ EOF
             echo -e "${green}WebBasePath: ${config_webBasePath}${plain}"
             echo -e "${green}Database:    ${db_label}${plain}"
             echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${config_public_port}/${config_webBasePath}${plain}"
+            if [[ -n "$config_front_port" ]]; then
+                echo -e "${green}443 front:   create the front inbound on 127.0.0.1:${config_front_port} (Accept PROXY protocol)${plain}"
+            fi
             echo -e "${green}API Token:   ${config_apiToken}${plain}"
             echo -e "${green}═══════════════════════════════════════════${plain}"
             echo -e "${yellow}⚠ IMPORTANT: Save these credentials securely!${plain}"

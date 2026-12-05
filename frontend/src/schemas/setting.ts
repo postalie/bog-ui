@@ -198,6 +198,7 @@ export const AllSettingFieldsSchema = z
     hasWarpSecret: z.boolean().optional(),
     hasNordSecret: z.boolean().optional(),
     hasSmtpPassword: z.boolean().optional(),
+    nginxFrontPort: nonNegativeInt.optional(),
   })
   .loose();
 

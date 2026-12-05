@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "Enrutador SNI de nginx en :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx ocupa el puerto 443 y enruta por el nombre de servidor TLS sin descifrar: los dominios del panel y de suscripciones van al panel, cualquier otro nombre al inbound frontal 443.",
+      "frontPort": "Dirección del frontal 443",
+      "frontPortHelp": "Cree el inbound frontal 443 en esta dirección loopback con Accept PROXY protocol activado. Mientras no exista, las conexiones para otros nombres se cierran.",
+      "frontPortPending": "Se asigna al aplicar el enrutador nginx",
+      "legacyNginx": "Este servidor aún usa el modo nginx antiguo (TLS terminado por un servidor web nginx en :443). Aplique los dominios de nuevo para cambiar al enrutador SNI."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "Rutas por UUID",
+      "help": "Varias configuraciones en un mismo puerto para el mismo cliente. El número de ruta escrito en el 3.er grupo del UUID del cliente (xxxxxxxx-xxxx-NNNN-…, en hexadecimal) decide adónde va esa conexión; Xray ignora ese grupo al comprobar el usuario, así que el tráfico, los límites y el cliente siguen siendo uno. Cada enlace del cliente se entrega una vez tal cual (el enrutamiento propio de esta entrada) y una vez por ruta.",
+      "add": "Añadir ruta",
+      "empty": "Aún no hay rutas",
+      "route": "Ruta",
+      "name": "Nombre",
+      "target": "Destino",
+      "kindInbound": "Entrada (su enrutamiento)",
+      "kindOutbound": "Salida",
+      "kindBalancer": "Balanceador",
+      "nodeTag": "Etiqueta en el nodo",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Los números de ruta son enteros del 1 al 4095.",
+      "errName": "Cada ruta necesita un nombre de hasta 64 caracteres.",
+      "errTarget": "Elige adónde va cada ruta.",
+      "errDuplicate": "Cada número de ruta solo puede usarse una vez."
     }
   },
   "configCheck": {

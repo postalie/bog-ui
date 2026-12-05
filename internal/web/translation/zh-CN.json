@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": ":443 上的 nginx SNI 路由",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx 占用 443 端口，不解密直接按 TLS 服务器名路由：面板和订阅域名转到面板，其他所有名称转到 443 前置入站。",
+      "frontPort": "443 前置地址",
+      "frontPortHelp": "在此回环地址上创建 443 前置入站，并开启 Accept PROXY protocol。在它存在之前，其他名称的连接会被关闭。",
+      "frontPortPending": "应用 nginx 路由时分配",
+      "legacyNginx": "此服务器仍在使用旧的 nginx 模式（TLS 由 :443 上的 nginx Web 服务器终止）。重新应用域名即可切换到 SNI 路由。"
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "按 UUID 路由",
+      "help": "同一客户端在一个端口上使用多个配置。写入客户端 UUID 第三组（xxxxxxxx-xxxx-NNNN-…，十六进制）的路由号决定该连接的去向；Xray 校验用户时会忽略这一组，因此流量、限额和客户端仍是同一个。每个客户端链接会原样提供一次（使用本入站自身的路由），并为每条路由各提供一次。",
+      "add": "添加路由",
+      "empty": "暂无路由",
+      "route": "路由",
+      "name": "名称",
+      "target": "去向",
+      "kindInbound": "入站（其路由规则）",
+      "kindOutbound": "出站",
+      "kindBalancer": "负载均衡",
+      "nodeTag": "节点上的标签",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "路由号必须是 1 到 4095 之间的整数。",
+      "errName": "每条路由都需要不超过 64 个字符的名称。",
+      "errTarget": "请为每条路由选择去向。",
+      "errDuplicate": "每个路由号只能使用一次。"
     }
   },
   "configCheck": {

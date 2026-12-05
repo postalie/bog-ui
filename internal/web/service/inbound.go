@@ -1444,6 +1444,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 		return inbound, false, err
 	}
 	inbound.Tag = tag
+	if err := normalizeRouteVariants(database.GetDB(), inbound, s.FromNodeSync); err != nil {
+		return inbound, false, err
+	}
 
 	normalizeLegacyClientSettings(inbound)
 	clients, err := s.GetClients(inbound)
@@ -1726,6 +1729,7 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 	if mtprotoRoutesThroughXray(inbound) {
 		needRestart = true
 	}
+	applyRouteVariantRules(needRestart, inbound)
 
 	return inbound, needRestart, err
 }
@@ -1822,6 +1826,10 @@ func (s *InboundService) delInbound(id int) (bool, func(), error) {
 	}
 	// Drop the egress SOCKS bridge a routed mtproto inbound left in the config.
 	if mtprotoRoutesThroughXray(&ib) {
+		needRestart = true
+	}
+	// Leftover rules name a tag nothing serves any more, so the next tick can drop them.
+	if loadErr == nil && routeVariantsTouch(&ib) {
 		needRestart = true
 	}
 	return needRestart, nodePush, nil
@@ -2053,6 +2061,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		needRestart = true
 	}
 	if !enable {
+		applyRouteVariantRules(needRestart, inbound)
 		return needRestart, nil
 	}
 
@@ -2065,6 +2074,7 @@ func (s *InboundService) SetInboundEnable(id int, enable bool) (bool, error) {
 		logger.Debug("SetInboundEnable: AddInbound on", rt.Name(), "failed:", err)
 		needRestart = true
 	}
+	applyRouteVariantRules(needRestart, inbound)
 	return needRestart, nil
 }
 
@@ -2208,6 +2218,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 
 	needRestart := false
 	var postCommitApply func()
+	var beforeEdit model.Inbound
 
 	txErr := runSerializedTx(func(tx *gorm.DB) error {
 		// Re-read inside the writer: a traffic tick since the read above moved the
@@ -2217,6 +2228,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 			return err
 		}
 		running := *stored
+		beforeEdit = running
 		oldInbound = stored
 		storedFields, storedOK := settingsObject(stored.Settings)
 		fields, fieldsOK := settingsObject(inbound.Settings)
@@ -2323,6 +2335,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		oldInbound.Port = inbound.Port
 		oldInbound.Protocol = inbound.Protocol
 		oldInbound.DisableFlow = inbound.DisableFlow
+		oldInbound.RouteVariants = inbound.RouteVariants
 		oldInbound.Settings = inbound.Settings
 		oldInbound.StreamSettings = inbound.StreamSettings
 		oldInbound.Sniffing = inbound.Sniffing
@@ -2349,6 +2362,15 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		}
 		oldInbound.Tag = resolvedTag
 		inbound.Tag = oldInbound.Tag
+		if err := normalizeRouteVariants(tx, oldInbound, s.FromNodeSync); err != nil {
+			return err
+		}
+		inbound.RouteVariants = oldInbound.RouteVariants
+		if tag != resolvedTag {
+			if err := renameRouteVariantTargets(tx, oldInbound.NodeID, tag, resolvedTag); err != nil {
+				return err
+			}
+		}
 
 		// oldInbound already holds the edit; checked even while the core is down.
 		if oldInbound.NodeID == nil && inbound.Enable {
@@ -2493,6 +2515,7 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 	if inbound.NodeID == nil && sourceAccessChanged {
 		return inbound, false, s.applyInboundSourcePolicy(inbound, tag)
 	}
+	applyRouteVariantRules(needRestart, &beforeEdit, oldInbound)
 	return inbound, needRestart, nil
 }
 

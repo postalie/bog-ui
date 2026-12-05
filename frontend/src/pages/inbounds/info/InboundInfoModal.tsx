@@ -29,6 +29,7 @@ import {
   statsColor,
 } from './helpers';
 import type { ClientSetting, ClientStats, InboundInfo, InboundInfoModalProps } from './types';
+import { parseRouteVariants } from '@/schemas/route-variant';
 import './InboundInfoModal.css';
 
 const EMPTY_HOSTS: NonNullable<InboundInfoModalProps['hosts']> = [];
@@ -212,6 +213,7 @@ export default function InboundInfoModal({
           client: (clientSet ?? {}) as Parameters<typeof genAllLinks>[0]['client'],
           hostOverride: nodeAddress,
           fallbackHostname,
+          routeVariants: parseRouteVariants(dbInbound.routeVariants),
         }),
       );
       setWireguardConfigs([]);

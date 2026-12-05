@@ -204,6 +204,7 @@ export class AllSetting {
   hasWarpSecret = false;
   hasNordSecret = false;
   hasSmtpPassword = false;
+  nginxFrontPort = 0;
   clearTgBotToken = false;
   clearLdapPassword = false;
   clearSmtpPassword = false;

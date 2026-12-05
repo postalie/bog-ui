@@ -992,6 +992,11 @@
           "nginxEnabled": {
             "type": "boolean"
           },
+          "nginxFrontPort": {
+            "description": "Read-only: set by the nginx deployment, never saved from the settings form.",
+            "example": 24873,
+            "type": "integer"
+          },
           "nodeDownThreshold": {
             "maximum": 100,
             "minimum": 1,
@@ -1539,6 +1544,7 @@
           "networkTrafficInterface",
           "networkTrafficMode",
           "nginxEnabled",
+          "nginxFrontPort",
           "nodeDownThreshold",
           "nodeTrafficFetchTimeout",
           "outboundDownThreshold",
@@ -3931,6 +3937,10 @@
             "example": "VLESS-443",
             "type": "string"
           },
+          "routeVariants": {
+            "description": "JSON array of RouteVariant ('' = none): panel data turned into routing rules, never inbound settings.",
+            "type": "string"
+          },
           "settings": {},
           "shareAddr": {
             "type": "string"
@@ -4010,6 +4020,7 @@
           "port",
           "protocol",
           "remark",
+          "routeVariants",
           "settings",
           "shareAddr",
           "shareAddrStrategy",
@@ -6966,6 +6977,7 @@
                       "preserveClientTraffic": null,
                       "protocol": "vless",
                       "remark": "VLESS-443",
+                      "routeVariants": "",
                       "settings": null,
                       "shareAddr": "",
                       "shareAddrStrategy": "node",
@@ -8111,7 +8123,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Configure public panel, subscription and inbound domains; provision ACME certificates and optionally nginx on HTTPS :443. Returns a background job; restart the panel after completion.",
+        "summary": "Configure public panel, subscription and inbound domains and provision ACME certificates. With nginx=true, nginx runs an SNI router on :443: panel and subscription domains reach the panel through nginx TLS, every other name goes with PROXY protocol to 127.0.0.1:nginxFrontPort (the 443 front inbound). Returns a background job; restart the panel after completion.",
         "operationId": "post_panel_api_server_deployment",
         "requestBody": {
           "required": true,
@@ -20189,6 +20201,7 @@
                   "preserveClientTraffic": null,
                   "protocol": "vless",
                   "remark": "VLESS-443",
+                  "routeVariants": "",
                   "settings": null,
                   "shareAddr": "",
                   "shareAddrStrategy": "node",

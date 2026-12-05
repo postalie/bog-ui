@@ -67,6 +67,8 @@ var defaultValueMap = map[string]string{
 	"webDomain":               "",
 	"inboundDomain":           "",
 	"nginxEnabled":            "false",
+	"nginxFrontPort":          "0",
+	"nginxTlsPort":            "0",
 	"acmeEmail":               "",
 	"asnNetworks":             "{}",
 	"webPort":                 "2053",
@@ -393,6 +395,9 @@ func (s *SettingService) GetAllSettingView() (*entity.AllSettingView, error) {
 	view.HasWarpSecret = secretConfigured(mustString(s.GetWarp()))
 	view.HasNordSecret = secretConfigured(mustString(s.GetNord()))
 	view.HasSmtpPassword = secretConfigured(allSetting.SmtpPassword)
+	if view.NginxFrontPort, err = s.GetNginxFrontPort(); err != nil {
+		return nil, err
+	}
 	var apiTokenCount int64
 	if err := database.GetDB().Model(model.ApiToken{}).Where("enabled = ?", true).Count(&apiTokenCount).Error; err == nil {
 		view.HasApiToken = apiTokenCount > 0

@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "SNI smerovač nginx na :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx obsadí port 443 a smeruje podľa názvu servera TLS bez dešifrovania: domény panela a odberov idú do panela, všetky ostatné názvy do predného inboundu 443.",
+      "frontPort": "Adresa predného 443",
+      "frontPortHelp": "Vytvorte predný inbound 443 na tejto loopback adrese so zapnutým Accept PROXY protocol. Kým neexistuje, spojenia pre ostatné názvy sa zatvárajú.",
+      "frontPortPending": "Pridelí sa pri použití smerovača nginx",
+      "legacyNginx": "Tento server stále beží v starom režime nginx (TLS ukončuje webový server nginx na :443). Použite domény znova a prejdete na SNI smerovač."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "Trasy podľa UUID",
+      "help": "Viac konfigurácií na jednom porte pre toho istého klienta. Číslo trasy zapísané do 3. skupiny UUID klienta (xxxxxxxx-xxxx-NNNN-…, v hex) určuje, kam spojenie pôjde; Xray túto skupinu pri overovaní používateľa ignoruje, takže prenos, limity aj klient zostávajú jedni. Každý odkaz klienta sa vydá raz bez zmeny (vlastné smerovanie tohto vstupu) a raz pre každú trasu.",
+      "add": "Pridať trasu",
+      "empty": "Zatiaľ žiadne trasy",
+      "route": "Trasa",
+      "name": "Názov",
+      "target": "Cieľ",
+      "kindInbound": "Vstup (jeho smerovanie)",
+      "kindOutbound": "Výstup",
+      "kindBalancer": "Vyvažovač",
+      "nodeTag": "Tag na uzle",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Čísla trás sú celé čísla od 1 do 4095.",
+      "errName": "Každá trasa potrebuje názov s najviac 64 znakmi.",
+      "errTarget": "Vyberte, kam vedie každá trasa.",
+      "errDuplicate": "Každé číslo trasy možno použiť iba raz."
     }
   },
   "configCheck": {

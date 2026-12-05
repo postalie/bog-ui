@@ -1,10 +1,14 @@
 package sub
 
 import (
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
 // xray reads the route from UUID bytes 6-7 (net.PortFromBytes) and masks them to
@@ -31,4 +35,44 @@ func applyVlessRoute(id, route string) string {
 func hostVlessRoute(ep map[string]any) string {
 	v, _ := ep["vlessRoute"].(string)
 	return v
+}
+
+// routeVariantNameKey carries a variant endpoint's name to endpointRemark; never rendered as a param.
+const routeVariantNameKey = "routeVariantName"
+
+// routeVariantEndpoints adds, after the given endpoints, one copy of each per route variant;
+// an endpoint with its own vlessRoute (a host pinning a route) is never multiplied.
+func routeVariantEndpoints(inbound *model.Inbound, eps []any) []any {
+	variants := inbound.RouteVariantList()
+	if len(variants) == 0 {
+		return eps
+	}
+	out := slices.Clip(eps)
+	for _, variant := range variants {
+		for _, raw := range eps {
+			ep, ok := raw.(map[string]any)
+			if !ok || hostVlessRoute(ep) != "" {
+				continue
+			}
+			cp := maps.Clone(ep)
+			cp["vlessRoute"] = strconv.Itoa(variant.Route)
+			cp[routeVariantNameKey] = variant.Name
+			out = append(out, cp)
+		}
+	}
+	return out
+}
+
+// isRouteVariantEndpoint reports an endpoint routeVariantEndpoints added.
+func isRouteVariantEndpoint(ep map[string]any) bool {
+	_, ok := ep[routeVariantNameKey]
+	return ok
+}
+
+// routeVariantRemark is the remark of a variant entry: its base remark and the variant name.
+func routeVariantRemark(remark, name string) string {
+	if remark == "" {
+		return name
+	}
+	return remark + " · " + name
 }

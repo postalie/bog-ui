@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -89,15 +90,15 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 	if err := options.Validate(); err != nil {
 		return err
 	}
-	previousNginx, readErr := os.ReadFile("/etc/nginx/conf.d/x-ui.conf")
-	if readErr != nil && !os.IsNotExist(readErr) {
-		return readErr
+	previous, err := readNginxFiles(managedNginxPaths)
+	if err != nil {
+		return err
 	}
-	webroot := options.Nginx || readErr == nil
+	webroot := options.Nginx || previous[nginxSiteConfPath] != nil
 	nginxChanged := false
 	defer func() {
 		if resultErr != nil && nginxChanged {
-			resultErr = errors.Join(resultErr, applyDeploymentNginxContent(previousNginx))
+			resultErr = errors.Join(resultErr, applyNginxFiles(context.Background(), previous))
 		}
 	}()
 	panelPort, err := s.GetPort()
@@ -120,10 +121,10 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 			return err
 		}
 		if count > 0 {
-			return fmt.Errorf("move local inbounds off ports 80/443 before enabling nginx")
+			return fmt.Errorf("an inbound on this server uses port 80 or 443, which the nginx router needs: move it to 127.0.0.1 on the 443 front port or another port first")
 		}
 	}
-	paths := make([]string, 0, 3)
+	site := nginxSite{options: options, panelPort: panelPort, subPort: subPort, ipv6: hostHasIPv6()}
 	for _, get := range []func() (string, error){s.GetSubPath, s.GetSubJsonPath, s.GetSubClashPath} {
 		path, err := get()
 		if err != nil {
@@ -132,29 +133,50 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		if !strings.HasPrefix(path, "/") || strings.ContainsAny(path, " \t\r\n;{}$\\\"#'") {
 			return fmt.Errorf("subscription path is not safe for nginx")
 		}
-		paths = append(paths, path)
+		site.subPaths = append(site.subPaths, path)
 	}
+	routerIncludedElsewhere := false
 	if webroot {
 		if _, err := exec.LookPath("nginx"); err != nil {
 			return fmt.Errorf("install nginx before enabling reverse proxy: %w", err)
 		}
-		if err := applyDeploymentNginx(options, panelPort, subPort, paths); err != nil {
+		if err := requireNginxPort(80, "ACME HTTP-01 challenges"); err != nil {
+			return err
+		}
+	}
+	if options.Nginx {
+		inspection, err := inspectNginx(ctx)
+		if err != nil {
+			return err
+		}
+		routerIncludedElsewhere = inspection.includesRouter
+		if err := requireNginxPort(443, "the SNI router"); err != nil {
+			return err
+		}
+		if site.tlsPort, site.frontPort, err = s.nginxRouterPorts(panelPort, subPort); err != nil {
+			return err
+		}
+	}
+	applySite := func() error {
+		files, err := site.files(previous, routerIncludedElsewhere)
+		if err != nil {
 			return err
 		}
 		nginxChanged = true
+		return applyNginxFiles(ctx, files)
 	}
-	seen := map[string]bool{}
-	for _, domain := range []string{options.PanelDomain, options.SubscriptionDomain, options.InboundDomain} {
-		if seen[domain] {
-			continue
+	if webroot {
+		if err := applySite(); err != nil {
+			return err
 		}
-		seen[domain] = true
+	}
+	for _, domain := range site.domains() {
 		if _, _, err := issueDeploymentCertificate(ctx, domain, webroot, options.Email); err != nil {
 			return err
 		}
 	}
 	if options.Nginx {
-		if err := applyDeploymentNginx(options, panelPort, subPort, paths); err != nil {
+		if err := applySite(); err != nil {
 			return err
 		}
 	}
@@ -167,9 +189,11 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		values["webKeyFile"] = ""
 		values["subCertFile"] = ""
 		values["subKeyFile"] = ""
-		values["subURI"] = "https://" + options.SubscriptionDomain + paths[0]
-		values["subJsonURI"] = "https://" + options.SubscriptionDomain + paths[1]
-		values["subClashURI"] = "https://" + options.SubscriptionDomain + paths[2]
+		values["subURI"] = "https://" + options.SubscriptionDomain + site.subPaths[0]
+		values["subJsonURI"] = "https://" + options.SubscriptionDomain + site.subPaths[1]
+		values["subClashURI"] = "https://" + options.SubscriptionDomain + site.subPaths[2]
+		values["nginxFrontPort"] = strconv.Itoa(site.frontPort)
+		values["nginxTlsPort"] = strconv.Itoa(site.tlsPort)
 	} else {
 		if webroot {
 			values["webListen"], values["subListen"] = "", ""
@@ -196,6 +220,11 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 	})
 }
 
+// GetNginxFrontPort is the loopback port the 443 front inbound must listen on; 0 until nginx mode is applied.
+func (s *SettingService) GetNginxFrontPort() (int, error) {
+	return s.getInt("nginxFrontPort")
+}
+
 func deploymentCertificatePaths(domain string) (string, string) {
 	root := filepath.Join("/etc/letsencrypt/live", domain)
 	return filepath.Join(root, "fullchain.pem"), filepath.Join(root, "privkey.pem")
@@ -215,10 +244,10 @@ func issueDeploymentCertificate(ctx context.Context, domain string, webroot bool
 		args = append(args, "--email", email)
 	}
 	if webroot {
-		if err := os.MkdirAll("/var/lib/x-ui/acme", 0o755); err != nil {
+		if err := os.MkdirAll(deploymentWebroot, 0o755); err != nil {
 			return "", "", err
 		}
-		args = append(args, "--webroot", "--webroot-path", "/var/lib/x-ui/acme")
+		args = append(args, "--webroot", "--webroot-path", deploymentWebroot)
 	} else {
 		args = append(args, "--standalone")
 	}
@@ -265,86 +294,6 @@ if systemctl is-active --quiet x-ui; then systemctl kill --kill-whom=main --sign
 	}
 	if output, err := exec.CommandContext(ctx, "systemctl", "enable", "--now", "certbot.timer").CombinedOutput(); err != nil {
 		return fmt.Errorf("certificate renewal timer failed: %s (%w)", output, err)
-	}
-	return nil
-}
-
-func renderDeploymentNginx(options DeploymentOptions, panelPort, subPort int, paths []string) string {
-	var result strings.Builder
-	seen := map[string]bool{}
-	for _, domain := range []string{options.PanelDomain, options.SubscriptionDomain, options.InboundDomain} {
-		if seen[domain] {
-			continue
-		}
-		seen[domain] = true
-		fmt.Fprintf(&result, "server {\n listen 80;\n server_name %s;\n location ^~ /.well-known/acme-challenge/ { root /var/lib/x-ui/acme; }\n", domain)
-		if !options.Nginx || (domain != options.PanelDomain && domain != options.SubscriptionDomain) {
-			result.WriteString(" location / { return 404; }\n}\n")
-			continue
-		}
-		cert, key := deploymentCertificatePaths(domain)
-		_, certErr := os.Stat(cert)
-		_, keyErr := os.Stat(key)
-		if certErr != nil || keyErr != nil {
-			result.WriteString(" location / { return 503; }\n}\n")
-			continue
-		}
-		result.WriteString(" location / { return 301 https://$host$request_uri; }\n}\nserver {\n listen 443 ssl;\n")
-		fmt.Fprintf(&result, " server_name %s;\n ssl_certificate %s;\n ssl_certificate_key %s;\n ssl_protocols TLSv1.2 TLSv1.3;\n", domain, cert, key)
-		if domain == options.SubscriptionDomain {
-			for _, path := range paths {
-				fmt.Fprintf(&result, " location ^~ %s { proxy_pass http://127.0.0.1:%d; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }\n", path, subPort)
-			}
-		}
-		if domain == options.PanelDomain {
-			fmt.Fprintf(&result, " location / { proxy_pass http://127.0.0.1:%d; proxy_http_version 1.1; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-For $remote_addr; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection \"upgrade\"; }\n", panelPort)
-		} else {
-			result.WriteString(" location / { return 404; }\n")
-		}
-		result.WriteString("}\n")
-	}
-	return result.String()
-}
-
-func applyDeploymentNginx(options DeploymentOptions, panelPort, subPort int, paths []string) error {
-	return applyDeploymentNginxContent([]byte(renderDeploymentNginx(options, panelPort, subPort, paths)))
-}
-
-func applyDeploymentNginxContent(content []byte) error {
-	path := "/etc/nginx/conf.d/x-ui.conf"
-	old, readErr := os.ReadFile(path)
-	if readErr != nil && !os.IsNotExist(readErr) {
-		return readErr
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	if content == nil {
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-	} else {
-		if err := os.WriteFile(path, content, 0o644); err != nil {
-			return err
-		}
-	}
-	restore := func() {
-		if readErr == nil {
-			_ = os.WriteFile(path, old, 0o644)
-		} else {
-			_ = os.Remove(path)
-		}
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	if output, err := exec.CommandContext(ctx, "nginx", "-t").CombinedOutput(); err != nil {
-		restore()
-		return fmt.Errorf("nginx rejected configuration: %s (%w)", output, err)
-	}
-	if output, err := exec.CommandContext(ctx, "systemctl", "reload", "nginx").CombinedOutput(); err != nil {
-		restore()
-		_ = exec.CommandContext(ctx, "systemctl", "reload", "nginx").Run()
-		return fmt.Errorf("nginx reload failed: %s (%w)", output, err)
 	}
 	return nil
 }

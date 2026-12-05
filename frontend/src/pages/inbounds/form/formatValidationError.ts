@@ -24,6 +24,8 @@ export function formatInboundIssue(issue: IssueLike, values: unknown, t: TFuncti
       : reason;
   }
 
+  if (path[0] === 'routeVariants') return reason;
+
   if (path[0] === 'settings' && path[1] === 'clients' && typeof path[2] === 'number') {
     const index = path[2];
     const clients = (values as { settings?: { clients?: ClientLike[] } })?.settings?.clients;

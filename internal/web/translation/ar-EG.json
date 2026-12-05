@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "موجّه SNI في nginx على :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "يستحوذ nginx على المنفذ 443 ويوجّه حسب اسم خادم TLS دون فك التشفير: نطاقا اللوحة والاشتراكات يذهبان إلى اللوحة، وأي اسم آخر إلى الوارد الأمامي 443.",
+      "frontPort": "عنوان الواجهة 443",
+      "frontPortHelp": "أنشئ الوارد الأمامي 443 على عنوان loopback هذا مع تفعيل Accept PROXY protocol. إلى أن يوجد، تُغلق الاتصالات للأسماء الأخرى.",
+      "frontPortPending": "يُخصَّص عند تطبيق موجّه nginx",
+      "legacyNginx": "لا يزال هذا الخادم يعمل بوضع nginx القديم (ينهي خادم ويب nginx اتصال TLS على :443). طبّق النطاقات مرة أخرى للانتقال إلى موجّه SNI."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "المسارات حسب UUID",
+      "help": "عدة إعدادات على منفذ واحد للعميل نفسه. رقم المسار المكتوب في المجموعة الثالثة من UUID العميل (xxxxxxxx-xxxx-NNNN-…، بالنظام الست عشري) يحدد وجهة الاتصال؛ يتجاهل Xray هذه المجموعة عند التحقق من المستخدم، لذا تبقى حركة البيانات والحدود والعميل واحدًا. يُعطى كل رابط للعميل مرة كما هو (التوجيه الخاص بهذا الوارد) ومرة لكل مسار.",
+      "add": "إضافة مسار",
+      "empty": "لا توجد مسارات بعد",
+      "route": "المسار",
+      "name": "الاسم",
+      "target": "الوجهة",
+      "kindInbound": "وارد (توجيهه)",
+      "kindOutbound": "صادر",
+      "kindBalancer": "موازن",
+      "nodeTag": "الوسم على العقدة",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "أرقام المسارات أعداد صحيحة من 1 إلى 4095.",
+      "errName": "يحتاج كل مسار إلى اسم بطول 64 حرفًا كحد أقصى.",
+      "errTarget": "اختر وجهة كل مسار.",
+      "errDuplicate": "يمكن استخدام كل رقم مسار مرة واحدة فقط."
     }
   },
   "configCheck": {

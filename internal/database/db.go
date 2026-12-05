@@ -206,6 +206,14 @@ func migrateInboundSubClientColumns() error {
 	return nil
 }
 
+func migrateInboundRouteVariantsColumn(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Inbound{}) || migrator.HasColumn(&model.Inbound{}, "route_variants") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Inbound{}, "RouteVariants")
+}
+
 func migrateInboundPreserveClientTrafficColumn(tx *gorm.DB) error {
 	migrator := tx.Migrator()
 	if !migrator.HasTable(&model.Inbound{}) || migrator.HasColumn(&model.Inbound{}, "preserve_client_traffic") {
@@ -286,6 +294,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateInboundPreserveClientTrafficColumn(db); err != nil {
+		return err
+	}
+	if err := migrateInboundRouteVariantsColumn(db); err != nil {
 		return err
 	}
 	if err := migrateNodeClientTrafficDippedWhileFrozenColumn(db); err != nil {

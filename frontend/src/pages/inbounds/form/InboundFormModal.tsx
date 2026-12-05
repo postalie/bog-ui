@@ -104,6 +104,7 @@ import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
 import ManagedCertificateButton from './ManagedCertificateButton';
 import SourceAccessTab from './SourceAccessTab';
+import RouteVariantsTab from './RouteVariantsTab';
 
 import type { DBInbound } from '@/models/dbinbound';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
@@ -184,6 +185,7 @@ function firstRhfValidationIssue(
 function tabForValidationPath(path: PropertyKey[]): string {
   if (path[0] === 'settings') return 'protocol';
   if (path[0] === 'sniffing') return 'sniffing';
+  if (path[0] === 'routeVariants') return 'routes';
   if (path[0] === 'streamSettings') {
     if (path[1] === 'security' || path[1] === 'realitySettings' || path[1] === 'tlsSettings')
       return 'security';
@@ -1484,6 +1486,21 @@ export default function InboundFormModal({
                             },
                           ]
                         : []),
+                    ]
+                  : []),
+                ...(protocol === Protocols.VLESS
+                  ? [
+                      {
+                        key: 'routes',
+                        label: t('bog.routeVariants.tab'),
+                        children: (
+                          <RouteVariantsTab
+                            dbInbounds={dbInbounds}
+                            selfId={mode === 'edit' ? (dbInbound?.id ?? null) : null}
+                          />
+                        ),
+                        forceRender: true,
+                      },
                     ]
                   : []),
                 ...(!['mtproto', 'tuic', 'amneziawg'].includes(protocol)

@@ -40,17 +40,27 @@ func (s *SubService) keepLink(link string) bool {
 }
 
 // budgetedConfig renders a client's JSON configs, keeping those the request's budget admits.
-func (s *SubJsonService) budgetedConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
+func (s *SubJsonService) budgetedConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) jsonConfigs {
 	if subReq.rendered.spent() {
-		return nil
+		return jsonConfigs{}
 	}
 	configs := s.getConfig(subReq, inbound, client, host)
+	kept, whole := takeBudgeted(subReq, configs.base)
+	if !whole {
+		return jsonConfigs{base: kept}
+	}
+	configs.routeVariants, _ = takeBudgeted(subReq, configs.routeVariants)
+	return configs
+}
+
+// takeBudgeted keeps the leading configs the request's budget admits; whole reports all of them.
+func takeBudgeted(subReq *SubService, configs []json_util.RawMessage) (kept []json_util.RawMessage, whole bool) {
 	for i, config := range configs {
 		if !subReq.rendered.take(len(config)) {
-			return configs[:i]
+			return configs[:i], false
 		}
 	}
-	return configs
+	return configs, true
 }
 
 // budgetedProxies renders a client's Clash proxies, keeping those the request's budget admits;

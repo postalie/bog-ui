@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
+	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
@@ -81,32 +81,13 @@ func (s *SettingService) IssueManagedCertificate(ctx context.Context, domain str
 	if err != nil {
 		return "", "", err
 	}
-	_, managedErr := os.Stat("/etc/nginx/conf.d/x-ui.conf")
+	_, managedErr := os.Stat(nginxSiteConfPath)
 	webroot := options.Nginx || managedErr == nil
 	if webroot && domain != options.PanelDomain && domain != options.SubscriptionDomain && domain != options.InboundDomain {
-		path := "/etc/nginx/conf.d/x-ui-acme-" + domain + ".conf"
-		old, oldErr := os.ReadFile(path)
-		if oldErr != nil && !os.IsNotExist(oldErr) {
-			return "", "", oldErr
-		}
-		content := fmt.Sprintf("server { listen 80; server_name %s; location ^~ /.well-known/acme-challenge/ { root /var/lib/x-ui/acme; } location / { return 404; } }\n", domain)
-		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		path := filepath.Join(filepath.Dir(nginxSiteConfPath), "x-ui-acme-"+domain+".conf")
+		content := fmt.Sprintf("server { listen 80; server_name %s; location ^~ /.well-known/acme-challenge/ { root %s; } location / { return 404; } }\n", domain, deploymentWebroot)
+		if err := applyNginxFiles(ctx, map[string][]byte{path: []byte(content)}); err != nil {
 			return "", "", err
-		}
-		restore := func() {
-			if oldErr == nil {
-				_ = os.WriteFile(path, old, 0o644)
-			} else {
-				_ = os.Remove(path)
-			}
-		}
-		if output, err := exec.CommandContext(ctx, "nginx", "-t").CombinedOutput(); err != nil {
-			restore()
-			return "", "", fmt.Errorf("nginx check failed: %s (%w)", output, err)
-		}
-		if output, err := exec.CommandContext(ctx, "systemctl", "reload", "nginx").CombinedOutput(); err != nil {
-			restore()
-			return "", "", fmt.Errorf("nginx reload failed: %s (%w)", output, err)
 		}
 	}
 	return issueDeploymentCertificate(ctx, domain, webroot, options.Email)

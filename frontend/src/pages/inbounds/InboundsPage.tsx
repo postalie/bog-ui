@@ -48,6 +48,7 @@ const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { useInbounds } from './useInbounds';
 import { InboundList } from './list';
 import { LazyMount } from '@/components/utility';
+import { parseRouteVariants } from '@/schemas/route-variant';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
 const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
@@ -350,6 +351,7 @@ export default function InboundsPage() {
         remark: projected.remark,
         hostOverride,
         fallbackHostname,
+        routeVariants: parseRouteVariants(dbInbound.routeVariants),
       };
       const content = genInboundLinks(genInput);
       const tabs: TextModalTab[] | undefined = projected.isWireguard

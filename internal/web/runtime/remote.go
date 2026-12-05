@@ -209,6 +209,11 @@ func (r *Remote) checkInboundCapabilities(ctx context.Context, ib *model.Inbound
 			return err
 		}
 	}
+	if len(ib.RouteVariantList()) > 0 {
+		if err := r.requireRouteVariants(ctx); err != nil {
+			return err
+		}
+	}
 	if !ib.PreservesClientTraffic() || !ib.HasTrafficResetSchedule() {
 		return nil
 	}
@@ -271,6 +276,17 @@ func (r *Remote) requirePreserveClientTraffic(ctx context.Context) error {
 	}
 	if !supported {
 		return fmt.Errorf("node %s does not support inbound-only scheduled traffic resets; upgrade its panel before enabling this option", r.node.Name)
+	}
+	return nil
+}
+
+func (r *Remote) requireRouteVariants(ctx context.Context) error {
+	supported, err := r.nodeSupports(ctx, wirecodec.CapRouteVariants)
+	if err != nil {
+		return err
+	}
+	if !supported {
+		return fmt.Errorf("node %s does not support VLESS route variants; upgrade its panel before adding routes by UUID", r.node.Name)
 	}
 	return nil
 }
@@ -1029,6 +1045,7 @@ func wireInbound(ib *model.Inbound, remoteNodeID int) url.Values {
 	v.Set("shareAddrStrategy", shareAddrStrategy)
 	v.Set("shareAddr", ib.ShareAddr)
 	v.Set("disableFlow", strconv.FormatBool(ib.DisableFlow))
+	v.Set("routeVariants", wireRouteVariants(ib, remoteNodeID))
 	if ib.TrafficReset != "" {
 		v.Set("trafficReset", ib.TrafficReset)
 	}
@@ -1037,6 +1054,25 @@ func wireInbound(ib *model.Inbound, remoteNodeID int) url.Values {
 	}
 	v.Set("preserveClientTraffic", strconv.FormatBool(ib.PreservesClientTraffic()))
 	return v
+}
+
+// wireRouteVariants names inbound targets by the node's own tags, as wireInbound does for the
+// inbound's tag; an unparsable value goes as stored for the node to refuse.
+func wireRouteVariants(ib *model.Inbound, remoteNodeID int) string {
+	variants := ib.RouteVariantList()
+	if remoteNodeID <= 0 || len(variants) == 0 {
+		return ib.RouteVariants
+	}
+	for i, variant := range variants {
+		if kind, tag, ok := model.SplitRouteTarget(variant.Target); ok && kind == model.RouteTargetInbound {
+			variants[i].Target = kind + ":" + stripNodeInboundTagPrefix(remoteNodeID, tag)
+		}
+	}
+	out, err := json.Marshal(variants)
+	if err != nil {
+		return ib.RouteVariants
+	}
+	return string(out)
 }
 
 // sanitizeStreamSettingsForRemote strips file-based TLS certificate paths

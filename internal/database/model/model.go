@@ -91,6 +91,9 @@ type Inbound struct {
 
 	DisableFlow bool `json:"disableFlow" form:"disableFlow" gorm:"column:disable_flow;default:false" example:"false"`
 
+	// JSON array of RouteVariant ('' = none): panel data turned into routing rules, never inbound settings.
+	RouteVariants string `json:"routeVariants" form:"routeVariants" gorm:"type:text;not null;default:'';column:route_variants" example:""`
+
 	// OriginNodeGuid is the panelGuid of the node that physically hosts this
 	// inbound, propagated up across hops (#4983). Empty for an inbound that
 	// lives on this panel's own xray; set to the originating node's GUID when

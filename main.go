@@ -660,7 +660,7 @@ func main() {
 	settingCmd.StringVar(&deploymentOptions.SubscriptionDomain, "subDomain", "", "Public subscription domain")
 	settingCmd.StringVar(&deploymentOptions.InboundDomain, "inboundDomain", "", "Default inbound domain")
 	settingCmd.StringVar(&deploymentOptions.Email, "acmeEmail", "", "Optional Let's Encrypt account email")
-	settingCmd.BoolVar(&deploymentOptions.Nginx, "nginx", false, "Serve panel and subscriptions through nginx on HTTPS port 443")
+	settingCmd.BoolVar(&deploymentOptions.Nginx, "nginx", false, "Run the nginx SNI router on port 443: panel and subscription domains go to the panel, other names to the 443 front port")
 	settingCmd.BoolVar(&reset, "reset", false, "Reset all settings")
 	settingCmd.BoolVar(&show, "show", false, "Display current settings")
 	settingCmd.IntVar(&port, "port", 0, "Set panel port number")
@@ -770,6 +770,13 @@ func main() {
 				log.Fatalf("Deployment configuration failed: %v", err)
 			}
 			fmt.Println("Deployment configured successfully")
+			if deploymentOptions.Nginx {
+				frontPort, err := settings.GetNginxFrontPort()
+				if err != nil {
+					log.Fatalf("Reading the 443 front port failed: %v", err)
+				}
+				fmt.Printf("nginxFrontPort: %d\n", frontPort)
+			}
 		}
 		if show {
 			showSetting(show)

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Switch, message } from 'antd';
+import { Alert, Button, Input, Switch, Typography, message } from 'antd';
 import { SafetyCertificateOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { SettingListItem } from '@/components/ui';
@@ -17,6 +17,9 @@ export default function DomainsTab({ allSetting, updateSetting, onApplied, canAp
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [messages, holder] = message.useMessage();
+  const frontPort = allSetting.nginxFrontPort;
+  // canApply means the form matches the saved settings, so nginxEnabled is the applied state.
+  const legacyNginx = canApply && allSetting.nginxEnabled && !frontPort;
   async function apply() {
     setBusy(true);
     try {
@@ -38,6 +41,7 @@ export default function DomainsTab({ allSetting, updateSetting, onApplied, canAp
   return (
     <>
       {holder}
+      {legacyNginx && <Alert type="warning" showIcon title={t('bog.deployment.legacyNginx')} />}
       <SettingListItem paddings="small" title={t('bog.deployment.panel')}>
         <Input
           value={allSetting.webDomain}
@@ -59,12 +63,33 @@ export default function DomainsTab({ allSetting, updateSetting, onApplied, canAp
           onChange={(e) => updateSetting({ inboundDomain: e.target.value })}
         />
       </SettingListItem>
-      <SettingListItem paddings="small" title={t('bog.deployment.nginx')}>
+      <SettingListItem
+        paddings="small"
+        title={t('bog.deployment.nginx')}
+        description={t('bog.deployment.nginxHelp')}
+      >
         <Switch
           checked={allSetting.nginxEnabled}
           onChange={(nginxEnabled) => updateSetting({ nginxEnabled })}
         />
       </SettingListItem>
+      {allSetting.nginxEnabled && (
+        <SettingListItem
+          paddings="small"
+          title={t('bog.deployment.frontPort')}
+          description={t('bog.deployment.frontPortHelp')}
+        >
+          {frontPort ? (
+            <Typography.Text code copyable={{ text: `127.0.0.1:${frontPort}` }}>
+              127.0.0.1:{frontPort}
+            </Typography.Text>
+          ) : (
+            <Typography.Text type="secondary">
+              {t('bog.deployment.frontPortPending')}
+            </Typography.Text>
+          )}
+        </SettingListItem>
+      )}
       <SettingListItem paddings="small" title={t('bog.deployment.email')}>
         <Input
           value={allSetting.acmeEmail}

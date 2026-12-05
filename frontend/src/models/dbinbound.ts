@@ -51,6 +51,7 @@ export type DBInboundInit = Partial<{
   subSockopt: string;
   subFinalMask: string;
   disableFlow: boolean;
+  routeVariants: string;
   originNodeGuid: string;
   fallbackParent: FallbackParentRef | null;
 }>;
@@ -106,6 +107,7 @@ export class DBInbound {
   subSockopt: string;
   subFinalMask: string;
   disableFlow: boolean;
+  routeVariants: string;
   originNodeGuid: string;
   fallbackParent: FallbackParentRef | null;
 
@@ -143,6 +145,7 @@ export class DBInbound {
     this.subSockopt = '';
     this.subFinalMask = '';
     this.disableFlow = false;
+    this.routeVariants = '';
     this.originNodeGuid = '';
     this.fallbackParent = null;
     if (data == null) {

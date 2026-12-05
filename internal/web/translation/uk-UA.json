@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "SNI-маршрутизатор nginx на :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx займає порт 443 і маршрутизує за іменем сервера TLS без розшифрування: домени панелі й підписок ідуть у панель, усі інші імена — у фронт-інбаунд 443.",
+      "frontPort": "Адреса фронту 443",
+      "frontPortHelp": "Створіть фронт-інбаунд 443 на цій loopback-адресі з увімкненим Accept PROXY protocol. Поки його немає, з'єднання для інших імен закриваються.",
+      "frontPortPending": "Буде виділено під час застосування маршрутизатора nginx",
+      "legacyNginx": "Сервер ще працює в старому режимі nginx (TLS завершує веб-сервер nginx на :443). Застосуйте домени ще раз, щоб перейти на SNI-маршрутизатор."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Правила маршрутизації",
       "copy": "Копіювати JSON",
       "savedOnly": "Превʼю показує збережені налаштування: збережіть, щоб побачити зміни."
+    },
+    "routeVariants": {
+      "tab": "Маршрути за UUID",
+      "help": "Кілька конфігів на одному порту для одного клієнта. Номер маршруту, записаний у 3-тю групу UUID клієнта (xxxxxxxx-xxxx-NNNN-…, у hex), визначає, куди піде з'єднання; під час перевірки користувача Xray цю групу ігнорує, тому трафік, ліміти й сам клієнт залишаються одні. Кожне посилання клієнта видається один раз як є (власна маршрутизація цього вхідного) і по разу на кожен маршрут.",
+      "add": "Додати маршрут",
+      "empty": "Маршрутів ще немає",
+      "route": "Маршрут",
+      "name": "Назва",
+      "target": "Куди",
+      "kindInbound": "Вхідне (його маршрутизація)",
+      "kindOutbound": "Вихідне",
+      "kindBalancer": "Балансувальник",
+      "nodeTag": "Тег на ноді",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Номер маршруту — ціле число від 1 до 4095.",
+      "errName": "Кожен маршрут потребує назви до 64 символів.",
+      "errTarget": "Вкажіть, куди веде кожен маршрут.",
+      "errDuplicate": "Кожен номер маршруту можна використати лише один раз."
     }
   },
   "configCheck": {

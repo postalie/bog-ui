@@ -250,7 +250,7 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 			hiddenMember = true
 		}
 		slot := fmt.Sprintf("key:%d", inbound.Id)
-		renderConfigs := func(inbound *model.Inbound, client model.Client) []json_util.RawMessage {
+		renderConfigs := func(inbound *model.Inbound, client model.Client) jsonConfigs {
 			if hiddenMember {
 				return s.hiddenMemberConfig(subReq, inbound, client, host)
 			}
@@ -269,7 +269,7 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 			}
 		}
 
-		var inboundConfigs []json_util.RawMessage
+		var inboundConfigs, inboundVariants []json_util.RawMessage
 		for _, client := range clients {
 			if client.Enable {
 				hasEnabledClient = true
@@ -285,7 +285,7 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 				for _, variant := range variants {
 					render := func() subConfigEntry {
 						configs := renderConfigs(variant.inbound(subReq, inbound), client)
-						return subConfigEntry{sortIndex: inbound.SubSortIndex, id: inbound.Id, slot: slot, configs: configs, hostOrder: variant.order}
+						return subConfigEntry{sortIndex: inbound.SubSortIndex, id: inbound.Id, slot: slot, configs: configs.base, routeVariants: configs.routeVariants, hostOrder: variant.order}
 					}
 					if hiddenMember {
 						if entry := render(); len(entry.configs) > 0 {
@@ -308,14 +308,17 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 				injectExternalProxy(&clone, effectiveEps)
 				effective = &clone
 			}
-			inboundConfigs = append(inboundConfigs, renderConfigs(effective, client)...)
+			configs := renderConfigs(effective, client)
+			inboundConfigs = append(inboundConfigs, configs.base...)
+			inboundVariants = append(inboundVariants, configs.routeVariants...)
 		}
-		if len(inboundConfigs) > 0 {
+		if len(inboundConfigs) > 0 || len(inboundVariants) > 0 {
 			entry := subConfigEntry{
-				sortIndex: inbound.SubSortIndex,
-				id:        inbound.Id,
-				slot:      slot,
-				configs:   inboundConfigs,
+				sortIndex:     inbound.SubSortIndex,
+				id:            inbound.Id,
+				slot:          slot,
+				configs:       inboundConfigs,
+				routeVariants: inboundVariants,
 			}
 			if hiddenMember {
 				hidden = append(hidden, entry)
@@ -327,7 +330,7 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 	if subReq.hostsFirst {
 		// Render in final endpoint order so first-link usage remarks stay first.
 		for _, render := range orderedSubValues(ordered) {
-			if entry := render(); len(entry.configs) > 0 {
+			if entry := render(); len(entry.configs) > 0 || len(entry.routeVariants) > 0 {
 				entries = append(entries, entry)
 			}
 		}
@@ -401,8 +404,11 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 		if err := routes.apply(entry.configs, entry.slot); err != nil {
 			return nil, nil, "", err
 		}
-		configArray = append(configArray, entry.configs...)
-		for range entry.configs {
+		if err := routes.apply(entry.routeVariants, entry.slot); err != nil {
+			return nil, nil, "", err
+		}
+		configArray = append(append(configArray, entry.configs...), entry.routeVariants...)
+		for range len(entry.configs) + len(entry.routeVariants) {
 			docSlots = append(docSlots, entry.slot)
 		}
 	}
@@ -512,6 +518,14 @@ type subConfigEntry struct {
 	// slot is the squad SlotRef the configs came from; "" outside a squad.
 	slot    string
 	configs []json_util.RawMessage
+	// routeVariants follow configs in the output but never stand in for the key in a balancer
+	// or a key route: each one exits somewhere else.
+	routeVariants []json_util.RawMessage
+}
+
+// jsonConfigs is one client's configs on an inbound, its route variant configs kept apart.
+type jsonConfigs struct {
+	base, routeVariants []json_util.RawMessage
 }
 
 const (
@@ -627,13 +641,13 @@ func balancerInboundIds(balancers []subBalancer) map[int]bool {
 
 // hiddenMemberConfig renders a hidden inbound's configs for balancer members only: none of it
 // reaches the response, so it neither spends the render budget nor the first-link remark tokens.
-func (s *SubJsonService) hiddenMemberConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
+func (s *SubJsonService) hiddenMemberConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) jsonConfigs {
 	if subReq.rendered.spent() {
-		return nil
+		return jsonConfigs{}
 	}
 	usageShown := maps.Clone(subReq.usageShown)
 	defer func() { subReq.usageShown = usageShown }()
-	return s.getConfig(subReq, inbound, client, host)
+	return jsonConfigs{base: s.getConfig(subReq, inbound, client, host).base}
 }
 
 // omittedBalancerWarned remembers which balancers already warned, so a subscription
@@ -868,8 +882,8 @@ func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []su
 	return config
 }
 
-func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) []json_util.RawMessage {
-	var newJsonArray []json_util.RawMessage
+func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, client model.Client, host string) jsonConfigs {
+	var out jsonConfigs
 	stream := s.streamData(inbound.StreamSettings, subKey(client))
 
 	// When externalProxy is empty the JSON config falls back to a
@@ -912,6 +926,7 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 
 	delete(stream, "externalProxy")
 	network, _ := stream["network"].(string)
+	externalProxies = routeVariantEndpoints(inbound, externalProxies)
 
 	for _, ep := range externalProxies {
 		extPrxy, ok := ep.(map[string]any)
@@ -1002,10 +1017,14 @@ func (s *SubJsonService) getConfig(subReq *SubService, inbound *model.Inbound, c
 		newConfigJson["remarks"] = subReq.endpointRemark(inbound, client.Email, extPrxy, transport)
 
 		newConfig, _ := json.MarshalIndent(newConfigJson, "", "  ")
-		newJsonArray = append(newJsonArray, newConfig)
+		if isRouteVariantEndpoint(extPrxy) {
+			out.routeVariants = append(out.routeVariants, newConfig)
+		} else {
+			out.base = append(out.base, newConfig)
+		}
 	}
 
-	return newJsonArray
+	return out
 }
 
 func (s *SubJsonService) streamData(stream string, clientKey string) map[string]any {

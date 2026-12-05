@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": "Router SNI nginx di :443",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx mengambil port 443 dan merutekan berdasarkan nama server TLS tanpa mendekripsi: domain panel dan langganan ke panel, nama lain ke inbound depan 443.",
+      "frontPort": "Alamat depan 443",
+      "frontPortHelp": "Buat inbound depan 443 di alamat loopback ini dengan Accept PROXY protocol aktif. Selama belum ada, koneksi untuk nama lain ditutup.",
+      "frontPortPending": "Dialokasikan saat router nginx diterapkan",
+      "legacyNginx": "Server ini masih memakai mode nginx lama (TLS diakhiri oleh server web nginx di :443). Terapkan domain lagi untuk beralih ke router SNI."
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "Rute berdasarkan UUID",
+      "help": "Beberapa konfigurasi di satu port untuk klien yang sama. Nomor rute yang ditulis di grup ke-3 UUID klien (xxxxxxxx-xxxx-NNNN-…, dalam hex) menentukan ke mana koneksi itu pergi; Xray mengabaikan grup itu saat memeriksa pengguna, sehingga trafik, batas, dan kliennya tetap satu. Setiap tautan klien diberikan sekali apa adanya (perutean milik inbound ini) dan sekali untuk setiap rute.",
+      "add": "Tambah rute",
+      "empty": "Belum ada rute",
+      "route": "Rute",
+      "name": "Nama",
+      "target": "Tujuan",
+      "kindInbound": "Inbound (peruteannya)",
+      "kindOutbound": "Outbound",
+      "kindBalancer": "Penyeimbang",
+      "nodeTag": "Tag di node",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "Nomor rute adalah bilangan bulat dari 1 sampai 4095.",
+      "errName": "Setiap rute memerlukan nama hingga 64 karakter.",
+      "errTarget": "Pilih tujuan setiap rute.",
+      "errDuplicate": "Setiap nomor rute hanya boleh dipakai sekali."
     }
   },
   "configCheck": {

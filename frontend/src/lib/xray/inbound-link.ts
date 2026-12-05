@@ -13,6 +13,7 @@ import type {
 import type { ExternalProxyEntry } from '@/schemas/protocols/stream/external-proxy';
 import type { FinalMaskStreamSettings } from '@/schemas/protocols/stream/finalmask';
 import type { XHttpStreamSettings } from '@/schemas/protocols/stream/xhttp';
+import { routeVariantRemark, type RouteVariant } from '@/schemas/route-variant';
 
 import { resolveXmuxExclusivity } from './stream-wire-normalize';
 import { parseGeckoPacketSize } from '@/lib/xray/forms/transport/FinalMaskForm';
@@ -1579,14 +1580,18 @@ export interface GenAllLinksInput {
   client: ClientShape;
   hostOverride?: string;
   fallbackHostname: string;
+  routeVariants?: RouteVariant[];
 }
 
 // Fans out a single client's link per externalProxy entry, or just one link
 // when there are no external proxies. The panel copy/QR remark is the inbound
 // remark plus the externalProxy remark, dash-joined (the configurable
 // subscription remark model was removed; subscription output uses the template).
+// Mirrors the Go routeVariantEndpoints: base links first, then each route variant over every
+// endpoint that does not pin a vlessRoute of its own.
 export function genAllLinks(input: GenAllLinksInput): GenAllLinksEntry[] {
   const { inbound, remark = '', client, hostOverride = '', fallbackHostname } = input;
+  const variants = inbound.protocol === 'vless' ? (input.routeVariants ?? []) : [];
 
   const addr = resolveAddr(inbound, hostOverride, fallbackHostname);
   const port = inbound.port;
@@ -1597,15 +1602,30 @@ export function genAllLinks(input: GenAllLinksInput): GenAllLinksEntry[] {
   const externals = inbound.streamSettings?.externalProxy;
   if (!externals || externals.length === 0) {
     const r = composeRemark('');
+    const entry = (name: string, linkClient: ClientShape): GenAllLinksEntry => {
+      const routed = name === '' ? r : routeVariantRemark(r, name);
+      return {
+        remark: routed,
+        link: genLink({
+          inbound,
+          address: addr,
+          port,
+          forceTls: 'same',
+          remark: routed,
+          client: linkClient,
+        }),
+      };
+    };
     return [
-      {
-        remark: r,
-        link: genLink({ inbound, address: addr, port, forceTls: 'same', remark: r, client }),
-      },
+      entry('', client),
+      ...variants.map((v) =>
+        entry(v.name, { ...client, id: applyVlessRoute(client.id ?? '', String(v.route)) }),
+      ),
     ];
   }
-  return externals.map((ep) => {
-    const r = composeRemark(ep.remark);
+  const entry = (ep: ExternalProxyEntry, name: string): GenAllLinksEntry => {
+    const r =
+      name === '' ? composeRemark(ep.remark) : routeVariantRemark(composeRemark(ep.remark), name);
     return {
       remark: r,
       link: genLink({
@@ -1618,7 +1638,15 @@ export function genAllLinks(input: GenAllLinksInput): GenAllLinksEntry[] {
         externalProxy: ep,
       }),
     };
-  });
+  };
+  return [
+    ...externals.map((ep) => entry(ep, '')),
+    ...variants.flatMap((v) =>
+      externals
+        .filter((ep) => !ep.vlessRoute)
+        .map((ep) => entry({ ...ep, vlessRoute: String(v.route) }, v.name)),
+    ),
+  ];
 }
 
 export interface GenInboundLinksInput {
@@ -1626,6 +1654,7 @@ export interface GenInboundLinksInput {
   remark?: string;
   hostOverride?: string;
   fallbackHostname: string;
+  routeVariants?: RouteVariant[];
 }
 
 // Top-level entrypoint that produces the full \r\n-joined block a user
@@ -1634,14 +1663,21 @@ export interface GenInboundLinksInput {
 // and emits per-peer .conf blocks for wireguard and amneziawg. Returns '' for the
 // other clientless protocols (http, mixed, tunnel).
 export function genInboundLinks(input: GenInboundLinksInput): string {
-  const { inbound, remark = '', hostOverride = '', fallbackHostname } = input;
+  const { inbound, remark = '', hostOverride = '', fallbackHostname, routeVariants } = input;
   if (hasNoLinkFormat(inbound)) return '';
   const addr = resolveAddr(inbound, hostOverride, fallbackHostname);
   const clients = getInboundClients(inbound);
   if (clients) {
     const links: string[] = [];
     for (const client of clients) {
-      const entries = genAllLinks({ inbound, remark, client, hostOverride, fallbackHostname });
+      const entries = genAllLinks({
+        inbound,
+        remark,
+        client,
+        hostOverride,
+        fallbackHostname,
+        routeVariants,
+      });
       for (const e of entries) links.push(e.link);
     }
     return links.join('\r\n');

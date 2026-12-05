@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": ":443 上的 nginx SNI 路由",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx 佔用 443 埠，不解密直接依 TLS 伺服器名稱路由：面板和訂閱網域轉到面板，其他所有名稱轉到 443 前置入站。",
+      "frontPort": "443 前置位址",
+      "frontPortHelp": "在此回環位址上建立 443 前置入站，並開啟 Accept PROXY protocol。在它存在之前，其他名稱的連線會被關閉。",
+      "frontPortPending": "套用 nginx 路由時分配",
+      "legacyNginx": "此伺服器仍在使用舊的 nginx 模式（TLS 由 :443 上的 nginx Web 伺服器終止）。重新套用網域即可切換到 SNI 路由。"
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "依 UUID 路由",
+      "help": "同一用戶端在一個連接埠上使用多個設定。寫入用戶端 UUID 第三組（xxxxxxxx-xxxx-NNNN-…，十六進位）的路由號決定該連線的去向；Xray 驗證使用者時會忽略這一組，因此流量、限額與用戶端仍是同一個。每個用戶端連結會原樣提供一次（使用本入站自身的路由），並為每條路由各提供一次。",
+      "add": "新增路由",
+      "empty": "尚無路由",
+      "route": "路由",
+      "name": "名稱",
+      "target": "去向",
+      "kindInbound": "入站（其路由規則）",
+      "kindOutbound": "出站",
+      "kindBalancer": "負載平衡",
+      "nodeTag": "節點上的標籤",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "路由號必須是 1 到 4095 之間的整數。",
+      "errName": "每條路由都需要不超過 64 個字元的名稱。",
+      "errTarget": "請為每條路由選擇去向。",
+      "errDuplicate": "每個路由號只能使用一次。"
     }
   },
   "configCheck": {

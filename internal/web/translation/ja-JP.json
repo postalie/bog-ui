@@ -2937,12 +2937,17 @@
       "panel": "Panel domain",
       "subscription": "Subscription domain",
       "inbound": "Default inbound domain",
-      "nginx": "nginx: panel and subscriptions on HTTPS :443",
+      "nginx": ":443 の nginx SNI ルーター",
       "email": "ACME email (optional)",
       "apply": "Apply domains and issue certificates",
       "applied": "Domains configured. Restart the panel to apply listener changes.",
       "issue": "Issue a TLS certificate for this domain",
-      "certificateReady": "Certificate installed in the form. Save the inbound to apply it."
+      "certificateReady": "Certificate installed in the form. Save the inbound to apply it.",
+      "nginxHelp": "nginx がポート 443 を受け持ち、復号せずに TLS サーバー名でルーティングします。パネルとサブスクリプションのドメインはパネルへ、それ以外の名前はすべて 443 フロントのインバウンドへ送られます。",
+      "frontPort": "443 フロントのアドレス",
+      "frontPortHelp": "このループバックアドレスで Accept PROXY protocol を有効にした 443 フロントのインバウンドを作成してください。作成されるまで、他の名前への接続は閉じられます。",
+      "frontPortPending": "nginx ルーターを適用すると割り当てられます",
+      "legacyNginx": "このサーバーはまだ旧 nginx モード (:443 の nginx Web サーバーで TLS を終端) です。SNI ルーターに切り替えるにはドメインを再適用してください。"
     },
     "nav": {
       "label": "Main navigation",
@@ -3224,6 +3229,24 @@
       "rules": "Routing rules",
       "copy": "Copy JSON",
       "savedOnly": "The preview shows saved settings: save to see the changes."
+    },
+    "routeVariants": {
+      "tab": "UUID によるルート",
+      "help": "同じクライアントで 1 つのポートに複数の設定を持てます。クライアント UUID の第 3 グループ（xxxxxxxx-xxxx-NNNN-…、16 進数）に書き込んだルート番号で接続先が決まります。Xray はユーザー照合時にこのグループを無視するため、通信量・制限・クライアントは 1 つのままです。各クライアントリンクはそのまま 1 回（このインバウンド自身のルーティング）と、ルートごとに 1 回ずつ配布されます。",
+      "add": "ルートを追加",
+      "empty": "ルートはまだありません",
+      "route": "ルート",
+      "name": "名前",
+      "target": "行き先",
+      "kindInbound": "インバウンド（そのルーティング）",
+      "kindOutbound": "アウトバウンド",
+      "kindBalancer": "バランサー",
+      "nodeTag": "ノード上のタグ",
+      "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
+      "errRoute": "ルート番号は 1〜4095 の整数です。",
+      "errName": "各ルートには 64 文字以内の名前が必要です。",
+      "errTarget": "各ルートの行き先を選んでください。",
+      "errDuplicate": "同じルート番号は 1 回しか使えません。"
     }
   },
   "configCheck": {
