@@ -125,7 +125,7 @@ confirm_restart() {
     fi
 }
 
-before_# setup_link restarts the first-run web setup and prints its one-time link.
+# setup_link restarts the first-run web setup and prints its one-time link.
 setup_link() {
     local token settings base domain
     token=$("${xui_folder}/x-ui" setting -setupToken 2> /dev/null | awk '/^setupToken: / {print $2}')
@@ -146,7 +146,7 @@ setup_link() {
     fi
 }
 
-show_menu() {
+before_show_menu() {
     echo && echo -n -e "${yellow}Press enter to return to the main menu: ${plain}" && read -r temp
     show_menu
 }
