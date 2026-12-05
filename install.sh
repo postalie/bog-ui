@@ -1172,6 +1172,73 @@ deploy_panel_domain() {
     config_front_port=$(awk '/^nginxFrontPort: [0-9]+$/ {print $2}' <<< "$output")
 }
 
+# install_as_node skips every question: random port, path and login, a long-lived self-signed
+# certificate and a node-admin token, then prints what the master's "Add node" needs.
+install_as_node() {
+    local server_ip="$1" port="" attempt base user pass cert_dir cert key fp token
+    if [[ -n "${XUI_PANEL_PORT:-}" ]]; then
+        port=$(normalize_panel_port "$XUI_PANEL_PORT") || { echo "Invalid XUI_PANEL_PORT" >&2; return 1; }
+    else
+        for ((attempt = 0; attempt < 100; attempt++)); do
+            port=$(shuf -i 20000-60000 -n 1) || return 1
+            if port=$(normalize_panel_port "$port") && ! is_port_in_use "$port"; then break; fi
+            port=""
+        done
+    fi
+    [[ -n "$port" ]] || { echo "Could not find a free port for the node" >&2; return 1; }
+    base="${XUI_WEB_BASE_PATH:-$(gen_random_string 18)}"
+    user="$(gen_random_string 12)"
+    pass="$(gen_random_string 20)"
+    local settings_output settings_status=0
+    settings_output=$("${xui_folder}/x-ui" setting -username "$user" -password "$pass" -port "$port" -webBasePath "$base" 2>&1) || settings_status=$?
+    if [[ "$settings_status" != 0 ]] || ! grep -Fxq "Port set successfully: ${port}" <<< "$settings_output"; then
+        printf '%s\n' "$settings_output" >&2
+        echo 'Failed to configure the node; installation aborted.' >&2
+        return 1
+    fi
+
+    cert_dir="/root/cert/node"
+    cert="${cert_dir}/fullchain.pem"
+    key="${cert_dir}/privkey.pem"
+    install -d -m 700 "$cert_dir"
+    local san="DNS:x-ui-node"
+    [[ -n "$server_ip" ]] && san="IP:${server_ip}"
+    if ! openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+        -subj "/CN=${server_ip:-x-ui-node}" -addext "subjectAltName=${san}" \
+        -keyout "$key" -out "$cert" > /dev/null 2>&1; then
+        echo 'Failed to create the node certificate; installation aborted.' >&2
+        return 1
+    fi
+    chmod 600 "$key"
+    "${xui_folder}/x-ui" cert -webCert "$cert" -webCertKey "$key" > /dev/null 2>&1
+    fp=$(openssl x509 -in "$cert" -outform der | openssl dgst -sha256 -binary | base64)
+    token=$("${xui_folder}/x-ui" setting -getApiToken -tokenName master -tokenScope node-admin 2> /dev/null | awk '/^apiToken: / {print $2}')
+    if command -v ufw > /dev/null 2>&1 && ufw status 2> /dev/null | grep -q "Status: active"; then
+        ufw allow "${port}/tcp" > /dev/null 2>&1 && echo -e "${green}ufw: opened ${port}/tcp for the master.${plain}"
+    fi
+
+    local address="https://${server_ip:-SERVER_IP}:${port}/${base}/"
+    SSL_SCHEME=https
+    SSL_HOST="${server_ip}"
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}     Node Installation Complete!           ${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "In the master panel: Nodes → Add node, paste these two values:"
+    echo -e "${green}Address:${plain}  ${blue}${address}${plain}"
+    echo -e "${green}Token:${plain}    ${blue}${token}${plain}"
+    echo -e "${green}Certificate SHA-256:${plain} ${fp}"
+    echo -e "${yellow}The master pins this self-signed certificate when it checks the node; compare the SHA-256 it shows.${plain}"
+    echo -e "${yellow}Port ${port}/tcp must be reachable from the master.${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    write_install_result "$user" "$pass" "$port" "$base" https "${server_ip}" "$token" sqlite
+    {
+        printf 'XUI_ROLE=node\n'
+        printf 'XUI_NODE_ADDRESS=%q\n' "$address"
+        printf 'XUI_NODE_CERT_SHA256=%q\n' "$fp"
+    } >> /etc/x-ui/install-result.env 2> /dev/null || true
+}
+
 config_after_install() {
     local settings existing_webBasePath
     if ! settings=$("${xui_folder}/x-ui" setting -show true) ||
@@ -1231,6 +1298,19 @@ config_after_install() {
 
     if [[ -z "$existing_webBasePath" ]]; then
         if [[ "$existing_hasDefaultCredential" == "true" ]]; then
+            local install_role="${XUI_ROLE:-}"
+            if [[ -z "$install_role" && "$NONINTERACTIVE" != "1" ]]; then
+                echo ""
+                echo -e "${green}Install as:${plain}"
+                echo -e "  1) Panel (default): clients, subscriptions and nodes"
+                echo -e "  2) Node: a server another bog panel controls; prints its address and token"
+                read -rp "Choose [1]: " install_role
+                [[ "$install_role" == "2" ]] && install_role=node
+            fi
+            if [[ "$install_role" == "node" ]]; then
+                install_as_node "$server_ip" || exit 1
+                return 0
+            fi
             local config_webBasePath="${XUI_WEB_BASE_PATH:-$(gen_random_string 18)}"
             local config_username="${XUI_USERNAME:-$(gen_random_string 10)}"
             local config_password="${XUI_PASSWORD:-$(gen_random_string 10)}"

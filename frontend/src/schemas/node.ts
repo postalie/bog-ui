@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { parseNodeEndpoint } from '@/lib/nodes/endpoint';
+
 export const NodeRecordSchema = z
   .object({
     id: z.number(),
@@ -123,6 +125,13 @@ export const NodeFormSchema = z
       });
     }
   });
+
+// The single "address" field of the node dialog: scheme, host, port and base path in one URL.
+export const NodeEndpointInputSchema = z
+  .string()
+  .trim()
+  .min(1, 'pages.nodes.endpointInvalid')
+  .refine((value) => parseNodeEndpoint(value) !== null, 'pages.nodes.endpointInvalid');
 
 export type NodeRecord = z.infer<typeof NodeRecordSchema>;
 export type ProbeResult = z.infer<typeof ProbeResultSchema>;

@@ -1196,11 +1196,36 @@ export interface OutboundTraffics {
   up: number;
 }
 
+export interface PanelRelease {
+  commit: string;
+  name: string;
+  prerelease: boolean;
+  publishedAt: number;
+  tag: string;
+  url: string;
+}
+
 export interface PanelRestart {
   nextPort: number;
   nextTls: boolean;
   port: number;
   tls: boolean;
+}
+
+export interface PanelUpdateInfo {
+  canUpdate: boolean;
+  current: string;
+  currentCommit: string;
+  reason?: string;
+  releases: PanelRelease[];
+  repo: string;
+}
+
+export interface PanelUpdateStatus {
+  exitCode: number;
+  finishedAt: number;
+  runId: string;
+  state: string;
 }
 
 export interface PeerActivity {

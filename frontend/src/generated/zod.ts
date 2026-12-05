@@ -1277,6 +1277,16 @@ export const OutboundTrafficsSchema = z.object({
 });
 export type OutboundTraffics = z.infer<typeof OutboundTrafficsSchema>;
 
+export const PanelReleaseSchema = z.object({
+  commit: z.string(),
+  name: z.string(),
+  prerelease: z.boolean(),
+  publishedAt: z.number().int(),
+  tag: z.string(),
+  url: z.string(),
+});
+export type PanelRelease = z.infer<typeof PanelReleaseSchema>;
+
 export const PanelRestartSchema = z.object({
   nextPort: z.number().int(),
   nextTls: z.boolean(),
@@ -1284,6 +1294,24 @@ export const PanelRestartSchema = z.object({
   tls: z.boolean(),
 });
 export type PanelRestart = z.infer<typeof PanelRestartSchema>;
+
+export const PanelUpdateInfoSchema = z.object({
+  canUpdate: z.boolean(),
+  current: z.string(),
+  currentCommit: z.string(),
+  reason: z.string().optional(),
+  releases: z.array(z.lazy(() => PanelReleaseSchema)),
+  repo: z.string(),
+});
+export type PanelUpdateInfo = z.infer<typeof PanelUpdateInfoSchema>;
+
+export const PanelUpdateStatusSchema = z.object({
+  exitCode: z.number().int(),
+  finishedAt: z.number().int(),
+  runId: z.string(),
+  state: z.string(),
+});
+export type PanelUpdateStatus = z.infer<typeof PanelUpdateStatusSchema>;
 
 export const PeerActivitySchema = z.object({
   allowedIPs: z.string(),

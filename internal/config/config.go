@@ -19,6 +19,10 @@ var version string
 //go:embed name
 var name string
 
+// ReleaseRepo is the GitHub repository panel updates come from; install.sh, update.sh and
+// x-ui.sh name the same one as xui_repo.
+const ReleaseRepo = "postalie/bog-ui"
+
 // buildCommit and buildDate are set via `-ldflags -X` only for dev-channel builds;
 // empty values are how IsDevBuild recognises a stable or local build.
 var (

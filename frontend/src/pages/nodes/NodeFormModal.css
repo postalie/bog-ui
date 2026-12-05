@@ -20,3 +20,27 @@
 .test-result {
   width: 100%;
 }
+
+.node-check-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.node-check-facts code {
+  word-break: break-all;
+  font-size: 12px;
+}
+
+.node-advanced.ant-collapse {
+  margin-top: 12px;
+}
+
+.node-advanced .ant-collapse-header {
+  padding-inline: 0 !important;
+  font-weight: 700;
+}
+
+.node-advanced .ant-collapse-content-box {
+  padding-inline: 0 !important;
+}

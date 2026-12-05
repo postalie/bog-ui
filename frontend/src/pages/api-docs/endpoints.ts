@@ -680,6 +680,31 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/server/panelReleases',
+        summary:
+          'List the panel builds published in the release repository (stable tags and the rolling dev-latest), with the running version and whether this host can update itself (Linux with systemd, not Docker).',
+        responseSchema: 'PanelUpdateInfo',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/updatePanel',
+        summary:
+          'Switch this panel to a published build: update.sh for that release runs detached under systemd-run, stops the panel, installs the archive and starts it again. Returns the run id to poll with /panelUpdateStatus.',
+        body: '{\n  "tag": "v3.12.1"\n}',
+        response: '{\n  "success": true,\n  "obj": {\n    "runId": "1796490000123456789"\n  }\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/server/panelUpdateStatus',
+        summary:
+          'State of a panel update run (running, success, failed; unknown when another run or none is on file), as update.sh reports it in update-status.json.',
+        params: [
+          { name: 'runId', in: 'query', type: 'string', desc: 'Run id returned by /updatePanel.' },
+        ],
+        responseSchema: 'PanelUpdateStatus',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/server/getConfigJson',
         summary: 'Return the assembled Xray config that\u2019s currently running on this host.',
         response:

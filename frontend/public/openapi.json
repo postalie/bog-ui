@@ -5320,6 +5320,45 @@
         ],
         "type": "object"
       },
+      "PanelRelease": {
+        "description": "PanelRelease is one published panel build: a stable tag or the rolling dev-latest.",
+        "properties": {
+          "commit": {
+            "example": "59ce3b4",
+            "type": "string"
+          },
+          "name": {
+            "example": "v3.12.1",
+            "type": "string"
+          },
+          "prerelease": {
+            "example": false,
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "example": 1796490000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "tag": {
+            "example": "v3.12.1",
+            "type": "string"
+          },
+          "url": {
+            "example": "https://github.com/postalie/bog-ui/releases/tag/v3.12.1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "commit",
+          "name",
+          "prerelease",
+          "publishedAt",
+          "tag",
+          "url"
+        ],
+        "type": "object"
+      },
       "PanelRestart": {
         "description": "PanelRestart describes the listener that took the restart call and the one that follows.",
         "properties": {
@@ -5345,6 +5384,72 @@
           "nextTls",
           "port",
           "tls"
+        ],
+        "type": "object"
+      },
+      "PanelUpdateInfo": {
+        "description": "PanelUpdateInfo lists the builds this panel can switch to and whether it can do it itself.",
+        "properties": {
+          "canUpdate": {
+            "example": true,
+            "type": "boolean"
+          },
+          "current": {
+            "example": "3.12.1",
+            "type": "string"
+          },
+          "currentCommit": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/PanelRelease"
+            },
+            "type": "array"
+          },
+          "repo": {
+            "example": "postalie/bog-ui",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canUpdate",
+          "current",
+          "currentCommit",
+          "releases",
+          "repo"
+        ],
+        "type": "object"
+      },
+      "PanelUpdateStatus": {
+        "description": "PanelUpdateStatus is update.sh's report for one run (update-status.json).",
+        "properties": {
+          "exitCode": {
+            "example": 0,
+            "type": "integer"
+          },
+          "finishedAt": {
+            "example": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "runId": {
+            "example": "1796490000123456789",
+            "type": "string"
+          },
+          "state": {
+            "example": "running",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exitCode",
+          "finishedAt",
+          "runId",
+          "state"
         ],
         "type": "object"
       },
@@ -9340,6 +9445,159 @@
                     "v25.9.15",
                     "v25.8.1"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/panelReleases": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "List the panel builds published in the release repository (stable tags and the rolling dev-latest), with the running version and whether this host can update itself (Linux with systemd, not Docker).",
+        "operationId": "get_panel_api_server_panelReleases",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/PanelUpdateInfo"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "canUpdate": true,
+                    "current": "3.12.1",
+                    "currentCommit": "",
+                    "reason": "",
+                    "releases": [
+                      {
+                        "commit": "59ce3b4",
+                        "name": "v3.12.1",
+                        "prerelease": false,
+                        "publishedAt": 1796490000,
+                        "tag": "v3.12.1",
+                        "url": "https://github.com/postalie/bog-ui/releases/tag/v3.12.1"
+                      }
+                    ],
+                    "repo": "postalie/bog-ui"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/updatePanel": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Switch this panel to a published build: update.sh for that release runs detached under systemd-run, stops the panel, installs the archive and starts it again. Returns the run id to poll with /panelUpdateStatus.",
+        "operationId": "post_panel_api_server_updatePanel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "tag": "v3.12.1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "runId": "1796490000123456789"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/panelUpdateStatus": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "State of a panel update run (running, success, failed; unknown when another run or none is on file), as update.sh reports it in update-status.json.",
+        "operationId": "get_panel_api_server_panelUpdateStatus",
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "query",
+            "required": true,
+            "description": "Run id returned by /updatePanel.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/PanelUpdateStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "exitCode": 0,
+                    "finishedAt": 0,
+                    "runId": "1796490000123456789",
+                    "state": "running"
+                  }
                 }
               }
             }

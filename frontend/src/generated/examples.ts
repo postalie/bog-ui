@@ -1369,11 +1369,42 @@ export const EXAMPLES: Record<string, unknown> = {
     "total": 0,
     "up": 0
   },
+  "PanelRelease": {
+    "commit": "59ce3b4",
+    "name": "v3.12.1",
+    "prerelease": false,
+    "publishedAt": 1796490000,
+    "tag": "v3.12.1",
+    "url": "https://github.com/postalie/bog-ui/releases/tag/v3.12.1"
+  },
   "PanelRestart": {
     "nextPort": 2053,
     "nextTls": false,
     "port": 2053,
     "tls": false
+  },
+  "PanelUpdateInfo": {
+    "canUpdate": true,
+    "current": "3.12.1",
+    "currentCommit": "",
+    "reason": "",
+    "releases": [
+      {
+        "commit": "59ce3b4",
+        "name": "v3.12.1",
+        "prerelease": false,
+        "publishedAt": 1796490000,
+        "tag": "v3.12.1",
+        "url": "https://github.com/postalie/bog-ui/releases/tag/v3.12.1"
+      }
+    ],
+    "repo": "postalie/bog-ui"
+  },
+  "PanelUpdateStatus": {
+    "exitCode": 0,
+    "finishedAt": 0,
+    "runId": "1796490000123456789",
+    "state": "running"
   },
   "PeerActivity": {
     "allowedIPs": "10.8.1.2/32",

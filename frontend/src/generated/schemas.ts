@@ -5294,6 +5294,45 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "PanelRelease": {
+    "description": "PanelRelease is one published panel build: a stable tag or the rolling dev-latest.",
+    "properties": {
+      "commit": {
+        "example": "59ce3b4",
+        "type": "string"
+      },
+      "name": {
+        "example": "v3.12.1",
+        "type": "string"
+      },
+      "prerelease": {
+        "example": false,
+        "type": "boolean"
+      },
+      "publishedAt": {
+        "example": 1796490000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "tag": {
+        "example": "v3.12.1",
+        "type": "string"
+      },
+      "url": {
+        "example": "https://github.com/postalie/bog-ui/releases/tag/v3.12.1",
+        "type": "string"
+      }
+    },
+    "required": [
+      "commit",
+      "name",
+      "prerelease",
+      "publishedAt",
+      "tag",
+      "url"
+    ],
+    "type": "object"
+  },
   "PanelRestart": {
     "description": "PanelRestart describes the listener that took the restart call and the one that follows.",
     "properties": {
@@ -5319,6 +5358,72 @@ export const SCHEMAS: Record<string, unknown> = {
       "nextTls",
       "port",
       "tls"
+    ],
+    "type": "object"
+  },
+  "PanelUpdateInfo": {
+    "description": "PanelUpdateInfo lists the builds this panel can switch to and whether it can do it itself.",
+    "properties": {
+      "canUpdate": {
+        "example": true,
+        "type": "boolean"
+      },
+      "current": {
+        "example": "3.12.1",
+        "type": "string"
+      },
+      "currentCommit": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "releases": {
+        "items": {
+          "$ref": "#/components/schemas/PanelRelease"
+        },
+        "type": "array"
+      },
+      "repo": {
+        "example": "postalie/bog-ui",
+        "type": "string"
+      }
+    },
+    "required": [
+      "canUpdate",
+      "current",
+      "currentCommit",
+      "releases",
+      "repo"
+    ],
+    "type": "object"
+  },
+  "PanelUpdateStatus": {
+    "description": "PanelUpdateStatus is update.sh's report for one run (update-status.json).",
+    "properties": {
+      "exitCode": {
+        "example": 0,
+        "type": "integer"
+      },
+      "finishedAt": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "runId": {
+        "example": "1796490000123456789",
+        "type": "string"
+      },
+      "state": {
+        "example": "running",
+        "type": "string"
+      }
+    },
+    "required": [
+      "exitCode",
+      "finishedAt",
+      "runId",
+      "state"
     ],
     "type": "object"
   },

@@ -7,6 +7,7 @@ import { HttpUtil } from '@/utils';
 import { activateOnKey } from '@/utils/a11y';
 import type { Status } from '@/models/status';
 import GeodataSection from './GeodataSection';
+import PanelUpdateSection from './PanelUpdateSection';
 import './VersionModal.css';
 
 interface BusyEvent {
@@ -33,7 +34,7 @@ const GEOFILES = [
 export default function VersionModal({ open, status, onClose, onBusy }: VersionModalProps) {
   const { t } = useTranslation();
   const [modal, modalContextHolder] = Modal.useModal();
-  const [activeKey, setActiveKey] = useState<string | string[]>('1');
+  const [activeKey, setActiveKey] = useState<string | string[]>('0');
   const [versions, setVersions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -104,7 +105,7 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
   const activeKeyStr = Array.isArray(activeKey) ? activeKey[0] : activeKey;
 
   return (
-    <Modal open={open} title={t('pages.index.xrayUpdates')} footer={null} onCancel={onClose}>
+    <Modal open={open} title={t('pages.index.updatesTitle')} footer={null} onCancel={onClose}>
       {modalContextHolder}
       <Spin aria-live="off" spinning={loading}>
         <Collapse
@@ -112,6 +113,17 @@ export default function VersionModal({ open, status, onClose, onBusy }: VersionM
           activeKey={activeKey}
           onChange={setActiveKey}
           items={[
+            {
+              key: '0',
+              label: t('pages.index.panelUpdates'),
+              children: (
+                <PanelUpdateSection
+                  active={open && activeKeyStr === '0'}
+                  onBusy={onBusy}
+                  onClose={onClose}
+                />
+              ),
+            },
             {
               key: '1',
               label: 'Xray',

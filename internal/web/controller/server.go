@@ -30,6 +30,7 @@ type ServerController struct {
 	settingService     service.SettingService
 	panelService       panel.PanelService
 	xrayMetricsService service.XrayMetricsService
+	panelUpdate        service.PanelUpdateService
 }
 
 // NewServerController creates a new ServerController, initializes routes, and starts background tasks.
@@ -74,6 +75,8 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/xrayObservatory", a.getXrayObservatory)
 	g.GET("/xrayObservatoryHistory/:tag/:bucket", a.getXrayObservatoryHistoryBucket)
 	g.GET("/getXrayVersion", a.getXrayVersion)
+	g.GET("/panelReleases", a.panelReleases)
+	g.GET("/panelUpdateStatus", a.panelUpdateStatus)
 	g.GET("/getConfigJson", a.getConfigJson)
 	g.GET("/getDb", a.getDb)
 	g.GET("/getMigration", a.getMigration)
@@ -91,6 +94,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/stopXrayService", a.stopXrayService)
 	g.POST("/restartXrayService", a.restartXrayService)
 	g.POST("/installXray/:version", a.installXray)
+	g.POST("/updatePanel", a.updatePanel)
 	g.POST("/updateGeofile", a.updateGeofile)
 	g.POST("/updateGeofile/:fileName", a.updateGeofile)
 	g.POST("/logs/:count", a.getLogs)
@@ -226,6 +230,29 @@ func (a *ServerController) getXrayVersion(c *gin.Context) {
 		return
 	}
 	jsonObj(c, versions, nil)
+}
+
+// panelReleases lists the panel builds published in config.ReleaseRepo.
+func (a *ServerController) panelReleases(c *gin.Context) {
+	info, err := a.panelUpdate.Releases(c.Request.Context())
+	jsonObj(c, info, err)
+}
+
+// updatePanel switches the panel to a published build; it restarts while the update runs.
+func (a *ServerController) updatePanel(c *gin.Context) {
+	var req struct {
+		Tag string `json:"tag" form:"tag"`
+	}
+	if err := c.ShouldBind(&req); err != nil {
+		jsonObj(c, nil, err)
+		return
+	}
+	runId, err := a.panelUpdate.Start(c.Request.Context(), req.Tag)
+	jsonMsgObj(c, I18nWeb(c, "pages.index.panelUpdates"), gin.H{"runId": runId}, err)
+}
+
+func (a *ServerController) panelUpdateStatus(c *gin.Context) {
+	jsonObj(c, a.panelUpdate.Status(c.Query("runId")), nil)
 }
 
 // installXray installs or updates Xray to the specified version.

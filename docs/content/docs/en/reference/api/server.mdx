@@ -81,6 +81,21 @@ _openapi:
       title: List Xray binary versions available for install on this host.
       url: '#list-xray-binary-versions-available-for-install-on-this-host'
     - depth: 2
+      title: List the panel builds published in the release repository (stable tags
+        and the rolling dev-latest), with the running version and whether this
+        host can update itself (Linux with systemd, not Docker).
+      url: '#list-the-panel-builds-published-in-the-release-repository-stable-tags-and-the-rolling-dev-latest-with-the-running-version-and-whether-this-host-can-update-itself-linux-with-systemd-not-docker'
+    - depth: 2
+      title: 'Switch this panel to a published build: update.sh for that release runs
+        detached under systemd-run, stops the panel, installs the archive and
+        starts it again. Returns the run id to poll with /panelUpdateStatus.'
+      url: '#switch-this-panel-to-a-published-build-updatesh-for-that-release-runs-detached-under-systemd-run-stops-the-panel-installs-the-archive-and-starts-it-again-returns-the-run-id-to-poll-with-panelupdatestatus'
+    - depth: 2
+      title: State of a panel update run (running, success, failed; unknown when
+        another run or none is on file), as update.sh reports it in
+        update-status.json.
+      url: '#state-of-a-panel-update-run-running-success-failed-unknown-when-another-run-or-none-is-on-file-as-updatesh-reports-it-in-update-statusjson'
+    - depth: 2
       title: Return the assembled Xray config that’s currently running on this host.
       url: '#return-the-assembled-xray-config-thats-currently-running-on-this-host'
     - depth: 2
@@ -257,6 +272,19 @@ _openapi:
         id: time-series-of-observatory-probe-results-for-one-outbound-tag-same-t-v-shape-as-the-other-history-endpoints
       - content: List Xray binary versions available for install on this host.
         id: list-xray-binary-versions-available-for-install-on-this-host
+      - content: List the panel builds published in the release repository (stable tags
+          and the rolling dev-latest), with the running version and whether this
+          host can update itself (Linux with systemd, not Docker).
+        id: list-the-panel-builds-published-in-the-release-repository-stable-tags-and-the-rolling-dev-latest-with-the-running-version-and-whether-this-host-can-update-itself-linux-with-systemd-not-docker
+      - content: 'Switch this panel to a published build: update.sh for that release
+          runs detached under systemd-run, stops the panel, installs the archive
+          and starts it again. Returns the run id to poll with
+          /panelUpdateStatus.'
+        id: switch-this-panel-to-a-published-build-updatesh-for-that-release-runs-detached-under-systemd-run-stops-the-panel-installs-the-archive-and-starts-it-again-returns-the-run-id-to-poll-with-panelupdatestatus
+      - content: State of a panel update run (running, success, failed; unknown when
+          another run or none is on file), as update.sh reports it in
+          update-status.json.
+        id: state-of-a-panel-update-run-running-success-failed-unknown-when-another-run-or-none-is-on-file-as-updatesh-reports-it-in-update-statusjson
       - content: Return the assembled Xray config that’s currently running on this host.
         id: return-the-assembled-xray-config-thats-currently-running-on-this-host
       - content: 'Stream a full database backup as an attachment: the SQLite .db file on
@@ -357,7 +385,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/server/deployment","method":"post"},{"path":"/panel/api/server/certificates","method":"post"},{"path":"/panel/api/server/deployment/jobs/{id}","method":"get"},{"path":"/panel/api/openapi.json","method":"get"},{"path":"/panel/api/server/status","method":"get"},{"path":"/panel/api/server/fail2banStatus","method":"get"},{"path":"/panel/api/server/networkInterfaces","method":"get"},{"path":"/panel/api/server/cpuHistory/{bucket}","method":"get"},{"path":"/panel/api/server/history/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/overviewHistory/{bucket}","method":"get"},{"path":"/panel/api/server/xrayMetricsState","method":"get"},{"path":"/panel/api/server/xrayMetricsHistory/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/xrayObservatory","method":"get"},{"path":"/panel/api/server/xrayObservatoryHistory/{tag}/{bucket}","method":"get"},{"path":"/panel/api/server/getXrayVersion","method":"get"},{"path":"/panel/api/server/getConfigJson","method":"get"},{"path":"/panel/api/server/getDb","method":"get"},{"path":"/panel/api/server/getMigration","method":"get"},{"path":"/panel/api/server/getNewUUID","method":"get"},{"path":"/panel/api/server/getWebCertFiles","method":"get"},{"path":"/panel/api/server/descendants","method":"get"},{"path":"/panel/api/server/getNewX25519Cert","method":"get"},{"path":"/panel/api/server/getNewmldsa65","method":"get"},{"path":"/panel/api/server/getNewmlkem768","method":"get"},{"path":"/panel/api/server/getNewVlessEnc","method":"get"},{"path":"/panel/api/server/stopXrayService","method":"post"},{"path":"/panel/api/server/restartXrayService","method":"post"},{"path":"/panel/api/server/firewall/allow","method":"post"},{"path":"/panel/api/server/installXray/{version}","method":"post"},{"path":"/panel/api/server/updateGeofile","method":"post"},{"path":"/panel/api/server/updateGeofile/{fileName}","method":"post"},{"path":"/panel/api/server/logs/{count}","method":"post"},{"path":"/panel/api/server/xraylogs/{count}","method":"post"},{"path":"/panel/api/server/amneziawglogs/{count}","method":"post"},{"path":"/panel/api/server/importDB","method":"post"},{"path":"/panel/api/server/getNewEchCert","method":"post"},{"path":"/panel/api/server/getCertHash","method":"post"},{"path":"/panel/api/server/getRemoteCertHash","method":"post"},{"path":"/panel/api/server/scanRealityTarget","method":"post"},{"path":"/panel/api/server/scanRealityTargets","method":"post"},{"path":"/panel/api/server/clientIps","method":"get"},{"path":"/panel/api/server/clientIps","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/server/deployment","method":"post"},{"path":"/panel/api/server/certificates","method":"post"},{"path":"/panel/api/server/deployment/jobs/{id}","method":"get"},{"path":"/panel/api/openapi.json","method":"get"},{"path":"/panel/api/server/status","method":"get"},{"path":"/panel/api/server/fail2banStatus","method":"get"},{"path":"/panel/api/server/networkInterfaces","method":"get"},{"path":"/panel/api/server/cpuHistory/{bucket}","method":"get"},{"path":"/panel/api/server/history/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/overviewHistory/{bucket}","method":"get"},{"path":"/panel/api/server/xrayMetricsState","method":"get"},{"path":"/panel/api/server/xrayMetricsHistory/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/xrayObservatory","method":"get"},{"path":"/panel/api/server/xrayObservatoryHistory/{tag}/{bucket}","method":"get"},{"path":"/panel/api/server/getXrayVersion","method":"get"},{"path":"/panel/api/server/panelReleases","method":"get"},{"path":"/panel/api/server/updatePanel","method":"post"},{"path":"/panel/api/server/panelUpdateStatus","method":"get"},{"path":"/panel/api/server/getConfigJson","method":"get"},{"path":"/panel/api/server/getDb","method":"get"},{"path":"/panel/api/server/getMigration","method":"get"},{"path":"/panel/api/server/getNewUUID","method":"get"},{"path":"/panel/api/server/getWebCertFiles","method":"get"},{"path":"/panel/api/server/descendants","method":"get"},{"path":"/panel/api/server/getNewX25519Cert","method":"get"},{"path":"/panel/api/server/getNewmldsa65","method":"get"},{"path":"/panel/api/server/getNewmlkem768","method":"get"},{"path":"/panel/api/server/getNewVlessEnc","method":"get"},{"path":"/panel/api/server/stopXrayService","method":"post"},{"path":"/panel/api/server/restartXrayService","method":"post"},{"path":"/panel/api/server/firewall/allow","method":"post"},{"path":"/panel/api/server/installXray/{version}","method":"post"},{"path":"/panel/api/server/updateGeofile","method":"post"},{"path":"/panel/api/server/updateGeofile/{fileName}","method":"post"},{"path":"/panel/api/server/logs/{count}","method":"post"},{"path":"/panel/api/server/xraylogs/{count}","method":"post"},{"path":"/panel/api/server/amneziawglogs/{count}","method":"post"},{"path":"/panel/api/server/importDB","method":"post"},{"path":"/panel/api/server/getNewEchCert","method":"post"},{"path":"/panel/api/server/getCertHash","method":"post"},{"path":"/panel/api/server/getRemoteCertHash","method":"post"},{"path":"/panel/api/server/scanRealityTarget","method":"post"},{"path":"/panel/api/server/scanRealityTargets","method":"post"},{"path":"/panel/api/server/clientIps","method":"get"},{"path":"/panel/api/server/clientIps","method":"post"}]} showTitle />
     </>
   );
 }

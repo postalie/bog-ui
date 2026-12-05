@@ -206,7 +206,7 @@ export default function SystemDeck(props: SystemDeckProps) {
         />
         <Tool
           icon={<SwapOutlined aria-hidden />}
-          label={t('pages.index.xraySwitch')}
+          label={t('pages.index.updatesTitle')}
           onClick={props.onOpenVersion}
         />
       </div>
