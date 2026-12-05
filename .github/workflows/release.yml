@@ -108,13 +108,21 @@ jobs:
         run: |
           title="dev-latest (${GITHUB_SHA::7})"
           notes="Rolling build of ${GITHUB_SHA}. Install with: bash <(curl -Ls https://raw.githubusercontent.com/${REPO}/main/install.sh) dev"
-          if gh release view dev-latest --repo "${REPO}" > /dev/null 2>&1; then
-            gh release upload dev-latest out/* --repo "${REPO}" --clobber
-            gh api -X PATCH "repos/${REPO}/git/refs/tags/dev-latest" -f sha="${GITHUB_SHA}" -F force=true > /dev/null
-            gh release edit dev-latest --repo "${REPO}" --title "${title}" --notes "${notes}" --prerelease --latest=false
-          else
+          create() {
             gh release create dev-latest out/* --repo "${REPO}" --target "${GITHUB_SHA}" \
               --prerelease --latest=false --title "${title}" --notes "${notes}"
+          }
+          if ! gh release view dev-latest --repo "${REPO}" > /dev/null 2>&1; then
+            create
+          elif gh api -X PATCH "repos/${REPO}/git/refs/tags/dev-latest" -f sha="${GITHUB_SHA}" -F force=true > /dev/null; then
+            gh release upload dev-latest out/* --repo "${REPO}" --clobber
+            gh release edit dev-latest --repo "${REPO}" --title "${title}" --notes "${notes}" --prerelease --latest=false
+          else
+            # GITHUB_TOKEN may be refused moving a ref onto a commit that changes workflow files,
+            # while the release API can still create the tag there: recreate as the fallback.
+            echo "::warning::moving the dev-latest tag was refused; recreating the release"
+            gh release delete dev-latest --repo "${REPO}" --cleanup-tag --yes
+            create
           fi
 
   image:
