@@ -1151,12 +1151,15 @@ prompt_and_setup_ssl() {
 # deploy_panel_domain runs the panel's domain deployment for config_after_install's
 # config_* variables: certificates and, with config_nginx=true, the nginx SNI router on :443.
 deploy_panel_domain() {
-    local packages=(certbot) output status=0
+    local packages=(certbot) output status=0 fresh_nginx=false
     [[ "$config_nginx" == true ]] && packages+=(nginx libnginx-mod-stream)
+    command -v nginx > /dev/null 2>&1 || fresh_nginx=true
     case "$release" in
         ubuntu | debian | armbian)
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}" || return 1
+            # The stock welcome site listens on [::]:80, which fails nginx -t on hosts without IPv6.
+            [[ "$fresh_nginx" == true ]] && rm -f /etc/nginx/sites-enabled/default
             if [[ "$config_nginx" == true ]]; then systemctl enable --now nginx || return 1; fi
             ;;
         *)
@@ -1170,6 +1173,80 @@ deploy_panel_domain() {
     printf '%s\n' "$output"
     [[ "$status" == 0 ]] && grep -Fxq 'Deployment configured successfully' <<< "$output" || return 1
     config_front_port=$(awk '/^nginxFrontPort: [0-9]+$/ {print $2}' <<< "$output")
+}
+
+# ask_panel_domain asks the one question of an interactive install and prints the answer: a
+# domain, "node", or "" for a panel reached by IP. Prompts go to stderr; only the answer is printed.
+ask_panel_domain() {
+    local server_ip="$1" answer
+    {
+        echo ""
+        echo -e "${green}Panel domain${plain} (its DNS A record must point to ${server_ip:-this server}), e.g. panel.example.com"
+        echo -e "Type ${blue}node${plain} to install this server as a node of another panel."
+        echo -e "Leave empty for a panel reached by IP (asks the classic questions)."
+    } >&2
+    while true; do
+        read -rp "Domain: " answer
+        answer="${answer// /}"
+        answer="${answer,,}"
+        answer="${answer#https://}"
+        answer="${answer#http://}"
+        answer="${answer%%/*}"
+        if [[ -z "$answer" || "$answer" == node ]] ||
+            [[ ${#answer} -le 253 && "$answer" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+$ ]]; then
+            printf '%s\n' "$answer"
+            return 0
+        fi
+        echo -e "${red}Not a domain: ${answer}${plain}" >&2
+    done
+}
+
+# start_web_setup issues the one-time setup token and prints the setup URL for domain/path.
+start_web_setup() {
+    local domain="$1" base="$2" token
+    token=$("${xui_folder}/x-ui" setting -setupToken 2> /dev/null | awk '/^setupToken: / {print $2}')
+    [[ -n "$token" ]] || return 1
+    base="${base#/}"
+    base="${base%/}"
+    printf 'https://%s/%s/setup#%s\n' "$domain" "$base" "$token"
+}
+
+print_setup_link() {
+    local url="$1"
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════════════════════════${plain}"
+    echo -e "${green}  Panel is ready. Finish the setup in your browser:${plain}"
+    echo -e "  ${blue}${url}${plain}"
+    echo -e "${green}═══════════════════════════════════════════════════════════════${plain}"
+    echo -e "${yellow}The link works once (subscriptions, login, database, 443 front). Lost it? Run: x-ui setup${plain}"
+    echo -e "${yellow}Generated fallback login: /etc/x-ui/install-result.env${plain}"
+}
+
+# print_domain_failure explains a failed domain setup without falling back to other questions.
+print_domain_failure() {
+    local domain="$1" server_ip="$2" port="$3" base="$4"
+    echo ""
+    echo -e "${red}The domain ${domain} could not be set up (see the reason above).${plain}"
+    echo -e "${yellow}Usual causes: the DNS A record of ${domain} does not point to ${server_ip:-this server} yet,${plain}"
+    echo -e "${yellow}port 80 or 443 is closed in the provider's firewall, or another program holds port 443.${plain}"
+    echo -e "${yellow}Fix it, then run: ${blue}x-ui domain ${domain}${plain}"
+    echo -e "${yellow}Meanwhile the panel answers at http://${server_ip:-SERVER_IP}:${port}/${base#/} (login in /etc/x-ui/install-result.env).${plain}"
+}
+
+# setup_existing_with_domain points an installed panel at domain and starts the web setup.
+setup_existing_with_domain() {
+    local domain="$1" server_ip="$2" port="$3" base="$4" url
+    local config_panel_domain="$domain" config_sub_domain="$domain" config_inbound_domain="$domain"
+    local config_nginx=true config_front_port=""
+    if ! deploy_panel_domain; then
+        final_note=(print_domain_failure "$domain" "$server_ip" "$port" "$base")
+        return 1
+    fi
+    if url=$(start_web_setup "$domain" "$base"); then
+        final_note=(print_setup_link "$url")
+    else
+        echo -e "${yellow}The panel is at https://${domain}/${base#/} ; run x-ui setup for a setup link.${plain}"
+    fi
 }
 
 # install_as_node skips every question: random port, path and login, a long-lived self-signed
@@ -1257,6 +1334,7 @@ config_after_install() {
     existing_webBasePath=${existing_webBasePath#/}
     local existing_hasDefaultCredential=$(printf '%s\n' "$settings" | awk '/^hasDefaultCredential: / {print $2}')
     local existing_port=$(printf '%s\n' "$settings" | awk '/^port: / {print $2}')
+    local existing_webDomain=$(printf '%s\n' "$settings" | awk '/^webDomain: / {print $2}')
     # Properly detect empty cert by checking if cert: line exists and has content after it
     local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local URL_lists=(
@@ -1267,8 +1345,9 @@ config_after_install() {
         "https://4.ident.me"
         "https://check-host.net/ip"
     )
-    local server_ip=""
+    local server_ip="${XUI_SERVER_IP:-}"
     for ip_address in "${URL_lists[@]}"; do
+        [[ -n "$server_ip" ]] && break
         local response=$(curl -s -w "\n%{http_code}" --max-time 3 "${ip_address}" 2> /dev/null)
         local http_code=$(echo "$response" | tail -n1)
         local ip_result=$(echo "$response" | head -n-1 | tr -d '[:space:]"')
@@ -1298,16 +1377,11 @@ config_after_install() {
 
     if [[ -z "$existing_webBasePath" ]]; then
         if [[ "$existing_hasDefaultCredential" == "true" ]]; then
-            local install_role="${XUI_ROLE:-}"
-            if [[ -z "$install_role" && "$NONINTERACTIVE" != "1" ]]; then
-                echo ""
-                echo -e "${green}Install as:${plain}"
-                echo -e "  1) Panel (default): clients, subscriptions and nodes"
-                echo -e "  2) Node: a server another bog panel controls; prints its address and token"
-                read -rp "Choose [1]: " install_role
-                [[ "$install_role" == "2" ]] && install_role=node
+            local domain_answer=""
+            if [[ "$NONINTERACTIVE" != "1" && -z "${XUI_ROLE:-}" ]]; then
+                domain_answer=$(ask_panel_domain "$server_ip")
             fi
-            if [[ "$install_role" == "node" ]]; then
+            if [[ "${XUI_ROLE:-}" == node || "$domain_answer" == node ]]; then
                 install_as_node "$server_ip" || exit 1
                 return 0
             fi
@@ -1319,34 +1393,26 @@ config_after_install() {
             local config_sub_domain="${XUI_SUB_DOMAIN:-}"
             local config_inbound_domain="${XUI_INBOUND_DOMAIN:-}"
             local config_nginx="${XUI_NGINX:-false}"
-            if [[ "$NONINTERACTIVE" != "1" ]]; then
-                echo ""
-                echo -e "${green}Panel domain:${plain} nginx takes HTTPS :443 and routes only this name to the panel;"
-                echo -e "other names on :443 go to the 443 front inbound. Its DNS A record must already"
-                echo -e "point to ${server_ip:-this server}. With a domain, the rest (subscription domain, login,"
-                echo -e "first 443 front) is set up in the browser. Leave empty to keep the IP-based setup."
-                read -rp "Panel domain (e.g. panel.example.com): " config_panel_domain
-                config_panel_domain="${config_panel_domain// /}"
-                config_panel_domain="${config_panel_domain,,}"
-                if [[ -n "$config_panel_domain" ]]; then
-                    read -rp "ACME email for Let's Encrypt (optional): " XUI_ACME_EMAIL
-                    XUI_ACME_EMAIL="${XUI_ACME_EMAIL// /}"
-                    config_nginx=true
-                else
-                    local chosen_username chosen_password repeated_password
-                    read -rp "Panel login [${config_username}]: " chosen_username
-                    config_username="${chosen_username:-$config_username}"
-                    if [[ -z "${XUI_PASSWORD:-}" ]]; then
-                        while true; do
-                            read -rsp "Panel password (empty generates a random password): " chosen_password
-                            printf '\n'
-                            [[ -n "$chosen_password" ]] || break
-                            read -rsp "Repeat panel password: " repeated_password
-                            printf '\n'
-                            if [[ "$chosen_password" == "$repeated_password" ]]; then config_password="$chosen_password"; break; fi
-                            echo "Passwords do not match."
-                        done
-                    fi
+            # quick_domain: a domain was typed, so everything else is automatic and the web setup follows.
+            local quick_domain=false
+            if [[ -n "$domain_answer" ]]; then
+                config_panel_domain="$domain_answer"
+                config_nginx=true
+                quick_domain=true
+            elif [[ "$NONINTERACTIVE" != "1" ]]; then
+                local chosen_username chosen_password repeated_password
+                read -rp "Panel login [${config_username}]: " chosen_username
+                config_username="${chosen_username:-$config_username}"
+                if [[ -z "${XUI_PASSWORD:-}" ]]; then
+                    while true; do
+                        read -rsp "Panel password (empty generates a random password): " chosen_password
+                        printf '\n'
+                        [[ -n "$chosen_password" ]] || break
+                        read -rsp "Repeat panel password: " repeated_password
+                        printf '\n'
+                        if [[ "$chosen_password" == "$repeated_password" ]]; then config_password="$chosen_password"; break; fi
+                        echo "Passwords do not match."
+                    done
                 fi
             fi
             config_sub_domain="${config_sub_domain:-$config_panel_domain}"
@@ -1363,13 +1429,15 @@ config_after_install() {
             fi
 
             local db_label="SQLite (/etc/x-ui/x-ui.db)"
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     Database Selection                    ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "  1) SQLite     (default — recommended for < 500 clients)"
-            echo -e "  2) PostgreSQL (recommended for high client counts / many nodes)"
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
+            if [[ "$quick_domain" != true ]]; then
+                echo ""
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "${green}     Database Selection                    ${plain}"
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "  1) SQLite     (default — recommended for < 500 clients)"
+                echo -e "  2) PostgreSQL (recommended for high client counts / many nodes)"
+            fi
+            if [[ "$NONINTERACTIVE" == "1" || "$quick_domain" == true ]]; then
                 if [[ "${XUI_DB_TYPE:-sqlite}" == "postgres" ]]; then
                     db_choice="2"
                 else
@@ -1480,7 +1548,11 @@ EOF
                 fi
             fi
 
-            config_port=$(select_panel_port) || exit 1
+            if [[ "$quick_domain" == true ]]; then
+                config_port=$(NONINTERACTIVE=1 select_panel_port) || exit 1
+            else
+                config_port=$(select_panel_port) || exit 1
+            fi
 
             local settings_output settings_status=0
             settings_output=$("${xui_folder}/x-ui" setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}" 2>&1) || settings_status=$?
@@ -1495,42 +1567,50 @@ EOF
                 exit 1
             fi
 
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${yellow}SSL is strongly recommended. Skip only if a reverse proxy${plain}"
-            echo -e "${yellow}or SSH tunnel handles TLS for you.${plain}"
-            echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
-            echo ""
+            if [[ "$quick_domain" != true ]]; then
+                echo ""
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "${green}     SSL Certificate Setup (RECOMMENDED)   ${plain}"
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "${yellow}SSL is strongly recommended. Skip only if a reverse proxy${plain}"
+                echo -e "${yellow}or SSH tunnel handles TLS for you.${plain}"
+                echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
+                echo ""
+            fi
 
-            local config_public_port="$config_port" config_front_port="" config_setup_url=""
+            local config_public_port="$config_port" config_front_port="" config_setup_url="" domain_failed=false
             if [[ -n "$config_panel_domain" ]] && deploy_panel_domain; then
                 SSL_SCHEME=https
                 SSL_HOST="$config_panel_domain"
                 if [[ "$config_nginx" == true ]]; then config_public_port=443; fi
                 if [[ "$NONINTERACTIVE" != "1" ]]; then
-                    local setup_token
-                    setup_token=$("${xui_folder}/x-ui" setting -setupToken 2> /dev/null | awk '/^setupToken: / {print $2}')
-                    if [[ -n "$setup_token" ]]; then
-                        config_setup_url="https://${config_panel_domain}/${config_webBasePath}/setup#${setup_token}"
-                    else
+                    config_setup_url=$(start_web_setup "$config_panel_domain" "$config_webBasePath") ||
                         echo -e "${yellow}Could not start the web setup; sign in with the credentials below.${plain}"
-                    fi
                 fi
+            elif [[ -n "$config_panel_domain" ]]; then
+                [[ "$NONINTERACTIVE" == "1" ]] && exit 1
+                domain_failed=true
+                SSL_SCHEME=http
+                SSL_HOST="$server_ip"
             else
-                if [[ -n "$config_panel_domain" ]]; then
-                    [[ "$NONINTERACTIVE" == "1" ]] && exit 1
-                    echo -e "${yellow}Domain setup failed (see above); falling back to the IP-based setup.${plain}"
-                    echo -e "${yellow}Fix the cause, then apply the domain again in Settings → Domains.${plain}"
-                    if systemctl is-active --quiet nginx 2> /dev/null; then
-                        echo -e "${yellow}nginx is running and holds port 80: stop it before a Let's Encrypt option below.${plain}"
-                    fi
-                fi
                 prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
             fi
             # Retrieve the API token for display
             local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
+            if [[ "$quick_domain" == true ]]; then
+                write_install_result "${config_username}" "${config_password}" "${config_public_port}" \
+                    "${config_webBasePath}" "${SSL_SCHEME:-https}" "${SSL_HOST:-$server_ip}" "${config_apiToken}" sqlite
+                if [[ -n "$config_setup_url" ]]; then
+                    printf 'XUI_SETUP_URL=%q\n' "$config_setup_url" >> /etc/x-ui/install-result.env 2> /dev/null || true
+                    final_note=(print_setup_link "$config_setup_url")
+                elif [[ "$domain_failed" == true ]]; then
+                    final_note=(print_domain_failure "$config_panel_domain" "$server_ip" "$config_port" "$config_webBasePath")
+                else
+                    echo -e "${green}Panel: https://${config_panel_domain}/${config_webBasePath}${plain}"
+                fi
+                ${xui_folder}/x-ui migrate
+                return 0
+            fi
 
             # Display final credentials and access information
             echo ""
@@ -1550,7 +1630,7 @@ EOF
             echo -e "${green}═══════════════════════════════════════════${plain}"
             if [[ -n "$config_setup_url" ]]; then
                 echo ""
-                echo -e "${green}Finish the setup in your browser (subscription domain, login, first 443 front):${plain}"
+                echo -e "${green}Finish the setup in your browser (subscriptions, login, database, 443 front):${plain}"
                 echo -e "  ${blue}${config_setup_url}${plain}"
                 echo -e "${yellow}The link works once and replaces the generated login above. Lost it? Run: x-ui setup${plain}"
                 echo ""
@@ -1606,6 +1686,15 @@ EOF
             echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"
             ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
             echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
+            if [[ "$NONINTERACTIVE" != "1" && -z "$existing_webDomain" ]]; then
+                local domain_answer
+                domain_answer=$(ask_panel_domain "$server_ip")
+                if [[ -n "$domain_answer" && "$domain_answer" != node ]]; then
+                    setup_existing_with_domain "$domain_answer" "$server_ip" "$existing_port" "$config_webBasePath"
+                    ${xui_folder}/x-ui migrate
+                    return 0
+                fi
+            fi
 
             # If the panel is already installed but no certificate is configured, prompt for SSL now
             if [[ -z "${existing_cert}" ]]; then
@@ -1623,6 +1712,20 @@ EOF
             fi
         fi
     else
+        # An installed panel without a domain gets the same one question as a fresh install.
+        if [[ "$NONINTERACTIVE" != "1" && -z "$existing_webDomain" ]]; then
+            local domain_answer
+            domain_answer=$(ask_panel_domain "$server_ip")
+            if [[ "$domain_answer" == node ]]; then
+                install_as_node "$server_ip" || exit 1
+                return 0
+            fi
+            if [[ -n "$domain_answer" ]]; then
+                setup_existing_with_domain "$domain_answer" "$server_ip" "$existing_port" "$existing_webBasePath"
+                ${xui_folder}/x-ui migrate
+                return 0
+            fi
+        fi
         if [[ "$existing_hasDefaultCredential" == "true" ]]; then
             local config_username="${XUI_USERNAME:-$(gen_random_string 10)}"
             local config_password="${XUI_PASSWORD:-$(gen_random_string 10)}"
@@ -2296,8 +2399,11 @@ install_x-ui() {
 │  ${blue}x-ui install${plain}      - Install                          │
 │  ${blue}x-ui uninstall${plain}    - Uninstall                        │
 └───────────────────────────────────────────────────────┘"
+    if ((${#final_note[@]})); then "${final_note[@]}"; fi
 }
 
+# final_note is the setup link (or why the domain failed), printed last so the menu never buries it.
+final_note=()
 echo -e "${green}Running...${plain}"
 install_base
 install_x-ui $1

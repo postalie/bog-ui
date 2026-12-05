@@ -125,6 +125,44 @@ confirm_restart() {
     fi
 }
 
+# domain_setup points the panel at a domain (nginx SNI router on 443, Let's Encrypt) and prints a
+# one-time web setup link; it is the retry path when the installer could not finish this step.
+domain_setup() {
+    local domain="$1" output
+    if [[ -z "$domain" ]]; then
+        read -rp "Panel domain (e.g. panel.example.com): " domain
+    fi
+    domain="${domain// /}"
+    domain="${domain,,}"
+    domain="${domain#https://}"
+    domain="${domain#http://}"
+    domain="${domain%%/*}"
+    if [[ ${#domain} -gt 253 || ! "$domain" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+$ ]]; then
+        LOGE "Not a domain: ${domain}"
+        return 1
+    fi
+    if ! command -v apt-get > /dev/null 2>&1; then
+        LOGE "Automatic domain setup needs Debian or Ubuntu; set the domain in Settings → Domains instead."
+        return 1
+    fi
+    local fresh_nginx=false
+    command -v nginx > /dev/null 2>&1 || fresh_nginx=true
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y certbot nginx libnginx-mod-stream || return 1
+    # The stock welcome site listens on [::]:80, which fails nginx -t on hosts without IPv6.
+    [[ "$fresh_nginx" == true ]] && rm -f /etc/nginx/sites-enabled/default
+    systemctl enable --now nginx || return 1
+    output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$domain" -subDomain "$domain" \
+        -inboundDomain "$domain" -nginx=true 2>&1)
+    printf '%s\n' "$output"
+    if ! grep -Fxq 'Deployment configured successfully' <<< "$output"; then
+        LOGE "The domain could not be set up: check that its DNS A record points here and ports 80/443 are open."
+        return 1
+    fi
+    systemctl restart x-ui
+    setup_link
+}
+
 # setup_link restarts the first-run web setup and prints its one-time link.
 setup_link() {
     local token settings base domain
@@ -3936,6 +3974,7 @@ show_usage() {
 │  ${blue}x-ui status${plain}                - Current Status                   │
 │  ${blue}x-ui settings${plain}              - Current Settings                 │
 │  ${blue}x-ui setup${plain}                 - New link for the web setup       │
+│  ${blue}x-ui domain [name]${plain}         - Put the panel on a domain        │
 │  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
 │  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
 │  ${blue}x-ui log${plain}                   - Check logs                       │
@@ -4115,6 +4154,9 @@ if [[ $# -gt 0 ]]; then
             ;;
         "setup")
             check_install 0 && setup_link
+            ;;
+        "domain")
+            check_install 0 && domain_setup "$2"
             ;;
         "enable")
             check_install 0 && enable 0
