@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -87,9 +86,7 @@ func (j *CheckClientIpJob) Run() {
 	if hasLimit {
 		f2bInstalled = j.checkFail2BanInstalled()
 	}
-	// Windows enforces through disconnects and never needs the fail2ban binary.
-	needsBinary := runtime.GOOS != "windows"
-	enforce := j.resolveEnforce(isFail2BanEnabled(), hasLimit, f2bInstalled, needsBinary)
+	enforce := j.resolveEnforce(service.IsFail2banEnabled(), hasLimit, f2bInstalled)
 	// Read only when the limit is actually applied: this runs every 10s and
 	// most panels carry no IP limit at all.
 	if enforce {
@@ -116,16 +113,10 @@ func mergeObservedIPs(dst, src map[string]map[string]int64) map[string]map[strin
 	return dst
 }
 
-// resolveEnforce decides whether limits can actually be enforced this run: a
-// disabled fail2ban gates every platform, a missing binary the ones needing it.
-func (j *CheckClientIpJob) resolveEnforce(f2bEnabled, hasLimit, f2bInstalled, needsBinary bool) bool {
-	if !f2bEnabled {
-		return false
-	}
-	if hasLimit && needsBinary && !f2bInstalled {
-		return false
-	}
-	return hasLimit
+// resolveEnforce decides whether limits are enforced this run; the rule is shared with the
+// Fail2banUsable bit this box reports, so a master never gates on a different answer.
+func (j *CheckClientIpJob) resolveEnforce(f2bEnabled, hasLimit, f2bInstalled bool) bool {
+	return hasLimit && service.LimitIpEnforceable(f2bEnabled, f2bInstalled)
 }
 
 // collectFromOnlineAPI builds per-email IP observations (email -> ip ->
@@ -497,7 +488,7 @@ func partitionLiveIps(ipMap map[string]int64, observedThisScan map[string]bool) 
 }
 
 func (j *CheckClientIpJob) checkFail2BanInstalled() bool {
-	if !isFail2BanEnabled() {
+	if !service.IsFail2banEnabled() {
 		return false
 	}
 
@@ -505,11 +496,6 @@ func (j *CheckClientIpJob) checkFail2BanInstalled() bool {
 	args := []string{"-h"}
 	err := exec.CommandContext(context.Background(), cmd, args...).Run()
 	return err == nil
-}
-
-func isFail2BanEnabled() bool {
-	value, ok := os.LookupEnv("XUI_ENABLE_FAIL2BAN")
-	return !ok || value == "true"
 }
 
 func (j *CheckClientIpJob) checkError(e error) {

@@ -4125,6 +4125,10 @@
             "nullable": true,
             "type": "integer"
           },
+          "originNodeGuid": {
+            "description": "OriginNodeGuid names the sub-node that really runs a chained inbound, so the clients\npage judges IP-limit enforcement on that box rather than on the direct node.",
+            "type": "string"
+          },
           "port": {
             "example": 443,
             "type": "integer"
@@ -4417,6 +4421,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "certNotBefore": {
+            "example": 1787224000,
+            "format": "int64",
+            "type": "integer"
+          },
           "clientCount": {
             "example": 27,
             "type": "integer"
@@ -4446,12 +4455,18 @@
             "type": "integer"
           },
           "diskPct": {
-            "description": "DiskPct and CertNotAfter feed Pulse: the node's disk use, and when the TLS certificate\nits panel answers with expires (unix seconds; 0 over plain HTTP or before a probe).",
+            "description": "DiskPct and the Cert* pair feed Pulse: the node's disk use, and the validity of the TLS\ncertificate its panel answers with (unix seconds; 0 over plain HTTP or before a probe).",
             "example": 71.2,
             "type": "number"
           },
           "enable": {
             "example": true,
+            "type": "boolean"
+          },
+          "fail2banUsable": {
+            "description": "Fail2banUsable: the node enforces per-client IP limits. Nil until a node build that\nreports it answers a probe; unknown must never block the IP-limit input.",
+            "example": true,
+            "nullable": true,
             "type": "boolean"
           },
           "guid": {
@@ -4602,6 +4617,7 @@
           "allowPrivateAddress",
           "basePath",
           "certNotAfter",
+          "certNotBefore",
           "clientCount",
           "configDirty",
           "configDirtyAt",
@@ -4638,6 +4654,55 @@
           "xrayError",
           "xrayState",
           "xrayVersion"
+        ],
+        "type": "object"
+      },
+      "NodeCertFingerprint": {
+        "description": "NodeCertFingerprint is what \"fetch and pin\" learns about the certificate the node serves now;\nthe validity and trust let the form warn that a pin breaks when the certificate is renewed.",
+        "properties": {
+          "caIssued": {
+            "description": "CaIssued: the chain verifies against the system roots, whatever names the leaf covers.",
+            "example": true,
+            "type": "boolean"
+          },
+          "names": {
+            "description": "Names are the leaf's DNS and IP SANs: an address verify mode would accept when CaIssued.",
+            "example": [
+              "node1.example.com"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "notAfter": {
+            "example": 1794976000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "notBefore": {
+            "example": 1794400000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "sha256": {
+            "description": "Sha256 is the base64 SHA-256 of the whole leaf certificate, the value pin mode compares.",
+            "example": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+            "type": "string"
+          },
+          "validForAddress": {
+            "description": "ValidForAddress: it also covers the node address, so verify mode would accept it.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "caIssued",
+          "names",
+          "notAfter",
+          "notBefore",
+          "sha256",
+          "validForAddress"
         ],
         "type": "object"
       },
@@ -4972,6 +5037,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "certNotBefore": {
+            "example": 1787224000,
+            "format": "int64",
+            "type": "integer"
+          },
           "clientCount": {
             "example": 25,
             "type": "integer"
@@ -5008,12 +5078,18 @@
             "type": "integer"
           },
           "diskPct": {
-            "description": "DiskPct and CertNotAfter feed Pulse: disk use, and when the node panel's TLS certificate\nexpires (unix seconds; 0 over HTTP).",
+            "description": "DiskPct and the Cert* pair feed Pulse: disk use, and the validity of the node panel's TLS\ncertificate (unix seconds; 0 over HTTP).",
             "example": 71.2,
             "type": "number"
           },
           "enable": {
             "example": true,
+            "type": "boolean"
+          },
+          "fail2banUsable": {
+            "description": "Fail2banUsable: the node enforces per-client IP limits; null while unknown.",
+            "example": true,
+            "nullable": true,
             "type": "boolean"
           },
           "guid": {
@@ -5161,6 +5237,7 @@
           "allowPrivateAddress",
           "basePath",
           "certNotAfter",
+          "certNotBefore",
           "clientCount",
           "configDirty",
           "configDirtyAt",
@@ -6212,6 +6289,11 @@
           "disk": {},
           "diskIO": {},
           "diskTraffic": {},
+          "fail2banUsable": {
+            "description": "Fail2banUsable lets a master learn whether this box enforces the per-client IP limit.",
+            "example": true,
+            "type": "boolean"
+          },
           "firewall": {
             "description": "Firewall lists the ports this panel serves that ufw keeps closed.",
             "items": {
@@ -6288,6 +6370,7 @@
           "disk",
           "diskIO",
           "diskTraffic",
+          "fail2banUsable",
           "loads",
           "logicalPro",
           "mem",
@@ -7079,6 +7162,7 @@
                       "network": "",
                       "nodeAddress": "",
                       "nodeId": null,
+                      "originNodeGuid": "",
                       "port": 443,
                       "protocol": "vless",
                       "remark": "VLESS-443",
@@ -8286,6 +8370,7 @@
                     "disk": null,
                     "diskIO": null,
                     "diskTraffic": null,
+                    "fail2banUsable": true,
                     "firewall": [
                       {
                         "kind": "sub",
@@ -13670,6 +13755,7 @@
                       "allowPrivateAddress": false,
                       "basePath": "/",
                       "certNotAfter": 1795000000,
+                      "certNotBefore": 1787224000,
                       "clientCount": 25,
                       "configDirty": false,
                       "configDirtyAt": 0,
@@ -13680,6 +13766,7 @@
                       "disabledCount": 2,
                       "diskPct": 71.2,
                       "enable": true,
+                      "fail2banUsable": true,
                       "guid": "node-guid",
                       "hasApiToken": true,
                       "heartbeatAgeMillis": 1250,
@@ -13879,6 +13966,7 @@
                     "allowPrivateAddress": false,
                     "basePath": "/",
                     "certNotAfter": 1795000000,
+                    "certNotBefore": 1787224000,
                     "clientCount": 25,
                     "configDirty": false,
                     "configDirtyAt": 0,
@@ -13889,6 +13977,7 @@
                     "disabledCount": 2,
                     "diskPct": 71.2,
                     "enable": true,
+                    "fail2banUsable": true,
                     "guid": "node-guid",
                     "hasApiToken": true,
                     "heartbeatAgeMillis": 1250,
@@ -14037,6 +14126,7 @@
                     "allowPrivateAddress": false,
                     "basePath": "/",
                     "certNotAfter": 1795000000,
+                    "certNotBefore": 1787224000,
                     "clientCount": 25,
                     "configDirty": false,
                     "configDirtyAt": 0,
@@ -14047,6 +14137,7 @@
                     "disabledCount": 2,
                     "diskPct": 71.2,
                     "enable": true,
+                    "fail2banUsable": true,
                     "guid": "node-guid",
                     "hasApiToken": true,
                     "heartbeatAgeMillis": 1250,
@@ -14321,7 +14412,7 @@
         "tags": [
           "Nodes"
         ],
-        "summary": "Connect to the node over HTTPS without verifying its certificate and return the leaf certificate's SHA-256 (base64). Used by the Add/Edit Node dialog to fetch and pin a self-signed certificate. Uses the same body as /test.",
+        "summary": "Connect to the node over HTTPS without verifying its certificate and describe its leaf: SHA-256 (base64, the value pin mode compares), validity, whether its chain verifies against the system roots (caIssued), whether it also covers the node address so Verify mode would accept it (validForAddress), and its DNS/IP names. Used by the Add/Edit Node dialog to fetch and pin a self-signed certificate, and to warn when the certificate is short-lived or CA-issued, where a pin breaks on renewal. Uses the same body as /test.",
         "operationId": "post_panel_api_nodes_certFingerprint",
         "requestBody": {
           "required": true,
@@ -14353,12 +14444,23 @@
                     "msg": {
                       "type": "string"
                     },
-                    "obj": {}
+                    "obj": {
+                      "$ref": "#/components/schemas/NodeCertFingerprint"
+                    }
                   }
                 },
                 "example": {
                   "success": true,
-                  "obj": "k3b1...base64-sha256...="
+                  "obj": {
+                    "caIssued": true,
+                    "names": [
+                      "node1.example.com"
+                    ],
+                    "notAfter": 1794976000,
+                    "notBefore": 1794400000,
+                    "sha256": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+                    "validForAddress": true
+                  }
                 }
               }
             }
@@ -20148,6 +20250,7 @@
                   "allowPrivateAddress": false,
                   "basePath": "/",
                   "certNotAfter": 1795000000,
+                  "certNotBefore": 1787224000,
                   "clientCount": 25,
                   "configDirty": false,
                   "configDirtyAt": 0,
@@ -20158,6 +20261,7 @@
                   "disabledCount": 2,
                   "diskPct": 71.2,
                   "enable": true,
+                  "fail2banUsable": true,
                   "guid": "node-guid",
                   "hasApiToken": true,
                   "heartbeatAgeMillis": 1250,

@@ -1001,6 +1001,7 @@ export const InboundOptionSchema = z.object({
   network: z.string().optional(),
   nodeAddress: z.string().optional(),
   nodeId: z.number().int().nullable().optional(),
+  originNodeGuid: z.string().optional(),
   port: z.number().int(),
   protocol: z.string(),
   remark: z.string(),
@@ -1088,6 +1089,7 @@ export const NodeSchema = z.object({
   allowPrivateAddress: z.boolean(),
   basePath: z.string(),
   certNotAfter: z.number().int(),
+  certNotBefore: z.number().int(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
   configDirtyAt: z.number().int(),
@@ -1097,6 +1099,7 @@ export const NodeSchema = z.object({
   disabledCount: z.number().int(),
   diskPct: z.number(),
   enable: z.boolean(),
+  fail2banUsable: z.boolean().nullable().optional(),
   guid: z.string(),
   id: z.number().int(),
   inboundCount: z.number().int(),
@@ -1129,6 +1132,16 @@ export const NodeSchema = z.object({
   xrayVersion: z.string(),
 });
 export type Node = z.infer<typeof NodeSchema>;
+
+export const NodeCertFingerprintSchema = z.object({
+  caIssued: z.boolean(),
+  names: z.array(z.string()),
+  notAfter: z.number().int(),
+  notBefore: z.number().int(),
+  sha256: z.string(),
+  validForAddress: z.boolean(),
+});
+export type NodeCertFingerprint = z.infer<typeof NodeCertFingerprintSchema>;
 
 export const NodeClientTrafficSchema = z.object({
   down: z.number().int(),
@@ -1206,6 +1219,7 @@ export const NodeViewSchema = z.object({
   allowPrivateAddress: z.boolean(),
   basePath: z.string(),
   certNotAfter: z.number().int(),
+  certNotBefore: z.number().int(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
   configDirtyAt: z.number().int(),
@@ -1216,6 +1230,7 @@ export const NodeViewSchema = z.object({
   disabledCount: z.number().int(),
   diskPct: z.number(),
   enable: z.boolean(),
+  fail2banUsable: z.boolean().nullable().optional(),
   guid: z.string(),
   hasApiToken: z.boolean(),
   heartbeatAgeMillis: z.number().int().nullable().optional(),
@@ -1507,6 +1522,7 @@ export const StatusSchema = z.object({
   disk: z.unknown(),
   diskIO: z.unknown(),
   diskTraffic: z.unknown(),
+  fail2banUsable: z.boolean(),
   firewall: z.array(z.lazy(() => FirewallClosedPortSchema)).optional(),
   health: z.array(z.lazy(() => HealthIssueSchema)).optional(),
   loads: z.array(z.number()),

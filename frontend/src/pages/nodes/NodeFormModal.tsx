@@ -18,19 +18,28 @@ import { selectTagRender } from '@/components/form';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import type { RemoteInboundOption } from '@/api/queries/useNodeMutations';
 import type { Msg } from '@/utils';
-import { NodeFormSchema, type NodeFormValues, type ProbeResult } from '@/schemas/node';
+import {
+  NodeFormSchema,
+  type NodeCertFingerprint,
+  type NodeFormValues,
+  type ProbeResult,
+} from '@/schemas/node';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { useOutboundTagGroups } from '@/api/queries/useOutboundTags';
 import './NodeFormModal.css';
 
 type Mode = 'add' | 'edit';
 
+const DAY_SECONDS = 86_400;
+// A certificate this short-lived is renewed every few days, and each renewal breaks a pin.
+const SHORT_LIVED_CERT_DAYS = 30;
+
 interface NodeFormModalProps {
   open: boolean;
   mode: Mode;
   node: NodeRecord | null;
   testConnection: (payload: Partial<NodeRecord>) => Promise<Msg<ProbeResult>>;
-  fetchFingerprint: (payload: Partial<NodeRecord>) => Promise<Msg<string>>;
+  fetchFingerprint: (payload: Partial<NodeRecord>) => Promise<Msg<NodeCertFingerprint>>;
   fetchInbounds: (payload: Partial<NodeRecord>) => Promise<Msg<RemoteInboundOption[]>>;
   save: (payload: Partial<NodeRecord>) => Promise<Msg<unknown>>;
   onOpenChange: (open: boolean) => void;
@@ -77,9 +86,11 @@ export default function NodeFormModal({
   const [fetchingInbounds, setFetchingInbounds] = useState(false);
   const [inboundOptions, setInboundOptions] = useState<RemoteInboundOption[]>([]);
   const [testResult, setTestResult] = useState<ProbeResult | null>(null);
+  const [fetchedCert, setFetchedCert] = useState<NodeCertFingerprint | null>(null);
   const scheme = useWatch({ control: methods.control, name: 'scheme' }) ?? 'https';
   const tlsVerifyMode = useWatch({ control: methods.control, name: 'tlsVerifyMode' }) ?? 'verify';
   const inboundSyncMode = useWatch({ control: methods.control, name: 'inboundSyncMode' }) ?? 'all';
+  const pinnedCertSha256 = useWatch({ control: methods.control, name: 'pinnedCertSha256' }) ?? '';
   const { data: outboundGroups } = useOutboundTagGroups({ excludeBlackhole: true });
 
   // Outbounds and balancers share one picker (like the panel-outbound selector);
@@ -128,6 +139,36 @@ export default function NodeFormModal({
     methods.reset(next);
     setInboundOptions((next.inboundTags || []).map((tag) => ({ tag })));
     setTestResult(null);
+    setFetchedCert(null);
+  }
+
+  // Only the certificate just fetched is described: a hand-typed pin may be another one.
+  const pinnedCert =
+    fetchedCert && fetchedCert.sha256 === pinnedCertSha256.trim() ? fetchedCert : null;
+  // Before any fetch, the heartbeat's record of the stored pin's certificate gives its lifetime only.
+  const heartbeatPinnedCert =
+    !fetchedCert &&
+    mode === 'edit' &&
+    node?.tlsVerifyMode === 'pin' &&
+    pinnedCertSha256.trim() === (node.pinnedCertSha256 ?? '').trim() &&
+    (node.certNotBefore ?? 0) > 0 &&
+    (node.certNotAfter ?? 0) > (node.certNotBefore ?? 0)
+      ? { notBefore: node.certNotBefore ?? 0, notAfter: node.certNotAfter ?? 0 }
+      : null;
+  const pinLifetime = pinnedCert ?? heartbeatPinnedCert;
+  const pinnedCertDays = pinLifetime
+    ? Math.max(1, Math.floor((pinLifetime.notAfter - pinLifetime.notBefore) / DAY_SECONDS))
+    : 0;
+  const pinShortLived = pinLifetime !== null && pinnedCertDays <= SHORT_LIVED_CERT_DAYS;
+  const pinBreaksOnRenewal = pinShortLived || Boolean(pinnedCert?.caIssued);
+
+  function pinWarningDescription(): string {
+    if (!pinnedCert) return t('pages.nodes.pinTrustUnknown');
+    if (pinnedCert.validForAddress) return t('pages.nodes.pinUseVerify');
+    if (pinnedCert.caIssued) {
+      return t('pages.nodes.pinSetAddress', { names: pinnedCert.names.join(', ') || '-' });
+    }
+    return t('pages.nodes.pinNoVerify');
   }
 
   const title = useMemo(
@@ -183,7 +224,8 @@ export default function NodeFormModal({
       const payload = buildPayload(methods.getValues());
       const msg = await fetchFingerprint(payload);
       if (msg?.success && msg.obj) {
-        methods.setValue('pinnedCertSha256', msg.obj);
+        setFetchedCert(msg.obj);
+        methods.setValue('pinnedCertSha256', msg.obj.sha256);
         messageApi.success(t('pages.nodes.pinFetched'));
       } else {
         messageApi.error(msg?.msg || t('pages.nodes.pinFetchFailed'));
@@ -379,6 +421,30 @@ export default function NodeFormModal({
                   onSearch={onFetchPin}
                 />
               </FormField>
+            )}
+
+            {tlsVerifyMode === 'pin' && pinBreaksOnRenewal && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                title={
+                  pinShortLived
+                    ? t('pages.nodes.pinShortLived', { days: pinnedCertDays })
+                    : t('pages.nodes.pinTrustedCA')
+                }
+                description={pinWarningDescription()}
+                action={
+                  pinnedCert?.validForAddress ? (
+                    <Button
+                      size="small"
+                      onClick={() => methods.setValue('tlsVerifyMode', 'verify')}
+                    >
+                      {t('pages.nodes.tlsVerify')}
+                    </Button>
+                  ) : undefined
+                }
+              />
             )}
 
             <FormField

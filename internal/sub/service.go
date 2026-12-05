@@ -67,11 +67,9 @@ type SubService struct {
 	subDisabledTemplate        string
 	inboundService             service.InboundService
 	settingService             service.SettingService
-	// nodesByID is populated per request from the Node table so
-	// resolveInboundAddress can return the node's address for any
-	// inbound whose NodeID is set. Keeps the per-link host derivation
-	// O(1) instead of O(N) DB hits.
-	nodesByID map[int]*model.Node
+	// nodeAddresses is loaded per request so resolveInboundAddress maps a
+	// node-managed inbound to its hosting node's address without DB hits.
+	nodeAddresses *service.NodeAddressBook
 	// statsByEmail maps a client email to its traffic row across ALL inbounds
 	// loaded for the request. client_traffics.email is globally unique, so this
 	// lets statsForClient resolve usage for a client even on an inbound that
@@ -136,7 +134,7 @@ func (s *SubService) enableSettingsCache() (release func()) {
 
 // ForRequest returns a shallow copy with request-scoped state populated.
 // Subscription controllers share one base SubService, so request-specific
-// fields such as address and nodesByID must live on a per-request copy.
+// fields such as address and nodeAddresses must live on a per-request copy.
 func (s *SubService) ForRequest(host string) *SubService {
 	req := *s
 	req.PrepareForRequest(host)
@@ -1937,23 +1935,17 @@ func splitHysteriaPacketSize(value string) (string, string) {
 	return minStr, maxStr
 }
 
-// loadNodes refreshes nodesByID from the DB. Called once per request so
-// the per-inbound resolveInboundAddress lookups are pure map reads.
-// We filter to address != ” so a half-configured node row doesn't
-// accidentally produce a useless host like "https://:2053".
+// loadNodes refreshes nodeAddresses from the DB once per request, so the
+// per-inbound resolveInboundAddress lookups are pure map reads.
 func (s *SubService) loadNodes() {
 	db := database.GetDB()
 	var nodes []*model.Node
 	if err := db.Model(&model.Node{}).Where("address != ''").Find(&nodes).Error; err != nil {
 		logger.Warning("subscription: load nodes failed:", err)
-		s.nodesByID = nil
+		s.nodeAddresses = nil
 		return
 	}
-	m := make(map[int]*model.Node, len(nodes))
-	for _, n := range nodes {
-		m[n.Id] = n
-	}
-	s.nodesByID = m
+	s.nodeAddresses = service.NewNodeAddressBook(nodes)
 }
 
 // resolveInboundAddress picks the host an external client should connect to,
@@ -1973,12 +1965,7 @@ func (s *SubService) loadNodes() {
 // listen is a server-side detail and is never advertised; External Proxy still
 // overrides everything upstream of this call.
 func (s *SubService) resolveInboundAddress(inbound *model.Inbound) string {
-	var nodeAddr string
-	if inbound.NodeID != nil && s.nodesByID != nil {
-		if n, ok := s.nodesByID[*inbound.NodeID]; ok {
-			nodeAddr = n.Address
-		}
-	}
+	nodeAddr := s.nodeAddresses.HostingAddress(inbound.NodeID, inbound.OriginNodeGuid)
 	var listenAddr string
 	if listen := inbound.Listen; listen != "" && listen[0] != '@' && listen[0] != '/' && isRoutableHost(listen) {
 		listenAddr = listen

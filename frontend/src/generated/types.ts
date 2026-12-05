@@ -940,6 +940,7 @@ export interface InboundOption {
   network?: string;
   nodeAddress?: string;
   nodeId?: number | null;
+  originNodeGuid?: string;
   port: number;
   protocol: string;
   remark: string;
@@ -1017,6 +1018,7 @@ export interface Node {
   allowPrivateAddress: boolean;
   basePath: string;
   certNotAfter: number;
+  certNotBefore: number;
   clientCount: number;
   configDirty: boolean;
   configDirtyAt: number;
@@ -1026,6 +1028,7 @@ export interface Node {
   disabledCount: number;
   diskPct: number;
   enable: boolean;
+  fail2banUsable?: boolean | null;
   guid: string;
   id: number;
   inboundCount: number;
@@ -1056,6 +1059,15 @@ export interface Node {
   xrayError: string;
   xrayState: string;
   xrayVersion: string;
+}
+
+export interface NodeCertFingerprint {
+  caIssued: boolean;
+  names: string[];
+  notAfter: number;
+  notBefore: number;
+  sha256: string;
+  validForAddress: boolean;
 }
 
 export interface NodeClientTraffic {
@@ -1128,6 +1140,7 @@ export interface NodeView {
   allowPrivateAddress: boolean;
   basePath: string;
   certNotAfter: number;
+  certNotBefore: number;
   clientCount: number;
   configDirty: boolean;
   configDirtyAt: number;
@@ -1138,6 +1151,7 @@ export interface NodeView {
   disabledCount: number;
   diskPct: number;
   enable: boolean;
+  fail2banUsable?: boolean | null;
   guid: string;
   hasApiToken: boolean;
   heartbeatAgeMillis?: number | null;
@@ -1408,6 +1422,7 @@ export interface Status {
   disk: unknown;
   diskIO: unknown;
   diskTraffic: unknown;
+  fail2banUsable: boolean;
   firewall?: FirewallClosedPort[];
   health?: HealthIssue[];
   loads: number[];

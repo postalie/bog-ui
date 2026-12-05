@@ -19,8 +19,11 @@ export const NodeRecordSchema = z
     cpuPct: z.number().optional(),
     memPct: z.number().optional(),
     diskPct: z.number().optional(),
-    // Expiry (unix seconds) of the certificate the node's panel answers with; 0 over HTTP.
+    // Validity (unix seconds) of the certificate the node's panel answers with; 0 over HTTP.
+    certNotBefore: z.number().optional(),
     certNotAfter: z.number().optional(),
+    // Whether the node enforces per-client IP limits; null/absent from older node builds.
+    fail2banUsable: z.boolean().nullish(),
     netDown: z.number().optional(),
     heartbeatAgeMillis: z.number().nonnegative().optional(),
     netUp: z.number().optional(),
@@ -73,6 +76,18 @@ export const ProbeResultSchema = z
   })
   .loose();
 
+// What "fetch and pin" learns about the node's current certificate (unix seconds).
+export const NodeCertFingerprintSchema = z
+  .object({
+    sha256: z.string(),
+    notBefore: z.number(),
+    notAfter: z.number(),
+    caIssued: z.boolean(),
+    validForAddress: z.boolean(),
+    names: z.array(z.string()),
+  })
+  .loose();
+
 export const NodeFormSchema = z
   .object({
     id: z.number().optional(),
@@ -111,4 +126,5 @@ export const NodeFormSchema = z
 
 export type NodeRecord = z.infer<typeof NodeRecordSchema>;
 export type ProbeResult = z.infer<typeof ProbeResultSchema>;
+export type NodeCertFingerprint = z.infer<typeof NodeCertFingerprintSchema>;
 export type NodeFormValues = z.infer<typeof NodeFormSchema>;

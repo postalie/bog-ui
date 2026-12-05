@@ -369,6 +369,9 @@ type InboundOption struct {
 	// Hosting node; nil for this panel's own inbounds. Lets the clients
 	// page map a node filter onto inbound IDs (#4997).
 	NodeId *int `json:"nodeId,omitempty"`
+	// OriginNodeGuid names the sub-node that really runs a chained inbound, so the clients
+	// page judges IP-limit enforcement on that box rather than on the direct node.
+	OriginNodeGuid string `json:"originNodeGuid,omitempty"`
 	// Share-host resolution inputs, mirroring the subscription's
 	// resolveInboundAddress so the clients page renders a node-managed WireGuard
 	// Endpoint that points at the node, not the master panel. NodeAddress is the
@@ -396,18 +399,22 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		ShareAddr         string `gorm:"column:share_addr"`
 		ShareAddrStrategy string `gorm:"column:share_addr_strategy"`
 		NodeId            *int   `gorm:"column:node_id"`
-		NodeAddress       string `gorm:"column:node_address"`
+		OriginNodeGuid    string `gorm:"column:origin_node_guid"`
 		DisableFlow       bool   `gorm:"column:disable_flow"`
 	}
 	err := db.Table("inbounds").
-		Select("inbounds.id, inbounds.remark, inbounds.tag, inbounds.protocol, inbounds.port, inbounds.enable, inbounds.stream_settings, inbounds.settings, inbounds.listen, inbounds.share_addr, inbounds.share_addr_strategy, inbounds.node_id, COALESCE(nodes.address, '') AS node_address, inbounds.disable_flow").
-		Joins("LEFT JOIN nodes ON nodes.id = inbounds.node_id").
-		Where("inbounds.user_id = ?", userId).
-		Order("inbounds.id ASC").
+		Select("id, remark, tag, protocol, port, enable, stream_settings, settings, listen, share_addr, share_addr_strategy, node_id, origin_node_guid, disable_flow").
+		Where("user_id = ?", userId).
+		Order("id ASC").
 		Scan(&rows).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
+	var nodes []*model.Node
+	if err := db.Model(&model.Node{}).Find(&nodes).Error; err != nil {
+		return nil, err
+	}
+	nodeAddresses := NewNodeAddressBook(nodes)
 	out := make([]InboundOption, 0, len(rows))
 	for _, r := range rows {
 		wgPublicKey, wgMtu, wgDns := inboundWireguardHints(r.Protocol, r.Settings)
@@ -434,7 +441,8 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 			AwgServer:         inboundAmneziaWGServer(r.Protocol, r.Settings),
 			TuicServer:        inboundTuicServer(r.Protocol, r.Settings),
 			NodeId:            r.NodeId,
-			NodeAddress:       r.NodeAddress,
+			OriginNodeGuid:    r.OriginNodeGuid,
+			NodeAddress:       nodeAddresses.HostingAddress(r.NodeId, r.OriginNodeGuid),
 			Listen:            r.Listen,
 			ShareAddr:         r.ShareAddr,
 			ShareAddrStrategy: shareAddrStrategy,

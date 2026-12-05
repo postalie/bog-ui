@@ -4,7 +4,12 @@ import { HttpUtil, Msg } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
 import { keys } from '@/api/queryKeys';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
-import { ProbeResultSchema, type ProbeResult } from '@/schemas/node';
+import {
+  NodeCertFingerprintSchema,
+  ProbeResultSchema,
+  type NodeCertFingerprint,
+  type ProbeResult,
+} from '@/schemas/node';
 
 export type { ProbeResult };
 
@@ -89,8 +94,10 @@ export function useNodeMutations() {
       const raw = await HttpUtil.post('/panel/api/nodes/test', payload);
       return parseMsg(raw, ProbeResultSchema, 'nodes/test');
     },
-    fetchFingerprint: (payload: Partial<NodeRecord>): Promise<Msg<string>> =>
-      HttpUtil.post<string>('/panel/api/nodes/certFingerprint', payload),
+    fetchFingerprint: async (payload: Partial<NodeRecord>): Promise<Msg<NodeCertFingerprint>> => {
+      const raw = await HttpUtil.post('/panel/api/nodes/certFingerprint', payload);
+      return parseMsg(raw, NodeCertFingerprintSchema, 'nodes/certFingerprint');
+    },
     fetchInbounds: (payload: Partial<NodeRecord>): Promise<Msg<RemoteInboundOption[]>> =>
       HttpUtil.post<RemoteInboundOption[]>('/panel/api/nodes/inbounds', payload),
   };

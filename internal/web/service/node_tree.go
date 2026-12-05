@@ -1,21 +1,22 @@
 package service
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
 )
 
-// LocalDescendants returns this panel's read-only summaries of the nodes it
-// directly manages, so a parent panel can surface them as transitive sub-nodes
-// (#4983). Only nodes with a known GUID are included — a stable identity is
-// required to attribute them one hop up. Not recursive: each panel reports its
-// own direct nodes, and a master walks one level via each direct node's
-// endpoint, which covers the Node1 -> Node2 -> Node3 case.
+// LocalDescendants returns read-only summaries of every node below this panel: its direct nodes
+// and the sub-nodes they reported, so a parent learns each level of a deeper chain (#4983).
 func (s *NodeService) LocalDescendants() ([]model.NodeSummary, error) {
 	selfGuid, _ := (&SettingService{}).GetPanelGuid()
 	db := database.GetDB()
@@ -23,26 +24,40 @@ func (s *NodeService) LocalDescendants() ([]model.NodeSummary, error) {
 	if err := db.Model(model.Node{}).Order("id asc").Find(&nodes).Error; err != nil {
 		return nil, err
 	}
+	seen := map[string]struct{}{selfGuid: {}}
 	out := make([]model.NodeSummary, 0, len(nodes))
-	for _, n := range nodes {
-		if n.Guid == "" {
-			continue
+	add := func(sum model.NodeSummary) {
+		if sum.Guid == "" {
+			return
 		}
-		out = append(out, model.NodeSummary{
-			Guid:          n.Guid,
-			ParentGuid:    selfGuid,
-			Name:          n.Name,
-			Address:       n.Address,
-			Scheme:        n.Scheme,
-			Port:          n.Port,
-			Status:        n.Status,
-			LastHeartbeat: n.LastHeartbeat,
-			LatencyMs:     n.LatencyMs,
-			PanelVersion:  n.PanelVersion,
-			XrayVersion:   n.XrayVersion,
-			XrayState:     n.XrayState,
-			XrayError:     n.XrayError,
+		if _, dup := seen[sum.Guid]; dup {
+			return
+		}
+		seen[sum.Guid] = struct{}{}
+		out = append(out, sum)
+	}
+	for _, n := range nodes {
+		add(model.NodeSummary{
+			Guid:           n.Guid,
+			ParentGuid:     selfGuid,
+			Name:           n.Name,
+			Address:        n.Address,
+			Scheme:         n.Scheme,
+			Port:           n.Port,
+			Status:         n.Status,
+			LastHeartbeat:  n.LastHeartbeat,
+			LatencyMs:      n.LatencyMs,
+			PanelVersion:   n.PanelVersion,
+			XrayVersion:    n.XrayVersion,
+			XrayState:      n.XrayState,
+			XrayError:      n.XrayError,
+			Fail2banUsable: n.Fail2banUsable,
 		})
+	}
+	for _, n := range nodes {
+		for _, sum := range subNodeSummaries(n) {
+			add(sum)
+		}
 	}
 	return out, nil
 }
@@ -52,9 +67,8 @@ var (
 	nodeDescendantsCache = map[int][]model.NodeSummary{}
 )
 
-// RefreshDescendants pulls a direct node's published sub-node summaries and
-// caches them keyed by node id. Best-effort: a fetch error keeps the last good
-// set (the node may be briefly unreachable). Called from the heartbeat job.
+// RefreshDescendants caches a direct node's published sub-nodes and persists their identities
+// when they changed. Best-effort: a fetch error keeps the last good set (heartbeat job).
 func (s *NodeService) RefreshDescendants(ctx context.Context, n *model.Node) {
 	if n == nil {
 		return
@@ -78,9 +92,42 @@ func (s *NodeService) RefreshDescendants(ctx context.Context, n *model.Node) {
 		nodeDescendantsCache[n.Id] = summaries
 	}
 	nodeDescendantsMu.Unlock()
+	s.saveKnownDescendants(n, summaries)
 }
 
-// ClearDescendants drops a node's cached sub-node summaries (its probe failed).
+func (s *NodeService) saveKnownDescendants(n *model.Node, summaries []model.NodeSummary) {
+	known := make(map[string]model.KnownDescendant, len(summaries))
+	for _, sum := range summaries {
+		if sum.Guid == "" || sum.Guid == n.Guid {
+			continue
+		}
+		if _, dup := known[sum.Guid]; dup {
+			continue
+		}
+		known[sum.Guid] = model.KnownDescendant{
+			ParentGuid: sum.ParentGuid, Name: sum.Name, Address: sum.Address, Scheme: sum.Scheme, Port: sum.Port,
+		}
+	}
+	if maps.Equal(known, n.KnownDescendants) {
+		return
+	}
+	value := ""
+	if len(known) > 0 {
+		buf, err := json.Marshal(known)
+		if err != nil {
+			return
+		}
+		value = string(buf)
+	}
+	if err := database.GetDB().Model(model.Node{}).Where("id = ?", n.Id).Update("known_descendants", value).Error; err != nil {
+		logger.Warning("node descendants: save for node", n.Id, "failed:", err)
+		return
+	}
+	n.KnownDescendants = known
+}
+
+// ClearDescendants drops a node's live sub-node summaries (its probe failed); the
+// persisted identities stay, so chained inbounds keep resolving to their real host.
 func (s *NodeService) ClearDescendants(nodeID int) {
 	nodeDescendantsMu.Lock()
 	delete(nodeDescendantsCache, nodeID)
@@ -103,12 +150,29 @@ func (s *NodeService) RetainEnabledNodeDescendants(nodes []*model.Node) {
 	nodeDescendantsMu.Unlock()
 }
 
-func cachedDescendants() []model.NodeSummary {
+// subNodeSummaries is what direct node n reported below it: the live set when the last
+// probe succeeded, else its persisted identities with status unknown.
+func subNodeSummaries(n *model.Node) []model.NodeSummary {
 	nodeDescendantsMu.RLock()
-	defer nodeDescendantsMu.RUnlock()
-	out := make([]model.NodeSummary, 0)
-	for _, list := range nodeDescendantsCache {
-		out = append(out, list...)
+	live, ok := nodeDescendantsCache[n.Id]
+	nodeDescendantsMu.RUnlock()
+	if ok {
+		return live
+	}
+	out := make([]model.NodeSummary, 0, len(n.KnownDescendants))
+	for _, guid := range slices.Sorted(maps.Keys(n.KnownDescendants)) {
+		d := n.KnownDescendants[guid]
+		out = append(out, model.NodeSummary{
+			Guid: guid, ParentGuid: d.ParentGuid, Name: d.Name, Address: d.Address, Scheme: d.Scheme, Port: d.Port, Status: "unknown",
+		})
+	}
+	return out
+}
+
+func allSubNodeSummaries(nodes []*model.Node) []model.NodeSummary {
+	var out []model.NodeSummary
+	for _, n := range nodes {
+		out = append(out, subNodeSummaries(n)...)
 	}
 	return out
 }
@@ -133,9 +197,9 @@ func (s *NodeService) GetNodeTree() ([]*model.Node, error) {
 		}
 	}
 
-	seen := make(map[string]struct{})
+	seen := map[string]struct{}{selfGuid: {}}
 	var transitive []*model.Node
-	for _, sum := range cachedDescendants() {
+	for _, sum := range allSubNodeSummaries(nodes) {
 		if sum.Guid == "" {
 			continue
 		}
@@ -147,20 +211,21 @@ func (s *NodeService) GetNodeTree() ([]*model.Node, error) {
 		}
 		seen[sum.Guid] = struct{}{}
 		transitive = append(transitive, &model.Node{
-			Guid:          sum.Guid,
-			ParentGuid:    sum.ParentGuid,
-			Name:          sum.Name,
-			Address:       sum.Address,
-			Scheme:        sum.Scheme,
-			Port:          sum.Port,
-			Status:        sum.Status,
-			LastHeartbeat: sum.LastHeartbeat,
-			LatencyMs:     sum.LatencyMs,
-			PanelVersion:  sum.PanelVersion,
-			XrayVersion:   sum.XrayVersion,
-			XrayState:     sum.XrayState,
-			XrayError:     sum.XrayError,
-			Transitive:    true,
+			Guid:           sum.Guid,
+			ParentGuid:     sum.ParentGuid,
+			Name:           sum.Name,
+			Address:        sum.Address,
+			Scheme:         sum.Scheme,
+			Port:           sum.Port,
+			Status:         sum.Status,
+			LastHeartbeat:  sum.LastHeartbeat,
+			LatencyMs:      sum.LatencyMs,
+			PanelVersion:   sum.PanelVersion,
+			XrayVersion:    sum.XrayVersion,
+			XrayState:      sum.XrayState,
+			XrayError:      sum.XrayError,
+			Fail2banUsable: sum.Fail2banUsable,
+			Transitive:     true,
 		})
 	}
 	if len(transitive) == 0 {
@@ -279,4 +344,71 @@ func (s *NodeService) recountByGuid(nodes []*model.Node, selfGuid string) {
 		n.DisabledCount = disabledByGuid[guid]
 		n.ActiveCount = activeByGuid[guid]
 	}
+}
+
+// NodeAddressBook resolves the address of the node that physically runs an
+// inbound, so a chained Master -> Node1 -> Node2 inbound is shared with Node2's address.
+type NodeAddressBook struct {
+	byID   map[int]*model.Node
+	byGuid map[string]*model.Node
+	nodes  []*model.Node
+}
+
+// NewNodeAddressBook indexes the direct nodes and their persisted sub-node identities.
+func NewNodeAddressBook(nodes []*model.Node) *NodeAddressBook {
+	b := &NodeAddressBook{
+		byID:   make(map[int]*model.Node, len(nodes)),
+		byGuid: make(map[string]*model.Node, len(nodes)),
+		nodes:  make([]*model.Node, 0, len(nodes)),
+	}
+	ambiguous := make(map[string]struct{})
+	for _, n := range nodes {
+		if n == nil {
+			continue
+		}
+		b.nodes = append(b.nodes, n)
+		if n.Address == "" {
+			continue
+		}
+		b.byID[n.Id] = n
+		if n.Guid == "" {
+			continue
+		}
+		if _, dup := b.byGuid[n.Guid]; dup {
+			ambiguous[n.Guid] = struct{}{}
+		}
+		b.byGuid[n.Guid] = n
+	}
+	for guid := range ambiguous {
+		delete(b.byGuid, guid)
+	}
+	slices.SortFunc(b.nodes, func(x, y *model.Node) int { return cmp.Compare(x.Id, y.Id) })
+	return b
+}
+
+// HostingAddress returns the address of the node running an inbound attached to
+// direct node nodeID: the node whose GUID is originGuid when known, else nodeID's own.
+func (b *NodeAddressBook) HostingAddress(nodeID *int, originGuid string) string {
+	if b == nil || nodeID == nil {
+		return ""
+	}
+	direct, ok := b.byID[*nodeID]
+	if !ok {
+		return ""
+	}
+	if originGuid == "" || originGuid == direct.Guid {
+		return direct.Address
+	}
+	if n, ok := b.byGuid[originGuid]; ok {
+		return n.Address
+	}
+	if d := direct.KnownDescendants[originGuid]; d.Address != "" {
+		return d.Address
+	}
+	for _, n := range b.nodes {
+		if d := n.KnownDescendants[originGuid]; d.Address != "" {
+			return d.Address
+		}
+	}
+	return direct.Address
 }

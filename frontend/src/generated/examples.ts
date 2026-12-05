@@ -1084,6 +1084,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "network": "",
     "nodeAddress": "",
     "nodeId": null,
+    "originNodeGuid": "",
     "port": 443,
     "protocol": "vless",
     "remark": "VLESS-443",
@@ -1156,6 +1157,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "allowPrivateAddress": false,
     "basePath": "/",
     "certNotAfter": 1795000000,
+    "certNotBefore": 1787224000,
     "clientCount": 27,
     "configDirty": false,
     "configDirtyAt": 0,
@@ -1165,6 +1167,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "disabledCount": 3,
     "diskPct": 71.2,
     "enable": true,
+    "fail2banUsable": true,
     "guid": "",
     "id": 1,
     "inboundCount": 5,
@@ -1199,6 +1202,16 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayError": "",
     "xrayState": "",
     "xrayVersion": "25.10.31"
+  },
+  "NodeCertFingerprint": {
+    "caIssued": true,
+    "names": [
+      "node1.example.com"
+    ],
+    "notAfter": 1794976000,
+    "notBefore": 1794400000,
+    "sha256": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+    "validForAddress": true
   },
   "NodeClientTraffic": {
     "down": 2097152,
@@ -1298,6 +1311,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "allowPrivateAddress": false,
     "basePath": "/",
     "certNotAfter": 1795000000,
+    "certNotBefore": 1787224000,
     "clientCount": 25,
     "configDirty": false,
     "configDirtyAt": 0,
@@ -1308,6 +1322,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "disabledCount": 2,
     "diskPct": 71.2,
     "enable": true,
+    "fail2banUsable": true,
     "guid": "node-guid",
     "hasApiToken": true,
     "heartbeatAgeMillis": 1250,
@@ -1675,6 +1690,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "disk": null,
     "diskIO": null,
     "diskTraffic": null,
+    "fail2banUsable": true,
     "firewall": [
       {
         "kind": "sub",

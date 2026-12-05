@@ -4099,6 +4099,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "nullable": true,
         "type": "integer"
       },
+      "originNodeGuid": {
+        "description": "OriginNodeGuid names the sub-node that really runs a chained inbound, so the clients\npage judges IP-limit enforcement on that box rather than on the direct node.",
+        "type": "string"
+      },
       "port": {
         "example": 443,
         "type": "integer"
@@ -4391,6 +4395,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "certNotBefore": {
+        "example": 1787224000,
+        "format": "int64",
+        "type": "integer"
+      },
       "clientCount": {
         "example": 27,
         "type": "integer"
@@ -4420,12 +4429,18 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       },
       "diskPct": {
-        "description": "DiskPct and CertNotAfter feed Pulse: the node's disk use, and when the TLS certificate\nits panel answers with expires (unix seconds; 0 over plain HTTP or before a probe).",
+        "description": "DiskPct and the Cert* pair feed Pulse: the node's disk use, and the validity of the TLS\ncertificate its panel answers with (unix seconds; 0 over plain HTTP or before a probe).",
         "example": 71.2,
         "type": "number"
       },
       "enable": {
         "example": true,
+        "type": "boolean"
+      },
+      "fail2banUsable": {
+        "description": "Fail2banUsable: the node enforces per-client IP limits. Nil until a node build that\nreports it answers a probe; unknown must never block the IP-limit input.",
+        "example": true,
+        "nullable": true,
         "type": "boolean"
       },
       "guid": {
@@ -4576,6 +4591,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "allowPrivateAddress",
       "basePath",
       "certNotAfter",
+      "certNotBefore",
       "clientCount",
       "configDirty",
       "configDirtyAt",
@@ -4612,6 +4628,55 @@ export const SCHEMAS: Record<string, unknown> = {
       "xrayError",
       "xrayState",
       "xrayVersion"
+    ],
+    "type": "object"
+  },
+  "NodeCertFingerprint": {
+    "description": "NodeCertFingerprint is what \"fetch and pin\" learns about the certificate the node serves now;\nthe validity and trust let the form warn that a pin breaks when the certificate is renewed.",
+    "properties": {
+      "caIssued": {
+        "description": "CaIssued: the chain verifies against the system roots, whatever names the leaf covers.",
+        "example": true,
+        "type": "boolean"
+      },
+      "names": {
+        "description": "Names are the leaf's DNS and IP SANs: an address verify mode would accept when CaIssued.",
+        "example": [
+          "node1.example.com"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "notAfter": {
+        "example": 1794976000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "notBefore": {
+        "example": 1794400000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "sha256": {
+        "description": "Sha256 is the base64 SHA-256 of the whole leaf certificate, the value pin mode compares.",
+        "example": "47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+        "type": "string"
+      },
+      "validForAddress": {
+        "description": "ValidForAddress: it also covers the node address, so verify mode would accept it.",
+        "example": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "caIssued",
+      "names",
+      "notAfter",
+      "notBefore",
+      "sha256",
+      "validForAddress"
     ],
     "type": "object"
   },
@@ -4946,6 +5011,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "certNotBefore": {
+        "example": 1787224000,
+        "format": "int64",
+        "type": "integer"
+      },
       "clientCount": {
         "example": 25,
         "type": "integer"
@@ -4982,12 +5052,18 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       },
       "diskPct": {
-        "description": "DiskPct and CertNotAfter feed Pulse: disk use, and when the node panel's TLS certificate\nexpires (unix seconds; 0 over HTTP).",
+        "description": "DiskPct and the Cert* pair feed Pulse: disk use, and the validity of the node panel's TLS\ncertificate (unix seconds; 0 over HTTP).",
         "example": 71.2,
         "type": "number"
       },
       "enable": {
         "example": true,
+        "type": "boolean"
+      },
+      "fail2banUsable": {
+        "description": "Fail2banUsable: the node enforces per-client IP limits; null while unknown.",
+        "example": true,
+        "nullable": true,
         "type": "boolean"
       },
       "guid": {
@@ -5135,6 +5211,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "allowPrivateAddress",
       "basePath",
       "certNotAfter",
+      "certNotBefore",
       "clientCount",
       "configDirty",
       "configDirtyAt",
@@ -6186,6 +6263,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "disk": {},
       "diskIO": {},
       "diskTraffic": {},
+      "fail2banUsable": {
+        "description": "Fail2banUsable lets a master learn whether this box enforces the per-client IP limit.",
+        "example": true,
+        "type": "boolean"
+      },
       "firewall": {
         "description": "Firewall lists the ports this panel serves that ufw keeps closed.",
         "items": {
@@ -6262,6 +6344,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "disk",
       "diskIO",
       "diskTraffic",
+      "fail2banUsable",
       "loads",
       "logicalPro",
       "mem",

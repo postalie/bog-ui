@@ -940,10 +940,15 @@ type Node struct {
 	XrayState string `json:"xrayState" gorm:"column:xray_state"`
 	XrayError string `json:"xrayError" gorm:"column:xray_error"`
 
-	// DiskPct and CertNotAfter feed Pulse: the node's disk use, and when the TLS certificate
-	// its panel answers with expires (unix seconds; 0 over plain HTTP or before a probe).
-	DiskPct      float64 `json:"diskPct" gorm:"column:disk_pct" example:"71.2"`
-	CertNotAfter int64   `json:"certNotAfter" gorm:"column:cert_not_after" example:"1795000000"`
+	// DiskPct and the Cert* pair feed Pulse: the node's disk use, and the validity of the TLS
+	// certificate its panel answers with (unix seconds; 0 over plain HTTP or before a probe).
+	DiskPct       float64 `json:"diskPct" gorm:"column:disk_pct" example:"71.2"`
+	CertNotBefore int64   `json:"certNotBefore" gorm:"column:cert_not_before;default:0" example:"1787224000"`
+	CertNotAfter  int64   `json:"certNotAfter" gorm:"column:cert_not_after" example:"1795000000"`
+
+	// Fail2banUsable: the node enforces per-client IP limits. Nil until a node build that
+	// reports it answers a probe; unknown must never block the IP-limit input.
+	Fail2banUsable *bool `json:"fail2banUsable" gorm:"column:fail2ban_usable" example:"true"`
 
 	ConfigDirty   bool  `json:"configDirty" gorm:"default:false"`
 	ConfigDirtyAt int64 `json:"configDirtyAt"`
@@ -953,6 +958,10 @@ type Node struct {
 	InboundsAdoptedAt int64 `json:"-" gorm:"column:inbounds_adopted_at;default:0"`
 
 	DownNotified bool `json:"-" gorm:"column:down_notified;default:false"`
+
+	// KnownDescendants is the last sub-node set this node reported, by GUID. Probe failures and
+	// restarts keep it, so chained inbounds stay shared with the box that runs them.
+	KnownDescendants map[string]KnownDescendant `json:"-" gorm:"serializer:json;type:text;column:known_descendants"`
 
 	InboundCount int `json:"inboundCount" gorm:"-" example:"5"`
 	ClientCount  int `json:"clientCount" gorm:"-" example:"27"`
@@ -975,7 +984,7 @@ type Node struct {
 }
 
 // NodeSummary is the read-only identity of a node as published one hop up: the
-// view a panel exposes about the nodes it directly manages, so a master can
+// view a panel exposes about every node below it in the chain, so a master can
 // surface transitive sub-nodes in a chained topology (#4983). Counts are
 // computed by the consuming master from its own per-GUID data, never trusted
 // from the child, so this carries identity/health only.
@@ -994,6 +1003,17 @@ type NodeSummary struct {
 	// XrayState/XrayError forwarded so masters can surface xray failure on transitive sub-nodes too.
 	XrayState string `json:"xrayState"`
 	XrayError string `json:"xrayError,omitempty"`
+	// Fail2banUsable forwards the parent's view of whether this sub-node enforces IP limits.
+	Fail2banUsable *bool `json:"fail2banUsable,omitempty"`
+}
+
+// KnownDescendant is a sub-node's persisted identity: enough to address it and place it in the tree.
+type KnownDescendant struct {
+	ParentGuid string `json:"parentGuid"`
+	Name       string `json:"name"`
+	Address    string `json:"address"`
+	Scheme     string `json:"scheme"`
+	Port       int    `json:"port"`
 }
 
 type ClientReverse struct {

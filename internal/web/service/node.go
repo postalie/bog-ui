@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -53,29 +54,46 @@ type HeartbeatPatch struct {
 	XrayState string
 	XrayError string
 	DiskPct   float64
-	// CertNotAfter is the expiry of the certificate the node's panel answered with; 0 over HTTP.
-	CertNotAfter int64
+	// CertNotBefore/CertNotAfter bound the certificate the node's panel answered with; 0 over HTTP.
+	CertNotBefore int64
+	CertNotAfter  int64
+	// Fail2banUsable is nil when the node's status omits it (an older build): unknown, not false.
+	Fail2banUsable *bool
 }
 
 type NodeService struct{}
 
+// NodeCertFingerprint is what "fetch and pin" learns about the certificate the node serves now;
+// the validity and trust let the form warn that a pin breaks when the certificate is renewed.
+type NodeCertFingerprint struct {
+	// Sha256 is the base64 SHA-256 of the whole leaf certificate, the value pin mode compares.
+	Sha256    string `json:"sha256" example:"47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="`
+	NotBefore int64  `json:"notBefore" example:"1794400000"`
+	NotAfter  int64  `json:"notAfter" example:"1794976000"`
+	// CaIssued: the chain verifies against the system roots, whatever names the leaf covers.
+	CaIssued bool `json:"caIssued" example:"true"`
+	// ValidForAddress: it also covers the node address, so verify mode would accept it.
+	ValidForAddress bool `json:"validForAddress" example:"true"`
+	// Names are the leaf's DNS and IP SANs: an address verify mode would accept when CaIssued.
+	Names []string `json:"names" example:"[\"node1.example.com\"]"`
+}
+
 // FetchCertFingerprint connects to the node over HTTPS without verifying the
-// certificate and returns the leaf certificate's SHA-256 as base64, so the UI
-// can offer a "fetch and pin current certificate" action.
-func (s *NodeService) FetchCertFingerprint(ctx context.Context, n *model.Node) (string, error) {
+// certificate and describes its leaf, so the UI can offer "fetch and pin current certificate".
+func (s *NodeService) FetchCertFingerprint(ctx context.Context, n *model.Node) (*NodeCertFingerprint, error) {
 	addr, err := netsafe.NormalizeHost(n.Address)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	scheme := n.Scheme
 	if scheme != "http" && scheme != "https" {
 		scheme = "https"
 	}
 	if scheme != "https" {
-		return "", common.NewError("certificate pinning is only available for https nodes")
+		return nil, common.NewError("certificate pinning is only available for https nodes")
 	}
 	if n.Port <= 0 || n.Port > 65535 {
-		return "", common.NewError("node port must be 1-65535")
+		return nil, common.NewError("node port must be 1-65535")
 	}
 	probeURL := &url.URL{
 		Scheme: scheme,
@@ -86,7 +104,7 @@ func (s *NodeService) FetchCertFingerprint(ctx context.Context, n *model.Node) (
 		netsafe.ContextWithAllowPrivate(ctx, n.AllowPrivateAddress),
 		http.MethodGet, probeURL.String(), nil)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	client := &http.Client{
 		Transport: &http.Transport{
@@ -99,14 +117,35 @@ func (s *NodeService) FetchCertFingerprint(ctx context.Context, n *model.Node) (
 	defer client.CloseIdleConnections()
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.TLS == nil || len(resp.TLS.PeerCertificates) == 0 {
-		return "", common.NewError("node did not present a TLS certificate")
+		return nil, common.NewError("node did not present a TLS certificate")
 	}
-	sum := sha256.Sum256(resp.TLS.PeerCertificates[0].Raw)
-	return base64.StdEncoding.EncodeToString(sum[:]), nil
+	chain := resp.TLS.PeerCertificates
+	leaf := chain[0]
+	intermediates := x509.NewCertPool()
+	for _, cert := range chain[1:] {
+		intermediates.AddCert(cert)
+	}
+	// An empty DNSName skips the hostname check, so CA issuance and address coverage stay separate facts.
+	_, chainErr := leaf.Verify(x509.VerifyOptions{Intermediates: intermediates})
+	caIssued := chainErr == nil
+	names := make([]string, 0, len(leaf.DNSNames)+len(leaf.IPAddresses))
+	names = append(names, leaf.DNSNames...)
+	for _, ip := range leaf.IPAddresses {
+		names = append(names, ip.String())
+	}
+	sum := sha256.Sum256(leaf.Raw)
+	return &NodeCertFingerprint{
+		Sha256:          base64.StdEncoding.EncodeToString(sum[:]),
+		NotBefore:       leaf.NotBefore.Unix(),
+		NotAfter:        leaf.NotAfter.Unix(),
+		CaIssued:        caIssued,
+		ValidForAddress: caIssued && leaf.VerifyHostname(addr) == nil,
+		Names:           names,
+	}, nil
 }
 
 // decryptToken exposes plaintext to callers. Failures blank only this token
@@ -686,6 +725,9 @@ func (s *NodeService) NodeFromRequestForCertificate(req *NodeMutationRequest) (*
 	if n.BasePath == "" {
 		n.BasePath = "/"
 	}
+	// Fetching is how a pin is obtained and never verifies, so the form's mode and an
+	// empty or stale pin must not be validated here.
+	n.TlsVerifyMode, n.PinnedCertSha256 = "skip", ""
 	if err := s.normalize(n); err != nil {
 		return nil, err
 	}
@@ -967,6 +1009,7 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		"xray_state":          p.XrayState,
 		"xray_error":          p.XrayError,
 		"disk_pct":            p.DiskPct,
+		"cert_not_before":     p.CertNotBefore,
 		"cert_not_after":      p.CertNotAfter,
 	}
 	// Only learn the GUID; never clear a known one if an old-build node (or a
@@ -974,6 +1017,14 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 	if p.Guid != "" {
 		updates["guid"] = p.Guid
 		s.warnOnDuplicateGuid(id, p.Guid)
+	}
+	// An unreachable node keeps its last known answer; a reachable old build resets it to unknown.
+	if p.Status == "online" {
+		var fail2banUsable any
+		if p.Fail2banUsable != nil {
+			fail2banUsable = *p.Fail2banUsable
+		}
+		updates["fail2ban_usable"] = fail2banUsable
 	}
 	if err := db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 		return err
@@ -1312,7 +1363,8 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	defer resp.Body.Close()
 	patch.LatencyMs = int(time.Since(start) / time.Millisecond)
 	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
-		patch.CertNotAfter = resp.TLS.PeerCertificates[0].NotAfter.Unix()
+		leaf := resp.TLS.PeerCertificates[0]
+		patch.CertNotBefore, patch.CertNotAfter = leaf.NotBefore.Unix(), leaf.NotAfter.Unix()
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -1343,6 +1395,8 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 			PanelGuid    string          `json:"panelGuid"`
 			Uptime       uint64          `json:"uptime"`
 			NetIO        json.RawMessage `json:"netIO"`
+			// Fail2banUsable is a pointer so an older node that omits it reads as unknown.
+			Fail2banUsable *bool `json:"fail2banUsable"`
 		} `json:"obj"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxProbeBodyBytes)).Decode(&envelope); err != nil {
@@ -1378,6 +1432,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	}
 	patch.Guid = o.PanelGuid
 	patch.UptimeSecs = o.Uptime
+	patch.Fail2banUsable = o.Fail2banUsable
 	var network map[string]json.RawMessage
 	_ = json.Unmarshal(o.NetIO, &network)
 	for _, metric := range []struct {

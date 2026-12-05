@@ -133,8 +133,10 @@ type Status struct {
 	// Health lists expiring certificates and down REALITY targets of this panel.
 	Health []HealthIssue `json:"health,omitempty"`
 	// Firewall lists the ports this panel serves that ufw keeps closed.
-	Firewall   []FirewallClosedPort `json:"firewall,omitempty"`
-	NetTraffic struct {
+	Firewall []FirewallClosedPort `json:"firewall,omitempty"`
+	// Fail2banUsable lets a master learn whether this box enforces the per-client IP limit.
+	Fail2banUsable bool `json:"fail2banUsable" example:"true"`
+	NetTraffic     struct {
 		Sent    uint64 `json:"sent"`
 		Recv    uint64 `json:"recv"`
 		PktSent uint64 `json:"pktSent"`
@@ -281,7 +283,7 @@ type Fail2banStatus struct {
 const fail2banInstalledCacheTTL = 30 * time.Second
 
 func (s *ServerService) GetFail2banStatus() Fail2banStatus {
-	enabled := isFail2banEnabled()
+	enabled := IsFail2banEnabled()
 
 	installed := false
 	if enabled {
@@ -296,7 +298,20 @@ func (s *ServerService) GetFail2banStatus() Fail2banStatus {
 	}
 }
 
-func isFail2banEnabled() bool {
+// EnforcesLimitIp reports whether CheckClientIpJob applies per-client IP limits on this box.
+func (s *ServerService) EnforcesLimitIp() bool {
+	enabled := IsFail2banEnabled()
+	return LimitIpEnforceable(enabled, enabled && s.isFail2banInstalled())
+}
+
+// LimitIpEnforceable is the one enforcement rule shared by CheckClientIpJob and Status.Fail2banUsable:
+// Windows disconnects over-limit clients itself, other platforms ban through fail2ban-client.
+func LimitIpEnforceable(fail2banEnabled, fail2banInstalled bool) bool {
+	return fail2banEnabled && (fail2banInstalled || runtime.GOOS == "windows")
+}
+
+// IsFail2banEnabled is false only when XUI_ENABLE_FAIL2BAN is set to anything but "true".
+func IsFail2banEnabled() bool {
 	value, ok := os.LookupEnv("XUI_ENABLE_FAIL2BAN")
 	return !ok || value == "true"
 }
@@ -857,6 +872,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 
 	status.PanelVersion = config.GetPanelVersion()
 	status.DbType = config.GetDBKind()
+	status.Fail2banUsable = s.EnforcesLimitIp()
 	if guid, err := s.settingService.GetPanelGuid(); err == nil {
 		status.PanelGuid = guid
 	}

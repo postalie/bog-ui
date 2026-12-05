@@ -31,6 +31,15 @@ const (
 	certWarningAhead = 14 * 24 * time.Hour
 )
 
+// certWarnWindow is how long before expiry a certificate needs attention: renewal clients act at a
+// third of the lifetime left, so a short-lived auto-renewed cert warns only once that is missed.
+func certWarnWindow(notBefore, notAfter time.Time) time.Duration {
+	if third := notAfter.Sub(notBefore) / 3; third > 0 && third < certWarningAhead {
+		return third
+	}
+	return certWarningAhead
+}
+
 // healthIssues keeps the last reading between status ticks: it reads certificate files and
 // the REALITY watch, which the 2-second ticker should not repeat.
 var healthIssues struct {
@@ -66,7 +75,7 @@ func collectHealthIssues(now time.Time) []HealthIssue {
 		switch {
 		case left <= 0:
 			issues = append(issues, HealthIssue{Kind: "certExpired", Name: name, InboundId: inboundId})
-		case left <= certWarningAhead:
+		case left <= certWarnWindow(cert.NotBefore, cert.NotAfter):
 			days := int(left.Hours()/24) + 1
 			issues = append(issues, HealthIssue{Kind: "certExpiring", Name: name, InboundId: inboundId, Days: days})
 		}

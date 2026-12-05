@@ -222,6 +222,30 @@ func migrateNodeClientTrafficDippedWhileFrozenColumn(tx *gorm.DB) error {
 	return migrator.AddColumn(&model.NodeClientTraffic{}, "DippedWhileFrozen")
 }
 
+func migrateNodeCertNotBeforeColumn(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "cert_not_before") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Node{}, "CertNotBefore")
+}
+
+func migrateNodeFail2banUsableColumn(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "fail2ban_usable") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Node{}, "Fail2banUsable")
+}
+
+func migrateNodeKnownDescendantsColumn(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "known_descendants") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Node{}, "KnownDescendants")
+}
+
 func migrateClientKeepAliveRangeColumn() error {
 	migrator := db.Migrator()
 	if !migrator.HasTable(&model.ClientRecord{}) || migrator.HasColumn(&model.ClientRecord{}, "wg_keep_alive_range") {
@@ -265,6 +289,15 @@ func initModels() error {
 		return err
 	}
 	if err := migrateNodeClientTrafficDippedWhileFrozenColumn(db); err != nil {
+		return err
+	}
+	if err := migrateNodeCertNotBeforeColumn(db); err != nil {
+		return err
+	}
+	if err := migrateNodeFail2banUsableColumn(db); err != nil {
+		return err
+	}
+	if err := migrateNodeKnownDescendantsColumn(db); err != nil {
 		return err
 	}
 	models := allModels()
@@ -1075,6 +1108,53 @@ func SyncHostsFromExternalProxy(tx *gorm.DB, inboundId int, oldStreamSettings, n
 	return nil
 }
 
+// MoveInboundHostSnis repoints this inbound's Host SNIs (own and pool) from oldNames to newSni; only
+// rows that inherit or set REALITY change, since a tls/none host has its own SNI semantics.
+func MoveInboundHostSnis(tx *gorm.DB, inboundId int, oldNames []string, newSni string) error {
+	move := func(sni string) string {
+		if slices.Contains(oldNames, sni) {
+			return newSni
+		}
+		return sni
+	}
+	var rows []*model.Host
+	if err := tx.Where("inbound_id = ? AND security IN ?", inboundId, []string{"", "same", "reality"}).Find(&rows).Error; err != nil {
+		return err
+	}
+	for _, h := range rows {
+		sni := move(h.Sni)
+		pool := make([]string, 0, len(h.Snis))
+		for _, name := range h.Snis {
+			pool = append(pool, move(name))
+		}
+		pool = CleanSnis(pool)
+		if sni == h.Sni && slices.Equal(pool, h.Snis) {
+			continue
+		}
+		h.Sni, h.Snis = sni, pool
+		if err := tx.Save(h).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CleanSnis trims a Host SNI pool and drops blanks and repeats, keeping first-seen order.
+func CleanSnis(snis []string) []string {
+	var out []string
+	seen := make(map[string]struct{})
+	for _, s := range snis {
+		trimmed := strings.TrimSpace(s)
+		if trimmed != "" {
+			if _, exists := seen[trimmed]; !exists {
+				seen[trimmed] = struct{}{}
+				out = append(out, trimmed)
+			}
+		}
+	}
+	return out
+}
+
 // changedImports drops the entries both lists share and returns, in list order, the old
 // positions that changed or went away and the new entries that changed or appeared.
 func changedImports(oldImports, newImports []*model.Host) ([]int, []*model.Host) {
@@ -1709,7 +1789,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "FragmentMaskSingleRanges", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "DropCompilePluginsSetting", "ExternalInboundsToOutbounds"}
+		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "FragmentMaskSingleRanges", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "DropCompilePluginsSetting", "ExternalInboundsToOutbounds", "NodeRealityHostSniRepair"}
 		for _, name := range seeders {
 			if err := db.Create(&model.HistoryOfSeeders{SeederName: name}).Error; err != nil {
 				return err
@@ -1936,6 +2016,13 @@ func runSeeders(isUsersEmpty bool) error {
 		return err
 	}
 
+	// After the host seeders above, so hosts they import get repaired too.
+	if !slices.Contains(seedersHistory, "NodeRealityHostSniRepair") {
+		if err := repairNodeRealityHostSnis(); err != nil {
+			return err
+		}
+	}
+
 	if err := seedInboundRouteOnlySniffing(); err != nil {
 		return err
 	}
@@ -1990,6 +2077,55 @@ func seedNodeDownNotified() error {
 		return err
 	}
 	return db.Create(&model.HistoryOfSeeders{SeederName: "NodeDownNotified"}).Error
+}
+
+// repairNodeRealityHostSnis moves master Host SNIs off REALITY serverNames a node dropped before the
+// master learned to follow them on sync; an SNI outside serverNames always fails the handshake.
+func repairNodeRealityHostSnis() error {
+	var inbounds []model.Inbound
+	if err := db.Select("id, stream_settings").Where("node_id IS NOT NULL").Find(&inbounds).Error; err != nil {
+		return err
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, ib := range inbounds {
+			serverNames := realityServerNames(ib.StreamSettings)
+			if len(serverNames) == 0 {
+				continue
+			}
+			var hosts []*model.Host
+			if err := tx.Select("sni, snis").Where("inbound_id = ? AND security IN ?", ib.Id, []string{"", "same", "reality"}).Find(&hosts).Error; err != nil {
+				return err
+			}
+			var stale []string
+			for _, h := range hosts {
+				for _, name := range append([]string{h.Sni}, h.Snis...) {
+					if name != "" && !slices.Contains(serverNames, name) && !slices.Contains(stale, name) {
+						stale = append(stale, name)
+					}
+				}
+			}
+			if len(stale) == 0 {
+				continue
+			}
+			if err := MoveInboundHostSnis(tx, ib.Id, stale, serverNames[0]); err != nil {
+				return err
+			}
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: "NodeRealityHostSniRepair"}).Error
+	})
+}
+
+func realityServerNames(streamSettings string) []string {
+	var stream struct {
+		Security        string `json:"security"`
+		RealitySettings struct {
+			ServerNames []string `json:"serverNames"`
+		} `json:"realitySettings"`
+	}
+	if json.Unmarshal([]byte(streamSettings), &stream) != nil || stream.Security != "reality" {
+		return nil
+	}
+	return CleanSnis(stream.RealitySettings.ServerNames)
 }
 
 // backfillEmptyHostGroupIds is idempotent and not seeder-gated: builds that

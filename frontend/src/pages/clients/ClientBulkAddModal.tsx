@@ -25,7 +25,7 @@ import { FormField } from '@/components/form/rhf';
 import { ChoiceSelect } from '@/components/form/ChoiceSelect';
 import { useSquadsQuery } from '@/api/queries/useSquads';
 import { useClients, type InboundOption } from '@/hooks/useClients';
-import { useFail2banStatusQuery, getLimitIpNotice } from '@/api/queries/useFail2banStatusQuery';
+import { useIpLimitGate } from '@/api/queries/useFail2banStatusQuery';
 import ClientRenewalFields from './ClientRenewalFields';
 import { ClientBulkAddFormSchema, type ClientBulkAddFormValues } from '@/schemas/client';
 
@@ -109,9 +109,11 @@ export default function ClientBulkAddModal({
   const trafficReset = useWatch({ control: methods.control, name: 'trafficReset' });
   const [delayedStart, setDelayedStart] = useState(false);
   const [saving, setSaving] = useState(false);
-  const fail2ban = useFail2banStatusQuery();
-  const limitIpDisabled = !fail2ban.usable;
-  const limitIpNotice = getLimitIpNotice(fail2ban, t);
+  const { disabled: limitIpDisabled, notice: limitIpNotice } = useIpLimitGate(
+    inboundIds,
+    inbounds,
+    t,
+  );
 
   const [wasOpen, setWasOpen] = useState(false);
   if (open !== wasOpen) {

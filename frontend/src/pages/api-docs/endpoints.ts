@@ -2131,9 +2131,9 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/nodes/certFingerprint',
         summary:
-          "Connect to the node over HTTPS without verifying its certificate and return the leaf certificate's SHA-256 (base64). Used by the Add/Edit Node dialog to fetch and pin a self-signed certificate. Uses the same body as /test.",
+          'Connect to the node over HTTPS without verifying its certificate and describe its leaf: SHA-256 (base64, the value pin mode compares), validity, whether its chain verifies against the system roots (caIssued), whether it also covers the node address so Verify mode would accept it (validForAddress), and its DNS/IP names. Used by the Add/Edit Node dialog to fetch and pin a self-signed certificate, and to warn when the certificate is short-lived or CA-issued, where a pin breaks on renewal. Uses the same body as /test.',
         body: '{\n  "scheme": "https",\n  "address": "node1.example.com",\n  "port": 2053,\n  "basePath": "/"\n}',
-        response: '{\n  "success": true,\n  "obj": "k3b1...base64-sha256...="\n}',
+        responseSchema: 'NodeCertFingerprint',
       },
       {
         method: 'POST',

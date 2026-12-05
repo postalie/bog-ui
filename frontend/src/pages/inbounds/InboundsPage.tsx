@@ -40,6 +40,7 @@ import { useWebSocket } from '@/hooks/useWebSocket';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useHostsQuery } from '@/api/queries/useHostsQuery';
 import { hostLinksClosed, withHostEndpoints } from '@/lib/hosts/host-link';
+import { hostingNodeAddress } from '@/lib/inbounds/hosting-node';
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
 import type { TextModalTab } from '@/components/feedback/TextModal';
 const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
@@ -192,10 +193,10 @@ export default function InboundsPage() {
 
   const hostOverrideFor = useCallback(
     (dbInbound: DBInbound | null) => {
-      if (!dbInbound || dbInbound.nodeId == null) return '';
-      return nodesById.get(dbInbound.nodeId)?.address || '';
+      if (!dbInbound) return '';
+      return hostingNodeAddress(nodesList || [], dbInbound.nodeId, dbInbound.originNodeGuid);
     },
-    [nodesById],
+    [nodesList],
   );
 
   const infoNodeAddress = useMemo(

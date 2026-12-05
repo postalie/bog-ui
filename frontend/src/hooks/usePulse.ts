@@ -161,7 +161,14 @@ export function usePulse() {
 }
 
 const DAY_MS = 86_400_000;
-const CERT_WARN_DAYS = 14;
+const CERT_WARN_MAX_MS = 14 * DAY_MS;
+
+// Mirrors certWarnWindow in health_check.go: renewal clients act at a third of the lifetime left,
+// so a short-lived auto-renewed certificate warns only once that renewal is missed.
+function certWarnWindowMs(notBefore: number, notAfter: number): number {
+  const third = (notAfter - notBefore) / 3;
+  return notBefore > 0 && third > 0 && third < CERT_WARN_MAX_MS ? third : CERT_WARN_MAX_MS;
+}
 
 function pushHealthIssues(list: PulseIssue[], status: Status, t: TFunction) {
   for (const issue of status.health) {
@@ -215,10 +222,11 @@ function pushNodeHealthIssues(list: PulseIssue[], nodes: NodeRecord[], t: TFunct
         actionLabel: t('bog.pulse.open'),
       });
     }
+    const notBefore = (node.certNotBefore ?? 0) * 1000;
     const notAfter = (node.certNotAfter ?? 0) * 1000;
     // With verification skipped the link survives an expired certificate; nothing to warn about.
     const checksCert = node.tlsVerifyMode !== 'skip';
-    if (checksCert && notAfter > 0 && notAfter - now < CERT_WARN_DAYS * DAY_MS) {
+    if (checksCert && notAfter > 0 && notAfter - now < certWarnWindowMs(notBefore, notAfter)) {
       const expired = notAfter <= now;
       list.push({
         key: `node-cert-${node.id}`,

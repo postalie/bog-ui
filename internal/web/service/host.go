@@ -412,33 +412,8 @@ func (s *HostService) UpdateHostGroup(groupId string, req *entity.HostGroup) ([]
 // MoveInboundSni follows a REALITY inbound to a new SNI: a Host's own SNI overrides serverNames in
 // links. Only this inbound's rows change, because a shared group's other inbounds keep their target.
 func (s *HostService) MoveInboundSni(inboundId int, oldNames []string, newSni string) error {
-	move := func(sni string) string {
-		if slices.Contains(oldNames, sni) {
-			return newSni
-		}
-		return sni
-	}
 	return database.GetDB().Transaction(func(tx *gorm.DB) error {
-		var rows []*model.Host
-		if err := tx.Where("inbound_id = ? AND security IN ?", inboundId, []string{"", "same", "reality"}).Find(&rows).Error; err != nil {
-			return err
-		}
-		for _, h := range rows {
-			sni := move(h.Sni)
-			pool := make([]string, 0, len(h.Snis))
-			for _, name := range h.Snis {
-				pool = append(pool, move(name))
-			}
-			pool = cleanSnis(pool)
-			if sni == h.Sni && slices.Equal(pool, h.Snis) {
-				continue
-			}
-			h.Sni, h.Snis = sni, pool
-			if err := tx.Save(h).Error; err != nil {
-				return err
-			}
-		}
-		return nil
+		return database.MoveInboundHostSnis(tx, inboundId, oldNames, newSni)
 	})
 }
 
@@ -566,7 +541,7 @@ func clampRandomCount(n int) int {
 // hostSniPool is the group's SNI pool, primary first: an sni outside the pool (a caller that only
 // knows the single field) becomes the primary, replacing a one-entry pool.
 func hostSniPool(sni string, pool []string) []string {
-	snis := cleanSnis(pool)
+	snis := database.CleanSnis(pool)
 	sni = strings.TrimSpace(sni)
 	switch {
 	case sni == "" || (len(snis) > 0 && snis[0] == sni):
@@ -575,19 +550,4 @@ func hostSniPool(sni string, pool []string) []string {
 		return []string{sni}
 	}
 	return append([]string{sni}, slices.DeleteFunc(snis, func(s string) bool { return s == sni })...)
-}
-
-func cleanSnis(snis []string) []string {
-	var out []string
-	seen := make(map[string]struct{})
-	for _, s := range snis {
-		trimmed := strings.TrimSpace(s)
-		if trimmed != "" {
-			if _, exists := seen[trimmed]; !exists {
-				seen[trimmed] = struct{}{}
-				out = append(out, trimmed)
-			}
-		}
-	}
-	return out
 }

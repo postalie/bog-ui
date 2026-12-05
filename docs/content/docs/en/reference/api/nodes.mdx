@@ -57,11 +57,15 @@ _openapi:
         returns the same heartbeat snapshot a registered node would have.
       url: '#probe-a-node-without-saving-it-uses-the-body-as-connection-details-and-returns-the-same-heartbeat-snapshot-a-registered-node-would-have'
     - depth: 2
-      title: Connect to the node over HTTPS without verifying its certificate and
-        return the leaf certificate's SHA-256 (base64). Used by the Add/Edit
-        Node dialog to fetch and pin a self-signed certificate. Uses the same
-        body as /test.
-      url: '#connect-to-the-node-over-https-without-verifying-its-certificate-and-return-the-leaf-certificates-sha-256-base64-used-by-the-addedit-node-dialog-to-fetch-and-pin-a-self-signed-certificate-uses-the-same-body-as-test'
+      title: 'Connect to the node over HTTPS without verifying its certificate and
+        describe its leaf: SHA-256 (base64, the value pin mode compares),
+        validity, whether its chain verifies against the system roots
+        (caIssued), whether it also covers the node address so Verify mode would
+        accept it (validForAddress), and its DNS/IP names. Used by the Add/Edit
+        Node dialog to fetch and pin a self-signed certificate, and to warn when
+        the certificate is short-lived or CA-issued, where a pin breaks on
+        renewal. Uses the same body as /test.'
+      url: '#connect-to-the-node-over-https-without-verifying-its-certificate-and-describe-its-leaf-sha-256-base64-the-value-pin-mode-compares-validity-whether-its-chain-verifies-against-the-system-roots-caissued-whether-it-also-covers-the-node-address-so-verify-mode-would-accept-it-validforaddress-and-its-dnsip-names-used-by-the-addedit-node-dialog-to-fetch-and-pin-a-self-signed-certificate-and-to-warn-when-the-certificate-is-short-lived-or-ca-issued-where-a-pin-breaks-on-renewal-uses-the-same-body-as-test'
     - depth: 2
       title: Use unsaved node connection details to list the remote inbounds available
         for selective import.
@@ -127,11 +131,15 @@ _openapi:
       - content: Probe a node without saving it. Uses the body as connection details and
           returns the same heartbeat snapshot a registered node would have.
         id: probe-a-node-without-saving-it-uses-the-body-as-connection-details-and-returns-the-same-heartbeat-snapshot-a-registered-node-would-have
-      - content: Connect to the node over HTTPS without verifying its certificate and
-          return the leaf certificate's SHA-256 (base64). Used by the Add/Edit
-          Node dialog to fetch and pin a self-signed certificate. Uses the same
-          body as /test.
-        id: connect-to-the-node-over-https-without-verifying-its-certificate-and-return-the-leaf-certificates-sha-256-base64-used-by-the-addedit-node-dialog-to-fetch-and-pin-a-self-signed-certificate-uses-the-same-body-as-test
+      - content: 'Connect to the node over HTTPS without verifying its certificate and
+          describe its leaf: SHA-256 (base64, the value pin mode compares),
+          validity, whether its chain verifies against the system roots
+          (caIssued), whether it also covers the node address so Verify mode
+          would accept it (validForAddress), and its DNS/IP names. Used by the
+          Add/Edit Node dialog to fetch and pin a self-signed certificate, and
+          to warn when the certificate is short-lived or CA-issued, where a pin
+          breaks on renewal. Uses the same body as /test.'
+        id: connect-to-the-node-over-https-without-verifying-its-certificate-and-describe-its-leaf-sha-256-base64-the-value-pin-mode-compares-validity-whether-its-chain-verifies-against-the-system-roots-caissued-whether-it-also-covers-the-node-address-so-verify-mode-would-accept-it-validforaddress-and-its-dnsip-names-used-by-the-addedit-node-dialog-to-fetch-and-pin-a-self-signed-certificate-and-to-warn-when-the-certificate-is-short-lived-or-ca-issued-where-a-pin-breaks-on-renewal-uses-the-same-body-as-test
       - content: Use unsaved node connection details to list the remote inbounds
           available for selective import.
         id: use-unsaved-node-connection-details-to-list-the-remote-inbounds-available-for-selective-import

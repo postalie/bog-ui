@@ -56,10 +56,13 @@ type NodeView struct {
 	Transitive         bool     `json:"transitive,omitempty" example:"false"`
 	CreatedAt          int64    `json:"createdAt" example:"1700000000"`
 	UpdatedAt          int64    `json:"updatedAt" example:"1700003600"`
-	// DiskPct and CertNotAfter feed Pulse: disk use, and when the node panel's TLS certificate
-	// expires (unix seconds; 0 over HTTP).
-	DiskPct      float64 `json:"diskPct" example:"71.2"`
-	CertNotAfter int64   `json:"certNotAfter" example:"1795000000"`
+	// DiskPct and the Cert* pair feed Pulse: disk use, and the validity of the node panel's TLS
+	// certificate (unix seconds; 0 over HTTP).
+	DiskPct       float64 `json:"diskPct" example:"71.2"`
+	CertNotBefore int64   `json:"certNotBefore" example:"1787224000"`
+	CertNotAfter  int64   `json:"certNotAfter" example:"1795000000"`
+	// Fail2banUsable: the node enforces per-client IP limits; null while unknown.
+	Fail2banUsable *bool `json:"fail2banUsable" example:"true"`
 }
 
 func toNodeView(n *model.Node) *NodeView {
@@ -92,7 +95,9 @@ func toNodeView(n *model.Node) *NodeView {
 		CpuPct:              n.CpuPct,
 		MemPct:              n.MemPct,
 		DiskPct:             n.DiskPct,
+		CertNotBefore:       n.CertNotBefore,
 		CertNotAfter:        n.CertNotAfter,
+		Fail2banUsable:      n.Fail2banUsable,
 		UptimeSecs:          n.UptimeSecs,
 		UnavailableMetrics:  n.UnavailableMetrics,
 		NetUp:               n.NetUp,

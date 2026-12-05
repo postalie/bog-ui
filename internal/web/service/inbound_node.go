@@ -511,6 +511,26 @@ func nodeInboundConfigUpdates(c, snapIb *model.Inbound) map[string]any {
 	return updates
 }
 
+// followAdoptedRealitySni moves this inbound's Host SNIs off the REALITY serverNames the node dropped,
+// as the node's RealityWatch does for its own hosts; links would otherwise carry a dead SNI.
+func followAdoptedRealitySni(tx *gorm.DB, c, snapIb *model.Inbound) error {
+	before, wasReality := realityOf(c)
+	after, isReality := realityOf(snapIb)
+	if !wasReality || !isReality || len(after.ServerNames) == 0 {
+		return nil
+	}
+	var dropped []string
+	for _, name := range before.ServerNames {
+		if !slices.Contains(after.ServerNames, name) {
+			dropped = append(dropped, name)
+		}
+	}
+	if len(dropped) == 0 {
+		return nil
+	}
+	return database.MoveInboundHostSnis(tx, c.Id, dropped, after.ServerNames[0])
+}
+
 // adoptedWireInbound is the central inbound as it reads after adopting the
 // node-reported wire fields — the payload the reconcile fingerprint must track.
 func adoptedWireInbound(c, snapIb *model.Inbound, adoptedSettings string) *model.Inbound {
@@ -1528,6 +1548,11 @@ func (s *InboundService) setRemoteTrafficLocked(nodeID int, snap *runtime.Traffi
 			rejected, err := withClientSyncSavepoint(tx, func() error {
 				if len(updates) > 0 {
 					if err := tx.Model(model.Inbound{}).Where("id = ?", c.Id).Updates(updates).Error; err != nil {
+						return err
+					}
+				}
+				if _, adoptsStream := p.config["stream_settings"]; adoptsStream {
+					if err := followAdoptedRealitySni(tx, c, snapIb); err != nil {
 						return err
 					}
 				}
