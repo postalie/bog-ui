@@ -311,6 +311,12 @@ func showSetting(show bool) {
 		} else {
 			fmt.Println("subPort:", subPort)
 		}
+		webDomain, err := settingService.GetWebDomain()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "warning: cannot read webDomain:", err)
+		} else {
+			fmt.Println("webDomain:", webDomain)
+		}
 	}
 }
 
@@ -528,6 +534,20 @@ func GetListenIP(getListen bool) {
 	}
 }
 
+// printSetupToken starts the first-run web setup; only the token's hash is stored.
+func printSetupToken() {
+	if err := database.InitDB(config.GetDBPath()); err != nil {
+		fmt.Println("open database failed, error info:", err)
+		return
+	}
+	token, err := (&service.SetupService{}).NewSetupToken()
+	if err != nil {
+		fmt.Println("creating the setup token failed, error info:", err)
+		return
+	}
+	fmt.Println("setupToken:", token)
+}
+
 func GetApiToken(getApiToken bool, tokenName, tokenScope string) {
 	if !getApiToken {
 		return
@@ -650,6 +670,7 @@ func main() {
 	var show bool
 	var getCert bool
 	var getApiToken bool
+	var setupToken bool
 	var tokenName string
 	var tokenScope string
 	var resetTwoFactor bool
@@ -671,6 +692,7 @@ func main() {
 	settingCmd.BoolVar(&resetTwoFactor, "resetTwoFactor", false, "Reset two-factor authentication settings")
 	settingCmd.BoolVar(&getListen, "getListen", false, "Display current panel listenIP IP")
 	settingCmd.BoolVar(&getCert, "getCert", false, "Display current certificate settings")
+	settingCmd.BoolVar(&setupToken, "setupToken", false, "Start (or restart) the first-run web setup and print its one-time token; the setup page is <basePath>setup#<token>")
 	settingCmd.BoolVar(&getApiToken, "getApiToken", false, "Print an API token for CLI use, regenerating it and invalidating the previous one; on a panel with no tokens yet it mints one instead")
 	settingCmd.StringVar(&tokenName, "tokenName", "", "Name of the token -getApiToken acts on (default: "+cliFallbackTokenName+", or "+installTokenName+" on a panel with no tokens)")
 	settingCmd.StringVar(&tokenScope, "tokenScope", "", "Scope of the token -getApiToken issues: admin, monitor or node-sync (default: the scope of the token it replaces, or admin for a new one)")
@@ -789,6 +811,9 @@ func main() {
 		}
 		if getApiToken {
 			GetApiToken(getApiToken, tokenName, tokenScope)
+		}
+		if setupToken {
+			printSetupToken()
 		}
 		if (tgbottoken != "") || (tgbotchatid != "") || (tgbotRuntime != "") {
 			updateTgbotSetting(tgbottoken, tgbotchatid, tgbotRuntime)

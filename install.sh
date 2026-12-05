@@ -1240,24 +1240,11 @@ config_after_install() {
             local config_inbound_domain="${XUI_INBOUND_DOMAIN:-}"
             local config_nginx="${XUI_NGINX:-false}"
             if [[ "$NONINTERACTIVE" != "1" ]]; then
-                local chosen_username chosen_password repeated_password
-                read -rp "Panel login [${config_username}]: " chosen_username
-                config_username="${chosen_username:-$config_username}"
-                if [[ -z "${XUI_PASSWORD:-}" ]]; then
-                    while true; do
-                        read -rsp "Panel password (empty generates a random password): " chosen_password
-                        printf '\n'
-                        [[ -n "$chosen_password" ]] || break
-                        read -rsp "Repeat panel password: " repeated_password
-                        printf '\n'
-                        if [[ "$chosen_password" == "$repeated_password" ]]; then config_password="$chosen_password"; break; fi
-                        echo "Passwords do not match."
-                    done
-                fi
                 echo ""
                 echo -e "${green}Panel domain:${plain} nginx takes HTTPS :443 and routes only this name to the panel;"
-                echo -e "other names on :443 go to the 443 front inbound you create later. Its DNS A record"
-                echo -e "must already point to ${server_ip:-this server}. Leave empty to keep the IP-based setup."
+                echo -e "other names on :443 go to the 443 front inbound. Its DNS A record must already"
+                echo -e "point to ${server_ip:-this server}. With a domain, the rest (subscription domain, login,"
+                echo -e "first 443 front) is set up in the browser. Leave empty to keep the IP-based setup."
                 read -rp "Panel domain (e.g. panel.example.com): " config_panel_domain
                 config_panel_domain="${config_panel_domain// /}"
                 config_panel_domain="${config_panel_domain,,}"
@@ -1265,6 +1252,21 @@ config_after_install() {
                     read -rp "ACME email for Let's Encrypt (optional): " XUI_ACME_EMAIL
                     XUI_ACME_EMAIL="${XUI_ACME_EMAIL// /}"
                     config_nginx=true
+                else
+                    local chosen_username chosen_password repeated_password
+                    read -rp "Panel login [${config_username}]: " chosen_username
+                    config_username="${chosen_username:-$config_username}"
+                    if [[ -z "${XUI_PASSWORD:-}" ]]; then
+                        while true; do
+                            read -rsp "Panel password (empty generates a random password): " chosen_password
+                            printf '\n'
+                            [[ -n "$chosen_password" ]] || break
+                            read -rsp "Repeat panel password: " repeated_password
+                            printf '\n'
+                            if [[ "$chosen_password" == "$repeated_password" ]]; then config_password="$chosen_password"; break; fi
+                            echo "Passwords do not match."
+                        done
+                    fi
                 fi
             fi
             config_sub_domain="${config_sub_domain:-$config_panel_domain}"
@@ -1422,11 +1424,20 @@ EOF
             echo -e "${yellow}Let's Encrypt now supports both domains and IP addresses!${plain}"
             echo ""
 
-            local config_public_port="$config_port" config_front_port=""
+            local config_public_port="$config_port" config_front_port="" config_setup_url=""
             if [[ -n "$config_panel_domain" ]] && deploy_panel_domain; then
                 SSL_SCHEME=https
                 SSL_HOST="$config_panel_domain"
                 if [[ "$config_nginx" == true ]]; then config_public_port=443; fi
+                if [[ "$NONINTERACTIVE" != "1" ]]; then
+                    local setup_token
+                    setup_token=$("${xui_folder}/x-ui" setting -setupToken 2> /dev/null | awk '/^setupToken: / {print $2}')
+                    if [[ -n "$setup_token" ]]; then
+                        config_setup_url="https://${config_panel_domain}/${config_webBasePath}/setup#${setup_token}"
+                    else
+                        echo -e "${yellow}Could not start the web setup; sign in with the credentials below.${plain}"
+                    fi
+                fi
             else
                 if [[ -n "$config_panel_domain" ]]; then
                     [[ "$NONINTERACTIVE" == "1" ]] && exit 1
@@ -1457,6 +1468,13 @@ EOF
             fi
             echo -e "${green}API Token:   ${config_apiToken}${plain}"
             echo -e "${green}═══════════════════════════════════════════${plain}"
+            if [[ -n "$config_setup_url" ]]; then
+                echo ""
+                echo -e "${green}Finish the setup in your browser (subscription domain, login, first 443 front):${plain}"
+                echo -e "  ${blue}${config_setup_url}${plain}"
+                echo -e "${yellow}The link works once and replaces the generated login above. Lost it? Run: x-ui setup${plain}"
+                echo ""
+            fi
             echo -e "${yellow}⚠ IMPORTANT: Save these credentials securely!${plain}"
             if [[ "$SSL_SCHEME" == "https" ]]; then
                 echo -e "${yellow}⚠ SSL Certificate: Enabled and configured${plain}"
@@ -1500,6 +1518,9 @@ EOF
             [[ "$db_choice" == "2" ]] && db_type_out="postgres"
             write_install_result "${config_username}" "${config_password}" "${config_public_port}" \
                 "${config_webBasePath}" "${SSL_SCHEME}" "${SSL_HOST}" "${config_apiToken}" "${db_type_out}"
+            if [[ -n "$config_setup_url" ]]; then
+                printf 'XUI_SETUP_URL=%q\n' "$config_setup_url" >> /etc/x-ui/install-result.env 2> /dev/null || true
+            fi
         else
             local config_webBasePath=$(gen_random_string 18)
             echo -e "${yellow}WebBasePath is missing or set to root. Generating a new one...${plain}"

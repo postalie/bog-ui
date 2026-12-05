@@ -125,7 +125,28 @@ confirm_restart() {
     fi
 }
 
-before_show_menu() {
+before_# setup_link restarts the first-run web setup and prints its one-time link.
+setup_link() {
+    local token settings base domain
+    token=$("${xui_folder}/x-ui" setting -setupToken 2> /dev/null | awk '/^setupToken: / {print $2}')
+    if [[ -z "$token" ]]; then
+        LOGE "Could not start the web setup."
+        return 1
+    fi
+    settings=$("${xui_folder}/x-ui" setting -show true 2> /dev/null)
+    base=$(awk '/^webBasePath:/ {sub(/^webBasePath: ?/, ""); print}' <<< "$settings")
+    domain=$(awk '/^webDomain:/ {print $2}' <<< "$settings")
+    base="/${base#/}"
+    base="${base%/}/"
+    echo -e "${green}Open this link once to finish the setup (the previous link stops working):${plain}"
+    if [[ -n "$domain" ]]; then
+        echo -e "  ${blue}https://${domain}${base}setup#${token}${plain}"
+    else
+        echo -e "  ${blue}<panel address>${base}setup#${token}${plain}"
+    fi
+}
+
+show_menu() {
     echo && echo -n -e "${yellow}Press enter to return to the main menu: ${plain}" && read -r temp
     show_menu
 }
@@ -3913,6 +3934,7 @@ show_usage() {
 |  ${blue}x-ui restart-xray${plain}          - Restart Xray                     │
 │  ${blue}x-ui status${plain}                - Current Status                   │
 │  ${blue}x-ui settings${plain}              - Current Settings                 │
+│  ${blue}x-ui setup${plain}                 - New link for the web setup       │
 │  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
 │  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
 │  ${blue}x-ui log${plain}                   - Check logs                       │
@@ -4089,6 +4111,9 @@ if [[ $# -gt 0 ]]; then
             ;;
         "settings")
             check_install 0 && check_config 0
+            ;;
+        "setup")
+            check_install 0 && setup_link
             ;;
         "enable")
             check_install 0 && enable 0

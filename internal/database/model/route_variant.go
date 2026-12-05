@@ -22,9 +22,9 @@ const (
 // RouteVariant is one route of a VLESS front: a client puts Route into its UUID's 3rd group,
 // which Xray zeroes before auth and exposes to routing as vlessRoute.
 type RouteVariant struct {
-	Route  int    `json:"route"`
-	Name   string `json:"name"`
-	Target string `json:"target"`
+	Route  int    `json:"route" example:"1"`
+	Name   string `json:"name" example:"Direct"`
+	Target string `json:"target" example:"outbound:direct"`
 }
 
 // ParseRouteVariants decodes the stored column; blank means no variants.

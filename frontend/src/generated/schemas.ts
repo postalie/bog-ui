@@ -5719,6 +5719,29 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "RouteVariant": {
+    "description": "RouteVariant is one route of a VLESS front: a client puts Route into its UUID's 3rd group,\nwhich Xray zeroes before auth and exposes to routing as vlessRoute.",
+    "properties": {
+      "name": {
+        "example": "Direct",
+        "type": "string"
+      },
+      "route": {
+        "example": 1,
+        "type": "integer"
+      },
+      "target": {
+        "example": "outbound:direct",
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "route",
+      "target"
+    ],
+    "type": "object"
+  },
   "ServerSettings": {
     "description": "ServerSettings is the \"server\" block of an AmneziaWG inbound's Settings\nJSON: the interface-level configuration shared by every client/peer. The\nlisten port is deliberately not duplicated here — it lives on the inbound\nrow itself (Inbound.Port), like every other protocol.",
     "properties": {
@@ -5884,6 +5907,141 @@ export const SCHEMAS: Record<string, unknown> = {
       "id",
       "key",
       "value"
+    ],
+    "type": "object"
+  },
+  "SetupFrontRequest": {
+    "description": "SetupFrontRequest describes the first 443 front: a VLESS REALITY inbound, optionally with a\nfirst client and route variants.",
+    "properties": {
+      "address": {
+        "example": "panel.example.com",
+        "type": "string"
+      },
+      "clientEmail": {
+        "example": "me",
+        "type": "string"
+      },
+      "routes": {
+        "items": {
+          "$ref": "#/components/schemas/RouteVariant"
+        },
+        "type": "array"
+      },
+      "serverName": {
+        "example": "www.microsoft.com",
+        "type": "string"
+      },
+      "target": {
+        "example": "www.microsoft.com:443",
+        "type": "string"
+      }
+    },
+    "required": [
+      "address",
+      "clientEmail",
+      "routes",
+      "serverName",
+      "target"
+    ],
+    "type": "object"
+  },
+  "SetupFrontResult": {
+    "description": "SetupFrontResult is the created front and, when a client was added, its subscription URL.",
+    "properties": {
+      "inboundId": {
+        "example": 1,
+        "type": "integer"
+      },
+      "subscriptionUrl": {
+        "example": "https://sub.example.com/sub/a1b2c3d4e5f6a7b8",
+        "type": "string"
+      },
+      "tag": {
+        "example": "in-28682-tcp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "inboundId",
+      "subscriptionUrl",
+      "tag"
+    ],
+    "type": "object"
+  },
+  "SetupState": {
+    "description": "SetupState is what the first-run wizard shows before each step.",
+    "properties": {
+      "balancers": {
+        "example": [],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "frontInboundId": {
+        "example": 0,
+        "type": "integer"
+      },
+      "nginxEnabled": {
+        "example": true,
+        "type": "boolean"
+      },
+      "nginxFrontPort": {
+        "example": 28682,
+        "type": "integer"
+      },
+      "outbounds": {
+        "example": [
+          "direct",
+          "blocked"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "panelDomain": {
+        "example": "panel.example.com",
+        "type": "string"
+      },
+      "publicIPv4": {
+        "example": "203.0.113.10",
+        "type": "string"
+      },
+      "publicIPv6": {
+        "example": "2001:db8::10",
+        "type": "string"
+      },
+      "realityTargets": {
+        "example": [
+          "www.microsoft.com:443"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "subDomain": {
+        "example": "sub.example.com",
+        "type": "string"
+      },
+      "username": {
+        "example": "admin",
+        "type": "string"
+      }
+    },
+    "required": [
+      "balancers",
+      "frontInboundId",
+      "nginxEnabled",
+      "nginxFrontPort",
+      "outbounds",
+      "panelDomain",
+      "publicIPv4",
+      "publicIPv6",
+      "realityTargets",
+      "subDomain",
+      "username"
     ],
     "type": "object"
   },

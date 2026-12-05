@@ -1375,6 +1375,13 @@ export const RealityWatchStatusSchema = z.object({
 });
 export type RealityWatchStatus = z.infer<typeof RealityWatchStatusSchema>;
 
+export const RouteVariantSchema = z.object({
+  name: z.string(),
+  route: z.number().int(),
+  target: z.string(),
+});
+export type RouteVariant = z.infer<typeof RouteVariantSchema>;
+
 export const ServerSettingsSchema = z.object({
   contentPaddingAddition: z.string().optional(),
   disableCookies: z.boolean(),
@@ -1423,6 +1430,37 @@ export const SettingSchema = z.object({
   value: z.string(),
 });
 export type Setting = z.infer<typeof SettingSchema>;
+
+export const SetupFrontRequestSchema = z.object({
+  address: z.string(),
+  clientEmail: z.string(),
+  routes: z.array(z.lazy(() => RouteVariantSchema)),
+  serverName: z.string(),
+  target: z.string(),
+});
+export type SetupFrontRequest = z.infer<typeof SetupFrontRequestSchema>;
+
+export const SetupFrontResultSchema = z.object({
+  inboundId: z.number().int(),
+  subscriptionUrl: z.string(),
+  tag: z.string(),
+});
+export type SetupFrontResult = z.infer<typeof SetupFrontResultSchema>;
+
+export const SetupStateSchema = z.object({
+  balancers: z.array(z.string()),
+  frontInboundId: z.number().int(),
+  nginxEnabled: z.boolean(),
+  nginxFrontPort: z.number().int(),
+  outbounds: z.array(z.string()),
+  panelDomain: z.string(),
+  publicIPv4: z.string(),
+  publicIPv6: z.string(),
+  realityTargets: z.array(z.string()),
+  subDomain: z.string(),
+  username: z.string(),
+});
+export type SetupState = z.infer<typeof SetupStateSchema>;
 
 export const SponsorSchema = z.object({
   enable: z.boolean().nullable().optional(),

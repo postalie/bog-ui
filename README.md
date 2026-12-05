@@ -66,6 +66,8 @@ To install the rolling **dev** build (latest per-commit pre-release from `main`,
 bash <(curl -Ls https://raw.githubusercontent.com/postalie/bog-ui/main/install.sh) dev-latest
 ```
 
+Give the installer a panel domain (its DNS record must point to the server) and it puts nginx on port 443 as an SNI router: that domain goes to the panel, every other name to the 443 front inbound. It then prints a one-time setup link; the browser finishes the rest: the subscription domain (or the panel's own), your login and password, and the first 443 front (VLESS + REALITY, optionally with routes by UUID). Lost the link? Run `x-ui setup` for a new one.
+
 During installation a random username, password, and access path are generated. After installation, run `x-ui` to open the management menu, where you can start/stop the service, view or reset your login credentials, manage SSL certificates, and more.
 
 Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.

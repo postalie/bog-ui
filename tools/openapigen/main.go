@@ -26,6 +26,7 @@ func run(root, outDir string) error {
 			StructAllow: setOf(
 				"User",
 				"Inbound",
+				"RouteVariant",
 				"FallbackParentInfo",
 				"OutboundTraffics",
 				"InboundClientIps",
@@ -134,6 +135,9 @@ func run(root, outDir string) error {
 				"NodeMutationRequest",
 				"NodeView",
 				"NodeCertFingerprint",
+				"SetupState",
+				"SetupFrontRequest",
+				"SetupFrontResult",
 				"ProbeResultUI",
 				"RealityScanResult",
 				"RealityWatchEntry",

@@ -239,6 +239,7 @@ export default defineConfig({
       input: {
         index: path.resolve(import.meta.dirname, 'index.html'),
         login: path.resolve(import.meta.dirname, 'login.html'),
+        setup: path.resolve(import.meta.dirname, 'setup.html'),
         subpage: path.resolve(import.meta.dirname, 'subpage.html'),
       },
       output: {

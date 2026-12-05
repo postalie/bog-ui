@@ -1473,6 +1473,11 @@ export const EXAMPLES: Record<string, unknown> = {
     ],
     "target": "old.example.com:443"
   },
+  "RouteVariant": {
+    "name": "Direct",
+    "route": 1,
+    "target": "outbound:direct"
+  },
   "ServerSettings": {
     "contentPaddingAddition": "",
     "disableCookies": false,
@@ -1517,6 +1522,42 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": 0,
     "key": "",
     "value": ""
+  },
+  "SetupFrontRequest": {
+    "address": "panel.example.com",
+    "clientEmail": "me",
+    "routes": [
+      {
+        "name": "Direct",
+        "route": 1,
+        "target": "outbound:direct"
+      }
+    ],
+    "serverName": "www.microsoft.com",
+    "target": "www.microsoft.com:443"
+  },
+  "SetupFrontResult": {
+    "inboundId": 1,
+    "subscriptionUrl": "https://sub.example.com/sub/a1b2c3d4e5f6a7b8",
+    "tag": "in-28682-tcp"
+  },
+  "SetupState": {
+    "balancers": [],
+    "frontInboundId": 0,
+    "nginxEnabled": true,
+    "nginxFrontPort": 28682,
+    "outbounds": [
+      "direct",
+      "blocked"
+    ],
+    "panelDomain": "panel.example.com",
+    "publicIPv4": "203.0.113.10",
+    "publicIPv6": "2001:db8::10",
+    "realityTargets": [
+      "www.microsoft.com:443"
+    ],
+    "subDomain": "sub.example.com",
+    "username": "admin"
   },
   "Sponsor": {
     "enable": true,

@@ -5745,6 +5745,29 @@
         ],
         "type": "object"
       },
+      "RouteVariant": {
+        "description": "RouteVariant is one route of a VLESS front: a client puts Route into its UUID's 3rd group,\nwhich Xray zeroes before auth and exposes to routing as vlessRoute.",
+        "properties": {
+          "name": {
+            "example": "Direct",
+            "type": "string"
+          },
+          "route": {
+            "example": 1,
+            "type": "integer"
+          },
+          "target": {
+            "example": "outbound:direct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "route",
+          "target"
+        ],
+        "type": "object"
+      },
       "ServerSettings": {
         "description": "ServerSettings is the \"server\" block of an AmneziaWG inbound's Settings\nJSON: the interface-level configuration shared by every client/peer. The\nlisten port is deliberately not duplicated here — it lives on the inbound\nrow itself (Inbound.Port), like every other protocol.",
         "properties": {
@@ -5910,6 +5933,141 @@
           "id",
           "key",
           "value"
+        ],
+        "type": "object"
+      },
+      "SetupFrontRequest": {
+        "description": "SetupFrontRequest describes the first 443 front: a VLESS REALITY inbound, optionally with a\nfirst client and route variants.",
+        "properties": {
+          "address": {
+            "example": "panel.example.com",
+            "type": "string"
+          },
+          "clientEmail": {
+            "example": "me",
+            "type": "string"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteVariant"
+            },
+            "type": "array"
+          },
+          "serverName": {
+            "example": "www.microsoft.com",
+            "type": "string"
+          },
+          "target": {
+            "example": "www.microsoft.com:443",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "clientEmail",
+          "routes",
+          "serverName",
+          "target"
+        ],
+        "type": "object"
+      },
+      "SetupFrontResult": {
+        "description": "SetupFrontResult is the created front and, when a client was added, its subscription URL.",
+        "properties": {
+          "inboundId": {
+            "example": 1,
+            "type": "integer"
+          },
+          "subscriptionUrl": {
+            "example": "https://sub.example.com/sub/a1b2c3d4e5f6a7b8",
+            "type": "string"
+          },
+          "tag": {
+            "example": "in-28682-tcp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "inboundId",
+          "subscriptionUrl",
+          "tag"
+        ],
+        "type": "object"
+      },
+      "SetupState": {
+        "description": "SetupState is what the first-run wizard shows before each step.",
+        "properties": {
+          "balancers": {
+            "example": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "frontInboundId": {
+            "example": 0,
+            "type": "integer"
+          },
+          "nginxEnabled": {
+            "example": true,
+            "type": "boolean"
+          },
+          "nginxFrontPort": {
+            "example": 28682,
+            "type": "integer"
+          },
+          "outbounds": {
+            "example": [
+              "direct",
+              "blocked"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "panelDomain": {
+            "example": "panel.example.com",
+            "type": "string"
+          },
+          "publicIPv4": {
+            "example": "203.0.113.10",
+            "type": "string"
+          },
+          "publicIPv6": {
+            "example": "2001:db8::10",
+            "type": "string"
+          },
+          "realityTargets": {
+            "example": [
+              "www.microsoft.com:443"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "subDomain": {
+            "example": "sub.example.com",
+            "type": "string"
+          },
+          "username": {
+            "example": "admin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "balancers",
+          "frontInboundId",
+          "nginxEnabled",
+          "nginxFrontPort",
+          "outbounds",
+          "panelDomain",
+          "publicIPv4",
+          "publicIPv6",
+          "realityTargets",
+          "subDomain",
+          "username"
         ],
         "type": "object"
       },
@@ -6872,6 +7030,337 @@
             }
           }
         }
+      }
+    },
+    "/setup": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Public. Serves the first-run setup page while a setup started by the installer (or `x-ui setup`) is pending; otherwise redirects to the login page. The one-time token travels in the URL fragment.",
+        "operationId": "get_setup",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/setup/api/status": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup only, authorized by the X-Setup-Token header instead of a session: what the wizard shows (domains, nginx front port, public IPs, REALITY target suggestions, routing targets, an existing 443 front). A refused token answers success=false with obj.badToken or obj.completed.",
+        "operationId": "post_setup_api_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/SetupState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "balancers": [],
+                    "frontInboundId": 0,
+                    "nginxEnabled": true,
+                    "nginxFrontPort": 28682,
+                    "outbounds": [
+                      "direct",
+                      "blocked"
+                    ],
+                    "panelDomain": "panel.example.com",
+                    "publicIPv4": "203.0.113.10",
+                    "publicIPv6": "2001:db8::10",
+                    "realityTargets": [
+                      "www.microsoft.com:443"
+                    ],
+                    "subDomain": "sub.example.com",
+                    "username": "admin"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/setup/api/subDomain": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at the panel domain when it is empty, through the same deployment job as /panel/api/server/deployment.",
+        "operationId": "post_setup_api_subDomain",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "domain": "sub.example.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/setup/api/job/{id}": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). State of a deployment job started by /setup/api/subDomain.",
+        "operationId": "get_setup_api_job_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/setup/api/credentials": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). Replace the generated admin login: username (1-256 bytes) and password (8-128 characters).",
+        "operationId": "post_setup_api_credentials",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "username": "admin",
+                "password": "correct horse battery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/setup/api/front": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). Create the first 443 front: a VLESS REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.",
+        "operationId": "post_setup_api_front",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupFrontRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/SetupFrontResult"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "inboundId": 1,
+                    "subscriptionUrl": "https://sub.example.com/sub/a1b2c3d4e5f6a7b8",
+                    "tag": "in-28682-tcp"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/setup/api/finish": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when a domain changed and the panel restarts to apply it.",
+        "operationId": "post_setup_api_finish",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "username": "admin",
+                    "restarting": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/getTwoFactorEnable": {

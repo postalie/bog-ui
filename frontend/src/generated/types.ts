@@ -1286,6 +1286,12 @@ export interface RealityWatchStatus {
   target: string;
 }
 
+export interface RouteVariant {
+  name: string;
+  route: number;
+  target: string;
+}
+
 export interface ServerSettings {
   contentPaddingAddition?: string;
   disableCookies: boolean;
@@ -1331,6 +1337,34 @@ export interface Setting {
   id: number;
   key: string;
   value: string;
+}
+
+export interface SetupFrontRequest {
+  address: string;
+  clientEmail: string;
+  routes: RouteVariant[];
+  serverName: string;
+  target: string;
+}
+
+export interface SetupFrontResult {
+  inboundId: number;
+  subscriptionUrl: string;
+  tag: string;
+}
+
+export interface SetupState {
+  balancers: string[];
+  frontInboundId: number;
+  nginxEnabled: boolean;
+  nginxFrontPort: number;
+  outbounds: string[];
+  panelDomain: string;
+  publicIPv4: string;
+  publicIPv6: string;
+  realityTargets: string[];
+  subDomain: string;
+  username: string;
 }
 
 export interface Sponsor {

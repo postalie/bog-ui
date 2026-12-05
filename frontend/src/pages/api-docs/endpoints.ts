@@ -217,6 +217,64 @@ export const sections: readonly Section[] = [
         responseSchema: 'SponsorList',
       },
       {
+        method: 'GET',
+        path: '/setup',
+        summary:
+          'Public. Serves the first-run setup page while a setup started by the installer (or `x-ui setup`) is pending; otherwise redirects to the login page. The one-time token travels in the URL fragment.',
+        security: [],
+      },
+      {
+        method: 'POST',
+        path: '/setup/api/status',
+        summary:
+          'First-run setup only, authorized by the X-Setup-Token header instead of a session: what the wizard shows (domains, nginx front port, public IPs, REALITY target suggestions, routing targets, an existing 443 front). A refused token answers success=false with obj.badToken or obj.completed.',
+        responseSchema: 'SetupState',
+        security: [],
+      },
+      {
+        method: 'POST',
+        path: '/setup/api/subDomain',
+        summary:
+          'First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at the panel domain when it is empty, through the same deployment job as /panel/api/server/deployment.',
+        body: '{\n  "domain": "sub.example.com"\n}',
+        responseSchema: 'DeploymentJob',
+        security: [],
+      },
+      {
+        method: 'GET',
+        path: '/setup/api/job/:id',
+        summary:
+          'First-run setup (X-Setup-Token). State of a deployment job started by /setup/api/subDomain.',
+        responseSchema: 'DeploymentJob',
+        security: [],
+      },
+      {
+        method: 'POST',
+        path: '/setup/api/credentials',
+        summary:
+          'First-run setup (X-Setup-Token). Replace the generated admin login: username (1-256 bytes) and password (8-128 characters).',
+        body: '{\n  "username": "admin",\n  "password": "correct horse battery"\n}',
+        security: [],
+      },
+      {
+        method: 'POST',
+        path: '/setup/api/front',
+        summary:
+          'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.',
+        requestSchema: { $ref: '#/components/schemas/SetupFrontRequest' },
+        responseSchema: 'SetupFrontResult',
+        security: [],
+      },
+      {
+        method: 'POST',
+        path: '/setup/api/finish',
+        summary:
+          'First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when a domain changed and the panel restarts to apply it.',
+        response:
+          '{\n  "success": true,\n  "obj": {\n    "username": "admin",\n    "restarting": false\n  }\n}',
+        security: [],
+      },
+      {
         method: 'POST',
         path: '/getTwoFactorEnable',
         summary:

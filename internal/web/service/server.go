@@ -693,6 +693,12 @@ func (s *ServerService) resolvePublicIPsInBackground() <-chan struct{} {
 	return done
 }
 
+// PublicAddresses returns this server's public IPv4 and IPv6, detecting them first if needed.
+func (s *ServerService) PublicAddresses() (ipv4 string, ipv6 string) {
+	s.resolvePublicIPs()
+	return s.publicIPs()
+}
+
 func (s *ServerService) publicIPs() (ipv4 string, ipv6 string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
