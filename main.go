@@ -297,6 +297,20 @@ func showSetting(show bool) {
 		fmt.Println("hasDefaultCredential:", hasDefaultCredential)
 		fmt.Println("port:", port)
 		fmt.Println("webBasePath:", webBasePath)
+
+		// Errors go to stderr: install.sh/update.sh abort on a stdout "get ... failed" line.
+		subEnable, err := settingService.GetSubEnable()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "warning: cannot read subEnable:", err)
+		} else {
+			fmt.Println("subEnable:", subEnable)
+		}
+		subPort, err := settingService.GetSubPort()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "warning: cannot read subPort:", err)
+		} else {
+			fmt.Println("subPort:", subPort)
+		}
 	}
 }
 

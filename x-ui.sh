@@ -484,6 +484,7 @@ reset_config() {
     fi
     ${xui_folder}/x-ui setting -reset
     echo -e "All panel settings have been reset to default."
+    reapply_panel_firewall_rules_if_active
     restart
 }
 
@@ -603,6 +604,7 @@ set_port() {
             before_show_menu
             return
         fi
+        reapply_panel_firewall_rules_if_active
         echo -e "The port is set, Please restart the panel now, and use the new port ${green}${port}${plain} to access web panel"
         confirm_restart
     fi
@@ -1165,7 +1167,7 @@ firewall_menu() {
             firewall_menu
             ;;
         5)
-            ufw enable
+            enable_firewall
             firewall_menu
             ;;
         6)
@@ -1183,6 +1185,79 @@ firewall_menu() {
     esac
 }
 
+# Prints "<webPort> <subEnable> <subPort>" from the installed panel; "-" marks
+# a value it cannot read (getter failure, missing line, or out-of-range port).
+read_panel_firewall_ports() {
+    local settings
+    settings=$("${xui_folder}/x-ui" setting -show true 2>/dev/null) || settings=""
+    awk '
+        /^(Database initialization failed:|get .* failed, error info:)/ { failed = 1 }
+        /^port: [0-9]+$/ { ports++; port = $2 }
+        /^subEnable: (true|false)$/ { subEnables++; subEnable = $2 }
+        /^subPort: [0-9]+$/ { subPorts++; subPort = $2 }
+        function valid(p) { return p >= 1 && p <= 65535 }
+        END {
+            if (failed || ports != 1 || !valid(port)) port = "-"
+            if (subEnables != 1) subEnable = "-"
+            if (subPorts != 1 || !valid(subPort)) subPort = "-"
+            print port, subEnable, subPort
+        }
+    ' <<< "$settings"
+}
+
+# Prints the TCP ports sshd listens on, one per line; empty when it cannot tell.
+read_sshd_ports() {
+    local ports
+    ports=$(sshd -T 2> /dev/null | awk '$1 == "port" && $2 ~ /^[0-9]+$/ {print $2}')
+    if [[ -z "$ports" ]]; then
+        ports=$(cat /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2> /dev/null |
+            awk 'tolower($1) == "port" && $2 ~ /^[0-9]+$/ {print $2}')
+    fi
+    [[ -n "$ports" ]] && sort -un <<< "$ports"
+}
+
+# Allows ssh, http/https and the panel's current web and subscription ports.
+# ufw allow is idempotent, so this is safe to re-run on an active firewall.
+apply_panel_firewall_rules() {
+    local ssh_port
+    ufw allow ssh
+    for ssh_port in $(read_sshd_ports); do
+        [[ "$ssh_port" == "22" ]] || ufw allow "${ssh_port}/tcp" # sshd port
+    done
+    ufw allow http
+    ufw allow https
+    local web_port sub_enable sub_port
+    read -r web_port sub_enable sub_port < <(read_panel_firewall_ports)
+    if [[ "$web_port" == "-" ]]; then
+        web_port=2053
+        echo -e "${yellow}Could not read the panel port from x-ui settings; opening the default ${web_port}/tcp. Check it with 'x-ui settings' and open the real port if it differs.${plain}"
+    fi
+    ufw allow "${web_port}/tcp" # panel web port
+    if [[ "$sub_enable" == "false" ]]; then
+        echo "Subscription server is disabled; not opening a subscription port."
+    else
+        if [[ "$sub_port" == "-" ]]; then
+            sub_port=2096
+            echo -e "${yellow}Could not read the subscription port from x-ui settings; opening the default ${sub_port}/tcp.${plain}"
+        fi
+        if [[ "$sub_port" != "$web_port" ]]; then
+            ufw allow "${sub_port}/tcp" # subscription port
+        fi
+    fi
+}
+
+ufw_is_active() {
+    command -v ufw &> /dev/null && ufw status 2> /dev/null | grep -q "Status: active"
+}
+
+# Called after the panel or subscription port changes: an active ufw would
+# otherwise block the new port. Old ports are left open on purpose.
+reapply_panel_firewall_rules_if_active() {
+    ufw_is_active || return 0
+    echo "ufw firewall is active; opening the ssh, panel and subscription ports..."
+    apply_panel_firewall_rules
+}
+
 install_firewall() {
     if ! command -v ufw &> /dev/null; then
         echo "ufw firewall is not installed. Installing now..."
@@ -1192,21 +1267,25 @@ install_firewall() {
         echo "ufw firewall is already installed"
     fi
 
-    # Check if the firewall is inactive
-    if ufw status | grep -q "Status: active"; then
-        echo "Firewall is already active"
+    # Rules are (re)applied on an active firewall too, so a box locked out by an
+    # earlier install or a later port change is repaired by re-running this.
+    if ufw_is_active; then
+        apply_panel_firewall_rules
+        echo "Firewall is already active; the ssh, panel and subscription rules were (re)applied."
     else
         echo "Activating firewall..."
-        # Open the necessary ports
-        ufw allow ssh
-        ufw allow http
-        ufw allow https
-        ufw allow 2053/tcp #webPort
-        ufw allow 2096/tcp #subport
-
-        # Enable the firewall
+        apply_panel_firewall_rules
         ufw --force enable
     fi
+}
+
+enable_firewall() {
+    if ! command -v ufw &> /dev/null; then
+        echo -e "${red}ufw firewall is not installed. Use option 1 to install it.${plain}"
+        return 1
+    fi
+    apply_panel_firewall_rules
+    ufw enable
 }
 
 open_ports() {
@@ -1781,14 +1860,15 @@ ssl_cert_issue_for_ip() {
     # Reload command - restarts panel after renewal
     local reloadCmd="systemctl restart x-ui 2>/dev/null || rc-service x-ui restart 2>/dev/null"
 
-    # issue the certificate for IP with shortlived profile
+    # issue the certificate for IP with shortlived profile. --days 3 renews ~2 days into
+    # the ~160h lifetime, before the panel warns at a third left (update.sh migrates --days 6).
     ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force
     ~/.acme.sh/acme.sh --issue \
         ${domain_args} \
         --standalone \
         --server letsencrypt \
         --certificate-profile shortlived \
-        --days 6 \
+        --days 3 \
         --httpport ${WebPort} \
         --force
 

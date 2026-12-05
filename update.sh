@@ -267,6 +267,53 @@ setup_fail2ban() {
     return 0
 }
 
+# Shortlived IP certs used to be issued with --days 6, renewing with under two days
+# left and tripping the panel's expiry warning. Best effort: never fails the update.
+migrate_shortlived_ip_cert_renewal() {
+    local acme_home=~/.acme.sh conf dir name tmp
+    [[ -d "${acme_home}" ]] || return 0
+    for conf in "${acme_home}"/*/*.conf; do
+        [[ -f "${conf}" ]] || continue
+        dir=$(basename "$(dirname "${conf}")")
+        name=$(basename "${conf}" .conf)
+        [[ "${dir}" == "${name}" || "${dir}" == "${name}_ecc" ]] || continue
+        # Only certs this panel issued: install.sh and x-ui.sh install them to /root/cert/ip.
+        [[ "$(_acme_conf_value "${conf}" Le_Certificate_Profile)" == "shortlived" ]] || continue
+        [[ "$(_acme_conf_value "${conf}" Le_RenewalDays)" == "6" ]] || continue
+        [[ "$(_acme_conf_value "${conf}" Le_RealFullChainPath)" == "/root/cert/ip/fullchain.pem" ]] || continue
+
+        local sed_args=(-e "s/^Le_RenewalDays=.*/Le_RenewalDays='3'/")
+        local created next next_str=""
+        created=$(_acme_conf_value "${conf}" Le_CertCreateTime)
+        next=$(_acme_conf_value "${conf}" Le_NextRenewTime)
+        if [[ "${created}" =~ ^[0-9]+$ ]]; then
+            # acme.sh schedules created + days - 1 day; an earlier (ARI) time is kept.
+            local new_next=$((created + 2 * 86400))
+            if [[ ! "${next}" =~ ^[0-9]+$ ]] || ((new_next < next)); then
+                next_str=$(date -u -d "@${new_next}" "+%Y-%m-%dT%H:%M:%SZ" 2> /dev/null)
+                if [[ -n "${next_str}" ]]; then
+                    sed_args+=(-e "s/^Le_NextRenewTime=.*/Le_NextRenewTime='${new_next}'/")
+                    sed_args+=(-e "s/^Le_NextRenewTimeStr=.*/Le_NextRenewTimeStr='${next_str}'/")
+                fi
+            fi
+        fi
+
+        tmp="${conf}.tmp.$$"
+        if sed "${sed_args[@]}" "${conf}" 2> /dev/null > "${tmp}" && chmod 600 "${tmp}" 2> /dev/null && mv -f "${tmp}" "${conf}" 2> /dev/null; then
+            echo -e "${green}IP certificate ${name}: acme.sh renewal changed from --days 6 to --days 3${next_str:+ (next renewal: ${next_str})}.${plain}"
+        else
+            rm -f "${tmp}" 2> /dev/null
+            echo -e "${yellow}Could not update the renewal interval of IP certificate ${name} in ${conf}; reissue it from the x-ui menu (SSL Certificate Management) to fix it.${plain}"
+        fi
+    done
+    return 0
+}
+
+# Prints a key's value from an acme.sh conf, which saves values as KEY='value'.
+_acme_conf_value() {
+    sed -n "s/^$2=//p" "$1" 2> /dev/null | head -n 1 | sed "s/^'\(.*\)'\$/\1/"
+}
+
 # The hardened unit makes /usr, /boot, /efi and /etc read-only. The panel's own
 # updater is expected to escape that sandbox by running this script through a
 # transient systemd-run unit; when systemd-run is unavailable it starts this
@@ -753,6 +800,7 @@ update_x-ui() {
     fi
 
     config_after_update
+    migrate_shortlived_ip_cert_renewal
 
     echo -e "${green}x-ui ${tag_version}${plain} updating finished, it is running now..."
     echo -e ""

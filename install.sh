@@ -649,7 +649,8 @@ setup_ip_certificate() {
         fi
     done
 
-    # Issue certificate with shortlived profile
+    # Issue certificate with shortlived profile. --days 3 renews ~2 days into the
+    # ~160h lifetime, before the panel warns at a third left (update.sh migrates --days 6).
     echo -e "${green}Issuing IP certificate for ${ipv4}...${plain}"
     ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force > /dev/null 2>&1
     [[ -n "${XUI_ACME_EMAIL:-}" ]] && ~/.acme.sh/acme.sh --register-account -m "${XUI_ACME_EMAIL}" > /dev/null 2>&1
@@ -659,7 +660,7 @@ setup_ip_certificate() {
         --standalone \
         --server letsencrypt \
         --certificate-profile shortlived \
-        --days 6 \
+        --days 3 \
         --httpport ${WebPort} \
         --force
 
