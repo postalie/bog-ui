@@ -31,19 +31,34 @@ import time
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 
 # Paste the subscription link here once and the script needs no arguments or input at all.
 SUBSCRIPTION = ""
+# A copy of the subscription the script writes into itself (bog_netdiag_ready.py) for networks that block the link.
+EMBEDDED = ""
 
-VERSION = "1.1"
+VERSION = "1.2"
 UA = "bog-netdiag/" + VERSION
 
 # Direct control targets: a Russian site (should always work), a foreign hosting provider (what
 # TSPU throttles), and a CDN; the proxy tests fetch the same kinds of resources through each location.
-CONTROL_RU_SMALL = "https://ya.ru/"
-CONTROL_RU_LARGE = "https://mirror.yandex.ru/ubuntu/ls-lR.gz"
 CONTROL_FOREIGN_LARGE = "https://fsn1-speed.hetzner.com/100MB.bin"
 CONTROL_CDN_LARGE = "https://speed.cloudflare.com/__down?bytes=3000000"
+# (kind, label, url, bytes to read). ru-cloud answers tell where a bridge server could live.
+CONTROLS = [
+    ("ru", "российский сайт ya.ru", "https://ya.ru/", 300_000),
+    ("ru", "российский файл mirror.yandex.ru", "https://mirror.yandex.ru/ubuntu/ls-lR.gz", 2_000_000),
+    ("ru-cloud", "Яндекс Облако (storage.yandexcloud.net)", "https://storage.yandexcloud.net/", 100_000),
+    ("ru-cloud", "VK Cloud (hb.vkcs.cloud)", "https://hb.vkcs.cloud/", 100_000),
+    ("foreign", "Hetzner Германия", CONTROL_FOREIGN_LARGE, 2_000_000),
+    ("foreign", "Hetzner Финляндия", "https://hel1-speed.hetzner.com/100MB.bin", 2_000_000),
+    ("foreign", "OVH Франция", "https://proof.ovh.net/files/10Mb.dat", 2_000_000),
+    ("foreign", "DigitalOcean Нидерланды", "https://speedtest-ams2.digitalocean.com/10mb.test", 2_000_000),
+    ("cdn", "Cloudflare", CONTROL_CDN_LARGE, 2_000_000),
+    ("cdn", "GitHub", "https://github.com/", 300_000),
+]
+NEUTRAL_SNIS = ["ya.ru", "www.microsoft.com"]
 PROXY_SMALL = ["http://www.gstatic.com/generate_204", "https://www.google.com/generate_204"]
 PROXY_MEDIUM = "https://speed.cloudflare.com/__down?bytes=262144"
 PROXY_LARGE = [CONTROL_FOREIGN_LARGE, CONTROL_CDN_LARGE]
@@ -331,8 +346,9 @@ def tls_probe(ip, port, sni, verify=True, timeout=8):
 def stage_tls(ip, port, sni, security):
     if security not in ("tls", "reality"):
         info(f"шифрование «{security or 'none'}»: TLS-этап пропущен")
-        return True
+        return "ok"
     label = "REALITY (маскировка под " + sni + ")" if security == "reality" else "TLS"
+    cert_problem = False
     try:
         r = tls_probe(ip, port, sni, verify=True)
         ok(f"{label}: рукопожатие {r['ms']:.0f} мс, {r['version']}, ALPN {r['alpn']}, сертификат {r['subject'] or sni} до {r['until']}")
@@ -340,21 +356,31 @@ def stage_tls(ip, port, sni, security):
     except ssl.SSLCertVerificationError as e:
         bad(f"{label}: сертификат не принимается: {e.verify_message} — клиент с проверкой сертификата не подключится")
         passed = False
+        cert_problem = True
     except ssl.SSLError as e:
         bad(f"{label}: TLS оборвался: {e} — сброс посреди рукопожатия часто означает блокировку по SNI")
         passed = False
     except OSError as e:
         bad(f"{label}: {type(e).__name__}: {e}")
         passed = False
-    # The same IP with a neutral name: if only our SNI fails, the filter keys on the name.
-    try:
-        r = tls_probe(ip, port, "www.microsoft.com", verify=False)
-        info(f"тот же IP с нейтральным SNI www.microsoft.com: рукопожатие проходит ({r['ms']:.0f} мс)")
-        if not passed:
-            warn("с нашим SNI не проходит, с нейтральным проходит → фильтр по имени домена (SNI)")
-    except Exception as e:
-        info(f"тот же IP с нейтральным SNI: {type(e).__name__} {e}")
-    return passed
+    # The same IP with neutral names: if only our SNI fails, the filter keys on the name.
+    neutral_ok = False
+    for name in NEUTRAL_SNIS:
+        try:
+            r = tls_probe(ip, port, name, verify=False)
+            info(f"тот же IP с именем {name}: рукопожатие проходит ({r['ms']:.0f} мс)")
+            neutral_ok = True
+        except Exception as e:
+            info(f"тот же IP с именем {name}: {type(e).__name__} {e}")
+    if passed:
+        return "ok"
+    if neutral_ok:
+        warn("с нашим именем не проходит, с нейтральным проходит → фильтр по имени домена (SNI)")
+        return "sni"
+    if cert_problem:
+        return "cert"
+    warn("TLS не проходит ни с каким именем → блокировка по IP-адресу сервера")
+    return "ip"
 
 
 # ---------------------------------------------------------------- subscription → Xray configs
@@ -523,9 +549,18 @@ def find_xray(explicit):
         say(f"  Xray {release.get('tag_name', '')} готов: {here}")
         return here
     except Exception as e:
-        warn(f"не удалось скачать Xray ({type(e).__name__}: {e}); тесты трафика через VPN будут пропущены")
-        warn("можно скачать Xray вручную и указать путь: --xray /путь/к/xray")
-        return None
+        warn(f"не удалось скачать Xray с GitHub ({type(e).__name__}: {e})")
+    if shutil.which("pkg"):
+        say("  пробую поставить Xray из репозитория Termux (pkg install xray)…")
+        try:
+            subprocess.run(["pkg", "install", "-y", "xray"], timeout=300, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+        if shutil.which("xray"):
+            say(f"  Xray готов: {shutil.which('xray')}")
+            return shutil.which("xray")
+    warn("Xray недоступен — тесты трафика через VPN будут пропущены (можно указать путь: --xray /путь/к/xray)")
+    return None
 
 
 class XrayRun:
@@ -602,23 +637,63 @@ def network_info():
         info(f"оператор: {d.get('isp')} ({d.get('as')}), мобильная сеть: {'да' if d.get('mobile') else 'нет'}")
         return d
     except Exception as e:
-        warn(f"не удалось узнать оператора ({type(e).__name__})")
+        warn(f"ip-api.com недоступен ({type(e).__name__}) — сам по себе это зарубежный хостинг")
+    try:
+        req = urllib.request.Request("https://www.cloudflare.com/cdn-cgi/trace", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            d = dict(line.split("=", 1) for line in resp.read().decode().splitlines() if "=" in line)
+        ok(f"внешний IP {mask_ip(d.get('ip', ''))}, страна {d.get('loc')} (по Cloudflare; оператора спросите у владельца телефона)")
+        return {"query": d.get("ip"), "country": d.get("loc")}
+    except Exception as e:
+        warn(f"не удалось узнать внешний IP ({type(e).__name__})")
         return {}
+
+
+def tls_dead(r):
+    """TCP opened but the TLS handshake never finished: the filter acts after the ClientHello."""
+    return not r.ok and r.t_connect is not None and r.t_tls is None
+
+
+def sni_test(host, port=443):
+    """Retries a host whose TLS died with neutral names; returns 'sni', 'ip' or None when unknown."""
+    try:
+        ip = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4][0]
+    except OSError:
+        return None
+    passed = []
+    for name in NEUTRAL_SNIS:
+        try:
+            r = tls_probe(ip, port, name, verify=False, timeout=8)
+            info(f"  {host} ({mask_ip(ip)}) с именем {name}: рукопожатие проходит ({r['ms']:.0f} мс)")
+            passed.append(name)
+        except Exception as e:
+            info(f"  {host} ({mask_ip(ip)}) с именем {name}: тоже не проходит ({type(e).__name__})")
+    if passed:
+        warn(f"  с подменённым именем проходит → фильтр по имени домена (SNI), а не по IP")
+        return "sni"
+    warn("  не проходит ни с каким именем → блокировка по IP-адресу (подсети хостингов / белый список)")
+    return "ip"
 
 
 def controls():
     section("2. Контроль без VPN: что режет сама сеть")
-    results = {}
-    for label, url, size in [("российский сайт (ya.ru)", CONTROL_RU_SMALL, 300_000),
-                             ("российский файл (mirror.yandex.ru)", CONTROL_RU_LARGE, 2_000_000),
-                             ("зарубежный хостинг Hetzner (как наши серверы)", CONTROL_FOREIGN_LARGE, 2_000_000),
-                             ("Cloudflare", CONTROL_CDN_LARGE, 2_000_000)]:
-        r = fetch(url, max_bytes=size, timeout=15, stall=8)
-        results[label] = r
-        (ok if r.ok else bad)(f"{label}: {r.describe()}")
+    results = {"items": [], "sni": None}
+    for kind, label, url, size in CONTROLS:
+        r = fetch(url, max_bytes=size, timeout=12, stall=8)
+        results["items"].append((kind, label, r))
+        reachable = r.ok or (kind == "ru-cloud" and r.status is not None)
+        (ok if reachable else bad)(f"{label}: {r.describe()}")
         if freeze_verdict(r):
             warn(freeze_verdict(r))
+        elif tls_dead(r):
+            warn("TCP соединился, а TLS-рукопожатие заглохло — трафик режут сразу после ClientHello")
+            if kind == "foreign" and results["sni"] is None:
+                results["sni"] = sni_test(urllib.parse.urlsplit(url).hostname)
     return results
+
+
+def control_kind(ctrl, kind):
+    return [(label, r) for k, label, r in ctrl["items"] if k == kind]
 
 
 def test_location(index, total, remark, config, xray, quick):
@@ -641,7 +716,8 @@ def test_location(index, total, remark, config, xray, quick):
         if not tcp_ok:
             continue
         say("  — TLS")
-        report["stages"]["tls"] = stage_tls(ips[0], ep["port"], ep["sni"], ep["security"])
+        report["tls_reason"] = stage_tls(ips[0], ep["port"], ep["sni"], ep["security"])
+        report["stages"]["tls"] = report["tls_reason"] == "ok"
     say("  — Трафик через VPN (Xray)")
     if not xray:
         warn("Xray недоступен — этап пропущен")
@@ -690,18 +766,49 @@ def test_location(index, total, remark, config, xray, quick):
     return report
 
 
+def network_summary(ctrl):
+    ru = control_kind(ctrl, "ru")
+    clouds = control_kind(ctrl, "ru-cloud")
+    foreign = control_kind(ctrl, "foreign")
+    cdn = control_kind(ctrl, "cdn")
+    ru_ok = any(r.ok for _, r in ru)
+    foreign_ok = [label for label, r in foreign if r.ok]
+    foreign_dead = [label for label, r in foreign if tls_dead(r)]
+    foreign_frozen = [label for label, r in foreign if freeze_verdict(r)]
+    cdn_ok = [label for label, r in cdn if r.ok]
+    clouds_ok = [label for label, r in clouds if r.status is not None]
+    if not ru_ok:
+        bad("Не открываются даже российские сайты — интернет на устройстве не работает или очень плохой.")
+        return
+    if len(foreign_ok) == len(foreign) and foreign:
+        ok("Сеть без VPN работает нормально: зарубежные хостинги открываются, оператор их не режет.")
+        info("Если VPN при этом не работает — смотрите вывод по локациям ниже.")
+        return
+    if foreign_dead:
+        warn(f"Оператор режет зарубежные хостинги ({', '.join(foreign_dead)}): TCP открывается, TLS-рукопожатие глохнет.")
+    if foreign_frozen:
+        warn(f"Соединения с зарубежными хостингами ({', '.join(foreign_frozen)}) замирают на ~16 КБ — заморозка ТСПУ.")
+    if foreign_ok:
+        info(f"при этом открываются: {', '.join(foreign_ok)}")
+    if ctrl["sni"] == "ip":
+        warn("Подмена имени не помогает → фильтр по IP-адресам: похоже на режим «белых списков» на мобильной сети.")
+        info("Так серверы на Hetzner/OVH/DigitalOcean и подобных не заработают ни с каким протоколом напрямую.")
+    elif ctrl["sni"] == "sni":
+        warn("С чужим именем рукопожатие проходит → фильтр по SNI: помогает REALITY с разрешённым именем.")
+    if cdn_ok:
+        ok(f"Работают: {', '.join(cdn_ok)} → вариант: пустить VPN через Cloudflare (домен за Cloudflare + XHTTP/WebSocket).")
+    if clouds_ok:
+        ok(f"Доступны российские облака: {', '.join(clouds_ok)} → вариант: входной сервер там, мост на зарубежную ноду.")
+    else:
+        warn("Российские облака не ответили — для моста их нужно проверить отдельно.")
+
+
 def summary(net, ctrl, reports):
     section("4. Вывод")
-    foreign = ctrl.get("зарубежный хостинг Hetzner (как наши серверы)")
-    ru = ctrl.get("российский файл (mirror.yandex.ru)")
-    network_freezes_foreign = bool(foreign and freeze_verdict(foreign)) and bool(ru and ru.ok)
-    if network_freezes_foreign:
-        warn("Сеть сама замораживает соединения с зарубежными хостингами (Hetzner завис, российский файл скачался).")
-        info("Это фильтрация оператора (ТСПУ), не ошибка серверов. Помогает вход через российский сервер (мост)")
-        info("или транспорт, дробящий трафик на короткие соединения (XHTTP), иногда — фрагментация TLS в клиенте.")
-    elif not reports:
-        bad_ctrl = [label for label, r in ctrl.items() if not r.ok]
-        (warn if bad_ctrl else ok)("без VPN не прошло: " + ", ".join(bad_ctrl) if bad_ctrl else "сеть без VPN работает нормально")
+    network_summary(ctrl)
+    if reports:
+        say("")
+        say("  По локациям:")
     for rep in reports:
         st = rep["stages"]
         traffic = rep.get("traffic", [])
@@ -713,7 +820,9 @@ def summary(net, ctrl, reports):
         elif st.get("tcp") is False:
             verdict = "IP/порт сервера недоступен — блокировка по IP или сервер выключен"
         elif st.get("tls") is False:
-            verdict = "рвётся на TLS — блокировка по SNI или неверный сертификат"
+            verdict = {"sni": "рвётся на TLS — блокировка по имени домена (SNI)",
+                       "ip": "TCP есть, TLS глохнет с любым именем — блокировка по IP сервера",
+                       "cert": "сертификат сервера не принимается"}.get(rep.get("tls_reason"), "рвётся на TLS")
         elif st.get("xray") is False:
             verdict = "конфиг не запускается в Xray"
         elif not traffic:
@@ -763,9 +872,16 @@ def main():
             content = source
     except Exception as e:
         bad(f"подписку не скачать: {type(e).__name__}: {e}")
-        info("если сайт подписки недоступен из этой сети — это уже блокировка; скачайте подписку на другом")
-        info("устройстве, сохраните в файл и передайте его скрипту вместо ссылки")
+        probe_subscription_host(source)
         content = None
+    if content is None and EMBEDDED:
+        content = zlib.decompress(base64.b64decode(EMBEDDED)).decode("utf-8")
+        ok("беру копию подписки, встроенную в этот скрипт — локации проверю по ней")
+    elif content is None and source:
+        info("Чтобы проверить локации и в такой сети: запустите скрипт там, где подписка открывается (у вас),")
+        info("он сам сохранит bog_netdiag_ready.py с подпиской внутри — перешлите этот файл сюда и запустите его.")
+    elif content and source.startswith(("http://", "https://")) and not EMBEDDED:
+        write_ready_copy(source, content)
     configs = parse_subscription(content) if content else []
     if args.only:
         configs = [c for c in configs if args.only.lower() in c[0].lower()]
@@ -780,21 +896,55 @@ def main():
     summary(net, ctrl, reports)
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    name = f"bog-netdiag-{stamp}.txt"
-    places = [args.report] if args.report else [
-        "/sdcard/Download", os.path.expanduser("~/storage/downloads"),
-        os.path.dirname(os.path.abspath(__file__)), os.getcwd()]
-    for place in places:
-        path = place if args.report else os.path.join(place, name)
-        try:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write("\n".join(OUT) + "\n")
-        except OSError:
-            continue
+    path = save_text(f"bog-netdiag-{stamp}.txt", "\n".join(OUT) + "\n", args.report)
+    if path:
         say(f"\nОтчёт сохранён: {path} — перешлите этот файл (ID клиентов и IP в нём скрыты)")
-        break
     else:
         say("\nОтчёт сохранить не удалось; скопируйте текст выше")
+
+
+def save_text(name, text, exact=None):
+    """Writes to the phone's Downloads when possible, else next to the script; returns the path."""
+    places = [exact] if exact else ["/sdcard/Download", os.path.expanduser("~/storage/downloads"),
+                                    os.path.dirname(os.path.abspath(__file__)), os.getcwd()]
+    for place in places:
+        path = exact or os.path.join(place, name)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            return path
+        except OSError:
+            continue
+    return None
+
+
+def write_ready_copy(source, content):
+    """Saves this script with the subscription inside, for a network where the link itself is blocked."""
+    try:
+        code = open(os.path.abspath(__file__), encoding="utf-8").read()
+    except OSError:
+        return
+    packed = base64.b64encode(zlib.compress(content.encode("utf-8"), 9)).decode()
+    code = code.replace('\nSUBSCRIPTION = ""\n', f"\nSUBSCRIPTION = {source!r}\n", 1)
+    code = code.replace('\nEMBEDDED = ""\n', f"\nEMBEDDED = {packed!r}\n", 1)
+    path = save_text("bog_netdiag_ready.py", code)
+    if path:
+        info(f"сохранил {path}: подписка уже внутри — перешлите его тому, у кого подписка не открывается")
+        info("(в файле ключи этого клиента — отправляйте только ему)")
+
+
+def probe_subscription_host(source):
+    """Shows at which step the subscription site itself fails from this network."""
+    parts = urllib.parse.urlsplit(source)
+    if not parts.hostname:
+        return
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    say(f"  — где рвётся связь с сайтом подписки {parts.hostname}:{port}")
+    ips = stage_dns(parts.hostname)
+    if not ips or not any(stage_tcp(ip, port) for ip in ips[:2]):
+        return
+    if parts.scheme == "https":
+        stage_tls(ips[0], port, parts.hostname, "tls")
 
 
 def looks_like_subscription(text):
