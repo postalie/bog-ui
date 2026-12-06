@@ -155,6 +155,17 @@ node_domain_setup() {
         return 1
     fi
     LOGI "nginx now routes :443 to this node's inbounds by name (${domain})."
+    # The node API takes the domain's certificate too, so the master can verify it without a pin.
+    local settings port base
+    "${xui_folder}/x-ui" cert -webCert "/etc/letsencrypt/live/${domain}/fullchain.pem" \
+        -webCertKey "/etc/letsencrypt/live/${domain}/privkey.pem" > /dev/null 2>&1 || return 1
+    systemctl restart x-ui
+    settings=$("${xui_folder}/x-ui" setting -show true 2> /dev/null)
+    port=$(awk '/^port: / {print $2}' <<< "$settings")
+    base=$(awk '/^webBasePath: / {print $2}' <<< "$settings")
+    base="${base#/}"
+    LOGI "The node API now uses the Let's Encrypt certificate of ${domain}."
+    LOGI "In the master: Nodes → edit this node: address https://${domain}:${port}/${base%/}/ and certificate check \"verify\" (no pin)."
 }
 
 # read_domain_arg normalizes $1 (or asks with prompt) and prints the domain.

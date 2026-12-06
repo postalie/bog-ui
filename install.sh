@@ -1314,8 +1314,12 @@ print_node_summary() {
     echo -e "In the master panel: Nodes → Add node, paste these two values:"
     echo -e "${green}Address:${plain}  ${blue}${address}${plain}"
     echo -e "${green}Token:${plain}    ${blue}${token}${plain}"
-    echo -e "${green}Certificate SHA-256:${plain} ${fp}"
-    echo -e "${yellow}The master pins this self-signed certificate when it checks the node; compare the SHA-256 it shows.${plain}"
+    if [[ -n "$fp" ]]; then
+        echo -e "${green}Certificate SHA-256:${plain} ${fp}"
+        echo -e "${yellow}The master pins this self-signed certificate when it checks the node; compare the SHA-256 it shows.${plain}"
+    else
+        echo -e "${green}Certificate:${plain} Let's Encrypt for ${domain} — the master verifies it as usual, no pin needed."
+    fi
     echo -e "${yellow}Port ${port}/tcp must be reachable from the master.${plain}"
     if [[ "$domain_state" == ready ]]; then
         echo -e "${green}Domain:${plain}   ${domain} — nginx routes :443 to this node's inbounds by name."
@@ -1353,33 +1357,41 @@ install_as_node() {
         return 1
     fi
 
-    cert_dir="/root/cert/node"
-    cert="${cert_dir}/fullchain.pem"
-    key="${cert_dir}/privkey.pem"
-    install -d -m 700 "$cert_dir"
-    local san="DNS:x-ui-node"
-    [[ -n "$server_ip" ]] && san="IP:${server_ip}"
-    if ! openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
-        -subj "/CN=${server_ip:-x-ui-node}" -addext "subjectAltName=${san}" \
-        -keyout "$key" -out "$cert" > /dev/null 2>&1; then
-        echo 'Failed to create the node certificate; installation aborted.' >&2
-        return 1
+    if [[ -n "$node_domain" ]]; then
+        domain_state=failed
+        deploy_node_domain "$node_domain" && domain_state=ready
     fi
-    chmod 600 "$key"
+    if [[ "$domain_state" == ready ]]; then
+        # The domain's Let's Encrypt certificate serves the node API too: the master verifies it as usual.
+        cert="/etc/letsencrypt/live/${node_domain}/fullchain.pem"
+        key="/etc/letsencrypt/live/${node_domain}/privkey.pem"
+        fp=""
+    else
+        cert_dir="/root/cert/node"
+        cert="${cert_dir}/fullchain.pem"
+        key="${cert_dir}/privkey.pem"
+        install -d -m 700 "$cert_dir"
+        local san="DNS:x-ui-node"
+        [[ -n "$server_ip" ]] && san="IP:${server_ip}"
+        if ! openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+            -subj "/CN=${server_ip:-x-ui-node}" -addext "subjectAltName=${san}" \
+            -keyout "$key" -out "$cert" > /dev/null 2>&1; then
+            echo 'Failed to create the node certificate; installation aborted.' >&2
+            return 1
+        fi
+        chmod 600 "$key"
+        fp=$(openssl x509 -in "$cert" -outform der | openssl dgst -sha256 -binary | base64)
+    fi
     "${xui_folder}/x-ui" cert -webCert "$cert" -webCertKey "$key" > /dev/null 2>&1
-    fp=$(openssl x509 -in "$cert" -outform der | openssl dgst -sha256 -binary | base64)
     token=$("${xui_folder}/x-ui" setting -getApiToken -tokenName master -tokenScope node-admin 2> /dev/null | awk '/^apiToken: / {print $2}')
     if command -v ufw > /dev/null 2>&1 && ufw status 2> /dev/null | grep -q "Status: active"; then
         ufw allow "${port}/tcp" > /dev/null 2>&1 && echo -e "${green}ufw: opened ${port}/tcp for the master.${plain}"
     fi
 
     local address="https://${server_ip:-SERVER_IP}:${port}/${base}/"
+    [[ "$domain_state" == ready ]] && address="https://${node_domain}:${port}/${base}/"
     SSL_SCHEME=https
     SSL_HOST="${server_ip}"
-    if [[ -n "$node_domain" ]]; then
-        domain_state=failed
-        deploy_node_domain "$node_domain" && domain_state=ready
-    fi
     final_note=(print_node_summary "$address" "$token" "$fp" "$port" "$node_domain" "$domain_state")
     write_install_result "$user" "$pass" "$port" "$base" https "${server_ip}" "$token" sqlite
     {
