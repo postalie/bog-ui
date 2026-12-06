@@ -3280,10 +3280,11 @@
       "kindBalancer": "Balanceador",
       "nodeTag": "Tag no nó",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "Números de rota são inteiros de 1 a 4095.",
+      "errRoute": "Uma rota é um valor hexadecimal 0001–0fff ou 9000–ffff.",
       "errName": "Cada rota precisa de um nome com até 64 caracteres.",
       "errTarget": "Escolha para onde cada rota vai.",
-      "errDuplicate": "Cada número de rota só pode ser usado uma vez."
+      "errDuplicate": "Cada número de rota só pode ser usado uma vez.",
+      "reroll": "Nova rota aleatória"
     },
     "setup": {
       "title": "Configurar o bog",

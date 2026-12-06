@@ -39,25 +39,25 @@ func normalizeRouteVariants(tx *gorm.DB, inbound *model.Inbound, fromNodeSync bo
 		v := &variants[i]
 		v.Name = strings.TrimSpace(v.Name)
 		v.Target = strings.TrimSpace(v.Target)
-		if v.Route < 1 || v.Route > model.MaxRouteVariantRoute {
-			return common.NewErrorf("route %d is out of range 1-%d", v.Route, model.MaxRouteVariantRoute)
+		if !model.ValidRouteVariantRoute(v.Route) {
+			return common.NewErrorf("route %04x must be 0001-0fff or 9000-ffff (hex)", v.Route)
 		}
 		if seen[v.Route] {
-			return common.NewErrorf("route %d is used twice", v.Route)
+			return common.NewErrorf("route %04x is used twice", v.Route)
 		}
 		seen[v.Route] = true
 		if v.Name == "" || utf8.RuneCountInString(v.Name) > model.MaxRouteVariantNameLen {
-			return common.NewErrorf("route %d needs a name of 1-%d characters", v.Route, model.MaxRouteVariantNameLen)
+			return common.NewErrorf("route %04x needs a name of 1-%d characters", v.Route, model.MaxRouteVariantNameLen)
 		}
 		kind, tag, ok := model.SplitRouteTarget(v.Target)
 		if !ok {
-			return common.NewErrorf("route %d target %q must be inbound:<tag>, outbound:<tag> or balancer:<tag>", v.Route, v.Target)
+			return common.NewErrorf("route %04x target %q must be inbound:<tag>, outbound:<tag> or balancer:<tag>", v.Route, v.Target)
 		}
 		if fromNodeSync {
 			continue
 		}
 		if err := checkRouteVariantTarget(tx, inbound, kind, tag); err != nil {
-			return common.NewErrorf("route %d: %v", v.Route, err)
+			return common.NewErrorf("route %04x: %v", v.Route, err)
 		}
 	}
 	encoded, err := json.Marshal(variants)
@@ -301,7 +301,7 @@ func injectRouteVariantRules(cfg *xray.Config, inbounds []*model.Inbound) {
 			route := strconv.Itoa(v.Route)
 			match := map[string]any{"type": "field", "inboundTag": []any{front.Tag}, "vlessRoute": route}
 			skip := func(reason string) {
-				logger.Warningf("route variants: inbound %q route %d (%s): %s, skipping", front.Tag, v.Route, v.Target, reason)
+				logger.Warningf("route variants: inbound %q route %04x (%s): %s, skipping", front.Tag, v.Route, v.Target, reason)
 			}
 			switch kind {
 			case model.RouteTargetOutbound:

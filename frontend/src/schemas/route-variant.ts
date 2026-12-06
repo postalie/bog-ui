@@ -1,16 +1,41 @@
 import { z } from 'zod';
 
-// Mirrors model.MaxRouteVariantRoute: a standard UUID's own 3rd group starts at 0x1000,
-// so routes below it never catch a client's unmodified link.
-export const ROUTE_VARIANT_MAX = 0x0fff;
+// Mirrors model.ValidRouteVariantRoute: 3rd-group values no RFC 9562 UUID uses as its own,
+// version 0 (0001-0fff) or the undefined versions 9-15 (9000-ffff).
+export const ROUTE_LEGACY_MAX = 0x0fff;
+export const ROUTE_RANDOM_MIN = 0x9000;
+export const ROUTE_RANDOM_MAX = 0xffff;
+
+export function validRoute(route: number): boolean {
+  return (
+    Number.isInteger(route) &&
+    ((route >= 1 && route <= ROUTE_LEGACY_MAX) ||
+      (route >= ROUTE_RANDOM_MIN && route <= ROUTE_RANDOM_MAX))
+  );
+}
+
+// A random unused route from 9000-ffff, so variant UUIDs look as random as the base one.
+export function randomRoute(used: Iterable<number>): number {
+  const taken = new Set(used);
+  const span = ROUTE_RANDOM_MAX - ROUTE_RANDOM_MIN + 1;
+  if (taken.size >= span) return 0;
+  const buf = new Uint16Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    const route = ROUTE_RANDOM_MIN + (buf[0] % span);
+    if (!taken.has(route)) return route;
+  }
+}
+
+export function formatRoute(route: number): string {
+  return route.toString(16).padStart(4, '0');
+}
 export const ROUTE_VARIANT_NAME_MAX = 64;
 export const ROUTE_TARGET_KINDS = ['inbound', 'outbound', 'balancer'] as const;
 export type RouteTargetKind = (typeof ROUTE_TARGET_KINDS)[number];
 
 export const RouteVariantSchema = z.object({
-  route: z.number().int().min(1, 'bog.routeVariants.errRoute').max(ROUTE_VARIANT_MAX, {
-    message: 'bog.routeVariants.errRoute',
-  }),
+  route: z.number().refine(validRoute, 'bog.routeVariants.errRoute'),
   name: z.string().trim().min(1, 'bog.routeVariants.errName').max(ROUTE_VARIANT_NAME_MAX, {
     message: 'bog.routeVariants.errName',
   }),

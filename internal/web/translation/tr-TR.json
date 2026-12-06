@@ -3280,10 +3280,11 @@
       "kindBalancer": "Dengeleyici",
       "nodeTag": "Düğümdeki etiket",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "Rota numaraları 1 ile 4095 arasında tam sayılardır.",
+      "errRoute": "Rota, 0001–0fff veya 9000–ffff aralığında onaltılık bir değerdir.",
       "errName": "Her rotanın en fazla 64 karakterlik bir adı olmalı.",
       "errTarget": "Her rotanın nereye gideceğini seçin.",
-      "errDuplicate": "Her rota numarası yalnızca bir kez kullanılabilir."
+      "errDuplicate": "Her rota numarası yalnızca bir kez kullanılabilir.",
+      "reroll": "Yeni rastgele rota"
     },
     "setup": {
       "title": "bog kurulumu",

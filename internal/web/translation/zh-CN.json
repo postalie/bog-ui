@@ -3280,10 +3280,11 @@
       "kindBalancer": "负载均衡",
       "nodeTag": "节点上的标签",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "路由号必须是 1 到 4095 之间的整数。",
+      "errRoute": "路由是 0001–0fff 或 9000–ffff 之间的十六进制值。",
       "errName": "每条路由都需要不超过 64 个字符的名称。",
       "errTarget": "请为每条路由选择去向。",
-      "errDuplicate": "每个路由号只能使用一次。"
+      "errDuplicate": "每个路由号只能使用一次。",
+      "reroll": "新的随机路由"
     },
     "setup": {
       "title": "设置 bog",

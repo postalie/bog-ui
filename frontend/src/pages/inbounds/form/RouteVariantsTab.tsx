@@ -1,18 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Empty,
-  Input,
-  InputNumber,
-  Row,
-  Select,
-  Space,
-  Typography,
-} from 'antd';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Empty, Input, Row, Select, Space, Typography } from 'antd';
+import { DeleteOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 
 import { useOutboundTagGroups } from '@/api/queries/useOutboundTags';
@@ -20,9 +8,10 @@ import type { DBInbound } from '@/models/dbinbound';
 import type { InboundFormValues } from '@/schemas/forms/inbound-form';
 import {
   ROUTE_TARGET_KINDS,
-  ROUTE_VARIANT_MAX,
   ROUTE_VARIANT_NAME_MAX,
+  formatRoute,
   parseRouteVariants,
+  randomRoute,
   serializeRouteVariants,
   splitRouteTarget,
   type RouteTargetKind,
@@ -42,11 +31,7 @@ interface RouteVariantsTabProps {
   selfId: number | null;
 }
 
-function nextFreeRoute(list: RouteVariant[]): number {
-  const used = new Set(list.map((v) => v.route));
-  for (let route = 1; route <= ROUTE_VARIANT_MAX; route++) if (!used.has(route)) return route;
-  return 0;
-}
+const HEX_ROUTE = /^[0-9a-f]{0,4}$/i;
 
 export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTabProps) {
   const { t } = useTranslation();
@@ -102,11 +87,10 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
             ghost
             size="small"
             icon={<PlusOutlined aria-hidden />}
-            disabled={nextFreeRoute(variants) === 0}
             onClick={() =>
               commit([
                 ...variants,
-                { route: nextFreeRoute(variants), name: '', target: 'inbound:' },
+                { route: randomRoute(variants.map((v) => v.route)), name: '', target: 'inbound:' },
               ])
             }
           >
@@ -125,7 +109,7 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
           variants.map((variant, idx) => {
             const { kind, tag } = splitRouteTarget(variant.target);
             const freeText = kind !== 'inbound' && onNode;
-            const group = variant.route.toString(16).padStart(4, '0');
+            const group = formatRoute(variant.route);
             return (
               <Card
                 key={idx}
@@ -136,16 +120,27 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
               >
                 <Row gutter={[8, 8]}>
                   <Col xs={24} sm={8}>
-                    <InputNumber
-                      aria-label={t('bog.routeVariants.route')}
-                      prefix={t('bog.routeVariants.route')}
-                      min={1}
-                      max={ROUTE_VARIANT_MAX}
-                      precision={0}
-                      value={variant.route}
-                      onChange={(v) => patch(idx, { route: typeof v === 'number' ? v : 0 })}
-                      style={{ width: '100%' }}
-                    />
+                    <Space.Compact block>
+                      <Input
+                        aria-label={t('bog.routeVariants.route')}
+                        prefix={t('bog.routeVariants.route')}
+                        maxLength={4}
+                        spellCheck={false}
+                        value={variant.route ? variant.route.toString(16) : ''}
+                        onChange={(e) => {
+                          const text = e.target.value.trim();
+                          if (HEX_ROUTE.test(text))
+                            patch(idx, { route: parseInt(text || '0', 16) });
+                        }}
+                      />
+                      <Button
+                        aria-label={t('bog.routeVariants.reroll')}
+                        icon={<ReloadOutlined aria-hidden />}
+                        onClick={() =>
+                          patch(idx, { route: randomRoute(variants.map((v) => v.route)) })
+                        }
+                      />
+                    </Space.Compact>
                   </Col>
                   <Col xs={24} sm={16}>
                     <Space.Compact block>

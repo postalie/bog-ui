@@ -3280,10 +3280,11 @@
       "kindBalancer": "Bộ cân bằng",
       "nodeTag": "Tag trên node",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "Số tuyến là số nguyên từ 1 đến 4095.",
+      "errRoute": "Tuyến là giá trị thập lục phân 0001–0fff hoặc 9000–ffff.",
       "errName": "Mỗi tuyến cần một tên tối đa 64 ký tự.",
       "errTarget": "Hãy chọn nơi mỗi tuyến đi đến.",
-      "errDuplicate": "Mỗi số tuyến chỉ được dùng một lần."
+      "errDuplicate": "Mỗi số tuyến chỉ được dùng một lần.",
+      "reroll": "Tuyến ngẫu nhiên mới"
     },
     "setup": {
       "title": "Thiết lập bog",

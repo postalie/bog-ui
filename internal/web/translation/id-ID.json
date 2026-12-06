@@ -3280,10 +3280,11 @@
       "kindBalancer": "Penyeimbang",
       "nodeTag": "Tag di node",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "Nomor rute adalah bilangan bulat dari 1 sampai 4095.",
+      "errRoute": "Rute adalah nilai heksadesimal 0001–0fff atau 9000–ffff.",
       "errName": "Setiap rute memerlukan nama hingga 64 karakter.",
       "errTarget": "Pilih tujuan setiap rute.",
-      "errDuplicate": "Setiap nomor rute hanya boleh dipakai sekali."
+      "errDuplicate": "Setiap nomor rute hanya boleh dipakai sekali.",
+      "reroll": "Rute acak baru"
     },
     "setup": {
       "title": "Siapkan bog",

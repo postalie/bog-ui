@@ -3280,10 +3280,11 @@
       "kindBalancer": "Vyvažovač",
       "nodeTag": "Tag na uzle",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "Čísla trás sú celé čísla od 1 do 4095.",
+      "errRoute": "Trasa je šestnástková hodnota 0001–0fff alebo 9000–ffff.",
       "errName": "Každá trasa potrebuje názov s najviac 64 znakmi.",
       "errTarget": "Vyberte, kam vedie každá trasa.",
-      "errDuplicate": "Každé číslo trasy možno použiť iba raz."
+      "errDuplicate": "Každé číslo trasy možno použiť iba raz.",
+      "reroll": "Nová náhodná trasa"
     },
     "setup": {
       "title": "Nastavenie bog",

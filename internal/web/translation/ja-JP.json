@@ -3280,10 +3280,11 @@
       "kindBalancer": "バランサー",
       "nodeTag": "ノード上のタグ",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "ルート番号は 1〜4095 の整数です。",
+      "errRoute": "ルートは 0001–0fff または 9000–ffff の 16 進数です。",
       "errName": "各ルートには 64 文字以内の名前が必要です。",
       "errTarget": "各ルートの行き先を選んでください。",
-      "errDuplicate": "同じルート番号は 1 回しか使えません。"
+      "errDuplicate": "同じルート番号は 1 回しか使えません。",
+      "reroll": "新しいランダムなルート"
     },
     "setup": {
       "title": "bog のセットアップ",

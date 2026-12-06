@@ -3280,10 +3280,11 @@
       "kindBalancer": "موازن",
       "nodeTag": "الوسم على العقدة",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "أرقام المسارات أعداد صحيحة من 1 إلى 4095.",
+      "errRoute": "المسار قيمة سداسية عشرية بين\n0001–0fff أو 9000–ffff.",
       "errName": "يحتاج كل مسار إلى اسم بطول 64 حرفًا كحد أقصى.",
       "errTarget": "اختر وجهة كل مسار.",
-      "errDuplicate": "يمكن استخدام كل رقم مسار مرة واحدة فقط."
+      "errDuplicate": "يمكن استخدام كل رقم مسار مرة واحدة فقط.",
+      "reroll": "مسار عشوائي جديد"
     },
     "setup": {
       "title": "إعداد bog",

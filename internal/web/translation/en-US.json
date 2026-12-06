@@ -3280,10 +3280,11 @@
       "kindBalancer": "Balancer",
       "nodeTag": "Tag on the node",
       "group": "UUID: xxxxxxxx-xxxx-{group}-xxxx-xxxxxxxxxxxx",
-      "errRoute": "Route numbers are whole numbers from 1 to 4095.",
+      "errRoute": "A route is a hex value 0001–0fff or 9000–ffff.",
       "errName": "Every route needs a name of up to 64 characters.",
       "errTarget": "Choose where every route goes.",
-      "errDuplicate": "Each route number can be used only once."
+      "errDuplicate": "Each route number can be used only once.",
+      "reroll": "New random route"
     },
     "setup": {
       "title": "Set up bog",

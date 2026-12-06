@@ -5,9 +5,18 @@ import (
 	"strings"
 )
 
-// MaxRouteVariantRoute keeps routes under 0x1000: an RFC 4122 UUID's version nibble puts its own
-// 3rd group at 0x1000 or above, so a client's unmodified UUID never matches a variant rule.
-const MaxRouteVariantRoute = 0x0fff
+// Routes take 3rd-group values no RFC 9562 UUID carries as its own: version 0 (below 0x1000) or the
+// undefined versions 9-15 (0x9000 up), so a client's unmodified UUID never matches a variant rule.
+const (
+	MaxLegacyRouteVariantRoute = 0x0fff
+	MinRandomRouteVariantRoute = 0x9000
+	MaxRouteVariantRoute       = 0xffff
+)
+
+// ValidRouteVariantRoute reports whether route is a usable variant number.
+func ValidRouteVariantRoute(route int) bool {
+	return (route >= 1 && route <= MaxLegacyRouteVariantRoute) || (route >= MinRandomRouteVariantRoute && route <= MaxRouteVariantRoute)
+}
 
 // MaxRouteVariantNameLen bounds the name appended to every variant link's remark.
 const MaxRouteVariantNameLen = 64

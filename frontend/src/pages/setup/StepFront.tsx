@@ -14,6 +14,7 @@ import {
   type SetupFrontResult,
   type SetupState,
 } from '@/schemas/setup';
+import { randomRoute } from '@/schemas/route-variant';
 import { setupPost } from './setupApi';
 
 interface StepFrontProps {
@@ -121,11 +122,17 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
       serverName: values.serverName.trim().toLowerCase(),
       address: values.address.trim(),
       clientEmail: values.clientEmail.trim(),
-      routes: values.routes.map((row, i) => ({
-        route: i + 1,
-        name: row.name.trim(),
-        target: row.target,
-      })),
+      routes: values.routes.reduce<{ route: number; name: string; target: string }[]>(
+        (list, row) => [
+          ...list,
+          {
+            route: randomRoute(list.map((r) => r.route)),
+            name: row.name.trim(),
+            target: row.target,
+          },
+        ],
+        [],
+      ),
     };
     const reply = await setupPost(token, 'front', body, SetupFrontResultSchema);
     setSaving(false);
