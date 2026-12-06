@@ -136,7 +136,9 @@ type Status struct {
 	Firewall []FirewallClosedPort `json:"firewall,omitempty"`
 	// Fail2banUsable lets a master learn whether this box enforces the per-client IP limit.
 	Fail2banUsable bool `json:"fail2banUsable" example:"true"`
-	NetTraffic     struct {
+	// NginxRouter: this box runs x-ui's nginx SNI router, which inbounds behind :443 need.
+	NginxRouter bool `json:"nginxRouter" example:"true"`
+	NetTraffic  struct {
 		Sent    uint64 `json:"sent"`
 		Recv    uint64 `json:"recv"`
 		PktSent uint64 `json:"pktSent"`
@@ -879,6 +881,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	status.PanelVersion = config.GetPanelVersion()
 	status.DbType = config.GetDBKind()
 	status.Fail2banUsable = s.EnforcesLimitIp()
+	status.NginxRouter = s.settingService.NginxRouterRunning()
 	if guid, err := s.settingService.GetPanelGuid(); err == nil {
 		status.PanelGuid = guid
 	}

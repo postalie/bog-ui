@@ -3402,7 +3402,9 @@
       "address": "Dirección para clientes",
       "addressHelp": "Los clientes se conectan aquí en el puerto 443: el dominio del servidor o del nodo.",
       "tlsNote": "nginx envía aquí el nombre TLS del servidor. Emite un certificado con el botón junto a la dirección.",
-      "realityNote": "nginx envía aquí los nombres REALITY; usa nombres que ningún otro inbound de este servidor use."
+      "realityNote": "nginx envía aquí los nombres REALITY; usa nombres que ningún otro inbound de este servidor use.",
+      "missingPanel": "Este servidor aún no tiene el router nginx en 443, así que los clientes no llegan a este inbound. Configura el dominio: x-ui domain <nombre>.",
+      "missingNode": "Este nodo aún no tiene el router nginx en 443, así que los clientes no llegan a este inbound. En el nodo ejecuta: x-ui node-domain <nombre>."
     }
   },
   "configCheck": {

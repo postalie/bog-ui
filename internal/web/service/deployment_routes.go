@@ -130,6 +130,18 @@ func appendServerNames(names []string, statements []nginxStatement) []string {
 	return names
 }
 
+// NginxRouterRunning reports a deployed router: nginx mode is on, its stream map exists and the
+// nginx service is up.
+func (s *SettingService) NginxRouterRunning() bool {
+	if enabled, err := s.getBool("nginxEnabled"); err != nil || !enabled {
+		return false
+	}
+	if _, err := os.Stat(nginxStreamConfPath); err != nil {
+		return false
+	}
+	return systemNginxMaster() > 0
+}
+
 // SyncNginxRouter rewrites the router's SNI map when this server's inbounds behind it changed;
 // a job runs it, on the master and on nodes alike, as inbounds come and go.
 func (s *SettingService) SyncNginxRouter(ctx context.Context) error {

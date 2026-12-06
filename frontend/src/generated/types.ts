@@ -1049,6 +1049,7 @@ export interface Node {
   name: string;
   netDown: number;
   netUp: number;
+  nginxRouter?: boolean | null;
   onlineCount: number;
   onlineTotalCount: number;
   outboundTag: string;
@@ -1192,6 +1193,7 @@ export interface NodeView {
   name: string;
   netDown: number;
   netUp: number;
+  nginxRouter?: boolean | null;
   onlineCount: number;
   onlineTotalCount: number;
   outboundTag: string;
@@ -1520,6 +1522,7 @@ export interface Status {
   netIO: unknown;
   netTraffic: unknown;
   networkInterface?: NetworkTrafficSelection | null;
+  nginxRouter: boolean;
   panelGuid: string;
   panelVersion: string;
   proxyIO: unknown;

@@ -961,6 +961,8 @@ type Node struct {
 	// Fail2banUsable: the node enforces per-client IP limits. Nil until a node build that
 	// reports it answers a probe; unknown must never block the IP-limit input.
 	Fail2banUsable *bool `json:"fail2banUsable" gorm:"column:fail2ban_usable" example:"true"`
+	// NginxRouter: the node runs the nginx SNI router its inbounds behind :443 need; nil while unknown.
+	NginxRouter *bool `json:"nginxRouter" gorm:"column:nginx_router" example:"true"`
 
 	ConfigDirty   bool  `json:"configDirty" gorm:"default:false"`
 	ConfigDirtyAt int64 `json:"configDirtyAt"`

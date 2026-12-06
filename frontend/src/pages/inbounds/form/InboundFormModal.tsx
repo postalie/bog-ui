@@ -362,6 +362,10 @@ export default function InboundFormModal({
   const wNodeId = useWatch({ control, name: 'nodeId' }) ?? null;
   const shareAddrValue = (useWatch({ control, name: 'shareAddr' }) ?? '') as string;
   const { allSetting } = useAllSettings();
+  const routerReady =
+    typeof wNodeId === 'number'
+      ? (selectableNodes.find((n) => n.id === wNodeId)?.nginxRouter ?? null)
+      : allSetting.nginxEnabled;
   const routerAddress =
     typeof wNodeId === 'number'
       ? (selectableNodes.find((n) => n.id === wNodeId)?.address ?? '')
@@ -959,6 +963,7 @@ export default function InboundFormModal({
 
       <BehindRouterField
         defaultAddress={routerAddress}
+        routerReady={routerReady}
         nodeId={typeof wNodeId === 'number' ? wNodeId : null}
         protocol={protocol}
       />

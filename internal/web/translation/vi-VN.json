@@ -3402,7 +3402,9 @@
       "address": "Địa chỉ cho máy khách",
       "addressHelp": "Máy khách kết nối tới đây trên cổng 443: tên miền của máy chủ hoặc node.",
       "tlsNote": "nginx chuyển tên máy chủ TLS tới đây. Cấp chứng chỉ bằng nút cạnh địa chỉ.",
-      "realityNote": "nginx chuyển các tên REALITY tới đây; dùng tên chưa inbound nào khác trên máy chủ này dùng."
+      "realityNote": "nginx chuyển các tên REALITY tới đây; dùng tên chưa inbound nào khác trên máy chủ này dùng.",
+      "missingPanel": "Máy chủ này chưa có router nginx trên 443, máy khách không thể tới inbound này. Hãy thiết lập tên miền: x-ui domain <tên>.",
+      "missingNode": "Node này chưa có router nginx trên 443, máy khách không thể tới inbound này. Trên node hãy chạy: x-ui node-domain <tên>."
     }
   },
   "configCheck": {

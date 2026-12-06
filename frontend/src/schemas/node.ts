@@ -26,6 +26,8 @@ export const NodeRecordSchema = z
     certNotAfter: z.number().optional(),
     // Whether the node enforces per-client IP limits; null/absent from older node builds.
     fail2banUsable: z.boolean().nullish(),
+    // Whether the node runs the nginx SNI router; null/absent from older node builds.
+    nginxRouter: z.boolean().nullish(),
     netDown: z.number().optional(),
     heartbeatAgeMillis: z.number().nonnegative().optional(),
     netUp: z.number().optional(),

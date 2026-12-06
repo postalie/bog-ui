@@ -59,6 +59,8 @@ type HeartbeatPatch struct {
 	CertNotAfter  int64
 	// Fail2banUsable is nil when the node's status omits it (an older build): unknown, not false.
 	Fail2banUsable *bool
+	// NginxRouter is nil for an older node build, like Fail2banUsable.
+	NginxRouter *bool
 }
 
 type NodeService struct{}
@@ -1033,6 +1035,11 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 			fail2banUsable = *p.Fail2banUsable
 		}
 		updates["fail2ban_usable"] = fail2banUsable
+		var nginxRouter any
+		if p.NginxRouter != nil {
+			nginxRouter = *p.NginxRouter
+		}
+		updates["nginx_router"] = nginxRouter
 	}
 	if err := db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 		return err
@@ -1405,6 +1412,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 			NetIO        json.RawMessage `json:"netIO"`
 			// Fail2banUsable is a pointer so an older node that omits it reads as unknown.
 			Fail2banUsable *bool `json:"fail2banUsable"`
+			NginxRouter    *bool `json:"nginxRouter"`
 		} `json:"obj"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxProbeBodyBytes)).Decode(&envelope); err != nil {
@@ -1441,6 +1449,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	patch.Guid = o.PanelGuid
 	patch.UptimeSecs = o.Uptime
 	patch.Fail2banUsable = o.Fail2banUsable
+	patch.NginxRouter = o.NginxRouter
 	var network map[string]json.RawMessage
 	_ = json.Unmarshal(o.NetIO, &network)
 	for _, metric := range []struct {

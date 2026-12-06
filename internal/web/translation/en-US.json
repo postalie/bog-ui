@@ -3402,7 +3402,9 @@
       "address": "Address for clients",
       "addressHelp": "Clients connect here on port 443: the server's or node's domain.",
       "tlsNote": "nginx sends the TLS server name to this inbound. Issue a certificate for it with the button next to the address.",
-      "realityNote": "nginx sends the REALITY server names to this inbound; use names no other inbound on this server claims."
+      "realityNote": "nginx sends the REALITY server names to this inbound; use names no other inbound on this server claims.",
+      "missingPanel": "This server has no nginx router on 443 yet, so clients cannot reach this inbound. Set the domain up: x-ui domain <name>.",
+      "missingNode": "This node has no nginx router on 443 yet, so clients cannot reach this inbound. On the node run: x-ui node-domain <name>."
     }
   },
   "configCheck": {

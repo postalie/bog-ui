@@ -4562,6 +4562,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "nginxRouter": {
+            "description": "NginxRouter: the node runs the nginx SNI router its inbounds behind :443 need; nil while unknown.",
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
+          },
           "onlineCount": {
             "example": 3,
             "type": "integer"
@@ -5274,6 +5280,12 @@
             "example": 2097152,
             "format": "int64",
             "type": "integer"
+          },
+          "nginxRouter": {
+            "description": "NginxRouter: the node runs the nginx SNI router; null while unknown.",
+            "example": true,
+            "nullable": true,
+            "type": "boolean"
           },
           "onlineCount": {
             "example": 5,
@@ -6735,6 +6747,11 @@
             ],
             "nullable": true
           },
+          "nginxRouter": {
+            "description": "NginxRouter: this box runs x-ui's nginx SNI router, which inbounds behind :443 need.",
+            "example": true,
+            "type": "boolean"
+          },
           "panelGuid": {
             "type": "string"
           },
@@ -6783,6 +6800,7 @@
           "mem",
           "netIO",
           "netTraffic",
+          "nginxRouter",
           "panelGuid",
           "panelVersion",
           "proxyIO",
@@ -9302,6 +9320,7 @@
                     "netIO": null,
                     "netTraffic": null,
                     "networkInterface": null,
+                    "nginxRouter": true,
                     "panelGuid": "",
                     "panelVersion": "",
                     "proxyIO": null,
@@ -14846,6 +14865,7 @@
                       "name": "edge-1",
                       "netDown": 1048576,
                       "netUp": 2097152,
+                      "nginxRouter": true,
                       "onlineCount": 5,
                       "onlineTotalCount": 9,
                       "outboundTag": "direct",
@@ -15063,6 +15083,7 @@
                     "name": "edge-1",
                     "netDown": 1048576,
                     "netUp": 2097152,
+                    "nginxRouter": true,
                     "onlineCount": 5,
                     "onlineTotalCount": 9,
                     "outboundTag": "direct",
@@ -15229,6 +15250,7 @@
                     "name": "edge-1",
                     "netDown": 1048576,
                     "netUp": 2097152,
+                    "nginxRouter": true,
                     "onlineCount": 5,
                     "onlineTotalCount": 9,
                     "outboundTag": "direct",
@@ -21528,6 +21550,7 @@
                   "name": "edge-1",
                   "netDown": 1048576,
                   "netUp": 2097152,
+                  "nginxRouter": true,
                   "onlineCount": 5,
                   "onlineTotalCount": 9,
                   "outboundTag": "direct",

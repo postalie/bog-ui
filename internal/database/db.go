@@ -238,6 +238,14 @@ func migrateNodeCertNotBeforeColumn(tx *gorm.DB) error {
 	return migrator.AddColumn(&model.Node{}, "CertNotBefore")
 }
 
+func migrateNodeNginxRouterColumn(tx *gorm.DB) error {
+	migrator := tx.Migrator()
+	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "nginx_router") {
+		return nil
+	}
+	return migrator.AddColumn(&model.Node{}, "NginxRouter")
+}
+
 func migrateNodeFail2banUsableColumn(tx *gorm.DB) error {
 	migrator := tx.Migrator()
 	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "fail2ban_usable") {
@@ -328,6 +336,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateNodeFail2banUsableColumn(db); err != nil {
+		return err
+	}
+	if err := migrateNodeNginxRouterColumn(db); err != nil {
 		return err
 	}
 	if err := migrateNodeKnownDescendantsColumn(db); err != nil {

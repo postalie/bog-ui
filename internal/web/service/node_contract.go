@@ -70,6 +70,8 @@ type NodeView struct {
 	CertNotAfter  int64   `json:"certNotAfter" example:"1795000000"`
 	// Fail2banUsable: the node enforces per-client IP limits; null while unknown.
 	Fail2banUsable *bool `json:"fail2banUsable" example:"true"`
+	// NginxRouter: the node runs the nginx SNI router; null while unknown.
+	NginxRouter *bool `json:"nginxRouter" example:"true"`
 }
 
 func toNodeView(n *model.Node) *NodeView {
@@ -111,6 +113,7 @@ func toNodeView(n *model.Node) *NodeView {
 		CertNotBefore:        n.CertNotBefore,
 		CertNotAfter:         n.CertNotAfter,
 		Fail2banUsable:       n.Fail2banUsable,
+		NginxRouter:          n.NginxRouter,
 		UptimeSecs:           n.UptimeSecs,
 		UnavailableMetrics:   n.UnavailableMetrics,
 		NetUp:                n.NetUp,

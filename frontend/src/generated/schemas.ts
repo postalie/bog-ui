@@ -4536,6 +4536,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "nginxRouter": {
+        "description": "NginxRouter: the node runs the nginx SNI router its inbounds behind :443 need; nil while unknown.",
+        "example": true,
+        "nullable": true,
+        "type": "boolean"
+      },
       "onlineCount": {
         "example": 3,
         "type": "integer"
@@ -5248,6 +5254,12 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 2097152,
         "format": "int64",
         "type": "integer"
+      },
+      "nginxRouter": {
+        "description": "NginxRouter: the node runs the nginx SNI router; null while unknown.",
+        "example": true,
+        "nullable": true,
+        "type": "boolean"
       },
       "onlineCount": {
         "example": 5,
@@ -6709,6 +6721,11 @@ export const SCHEMAS: Record<string, unknown> = {
         ],
         "nullable": true
       },
+      "nginxRouter": {
+        "description": "NginxRouter: this box runs x-ui's nginx SNI router, which inbounds behind :443 need.",
+        "example": true,
+        "type": "boolean"
+      },
       "panelGuid": {
         "type": "string"
       },
@@ -6757,6 +6774,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "mem",
       "netIO",
       "netTraffic",
+      "nginxRouter",
       "panelGuid",
       "panelVersion",
       "proxyIO",

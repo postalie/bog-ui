@@ -15,6 +15,8 @@ interface BehindRouterFieldProps {
   defaultAddress: string;
   nodeId: number | null;
   protocol: string;
+  // false when the server that runs the inbound has no nginx router; null while unknown.
+  routerReady: boolean | null;
 }
 
 // Puts a TLS or REALITY inbound behind the box's nginx SNI router: it listens on 127.0.0.1 with
@@ -23,6 +25,7 @@ export default function BehindRouterField({
   defaultAddress,
   nodeId,
   protocol,
+  routerReady,
 }: BehindRouterFieldProps) {
   const { t } = useTranslation();
   const id = useId();
@@ -81,6 +84,14 @@ export default function BehindRouterField({
       >
         <Switch id={`${id}-router`} checked={enabled} onChange={toggle} />
       </Form.Item>
+      {enabled && routerReady === false && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title={t(nodeId === null ? 'bog.router.missingPanel' : 'bog.router.missingNode')}
+        />
+      )}
       {enabled && (
         <>
           <Form.Item

@@ -3402,7 +3402,9 @@
       "address": "客户端地址",
       "addressHelp": "客户端通过 443 端口连接这里：服务器或节点的域名。",
       "tlsNote": "nginx 把 TLS 服务器名称转发到这里。用地址旁的按钮为其签发证书。",
-      "realityNote": "nginx 把 REALITY 名称转发到这里；请使用本服务器上其他入站未使用的名称。"
+      "realityNote": "nginx 把 REALITY 名称转发到这里；请使用本服务器上其他入站未使用的名称。",
+      "missingPanel": "此服务器尚未在 443 上运行 nginx 路由器，客户端无法连到此入站。请设置域名：x-ui domain <域名>。",
+      "missingNode": "此节点尚未在 443 上运行 nginx 路由器，客户端无法连到此入站。在节点上运行：x-ui node-domain <域名>。"
     }
   },
   "configCheck": {

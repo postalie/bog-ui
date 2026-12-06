@@ -3402,7 +3402,9 @@
       "address": "Alamat untuk klien",
       "addressHelp": "Klien terhubung ke sini di port 443: domain server atau node.",
       "tlsNote": "nginx meneruskan nama server TLS ke sini. Terbitkan sertifikat dengan tombol di samping alamat.",
-      "realityNote": "nginx meneruskan nama REALITY ke sini; pakai nama yang tidak dipakai inbound lain di server ini."
+      "realityNote": "nginx meneruskan nama REALITY ke sini; pakai nama yang tidak dipakai inbound lain di server ini.",
+      "missingPanel": "Server ini belum punya router nginx di 443, jadi klien tidak bisa mencapai inbound ini. Atur domainnya: x-ui domain <nama>.",
+      "missingNode": "Node ini belum punya router nginx di 443, jadi klien tidak bisa mencapai inbound ini. Di node jalankan: x-ui node-domain <nama>."
     }
   },
   "configCheck": {

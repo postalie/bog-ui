@@ -3402,7 +3402,9 @@
       "address": "用戶端位址",
       "addressHelp": "用戶端透過 443 連接埠連線到這裡：伺服器或節點的網域。",
       "tlsNote": "nginx 把 TLS 伺服器名稱轉送到這裡。用位址旁的按鈕為其簽發憑證。",
-      "realityNote": "nginx 把 REALITY 名稱轉送到這裡；請使用本伺服器上其他入站未使用的名稱。"
+      "realityNote": "nginx 把 REALITY 名稱轉送到這裡；請使用本伺服器上其他入站未使用的名稱。",
+      "missingPanel": "此伺服器尚未在 443 上運行 nginx 路由器，用戶端無法連到此入站。請設定網域：x-ui domain <網域>。",
+      "missingNode": "此節點尚未在 443 上運行 nginx 路由器，用戶端無法連到此入站。在節點上執行：x-ui node-domain <網域>。"
     }
   },
   "configCheck": {
