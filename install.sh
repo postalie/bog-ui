@@ -1203,12 +1203,17 @@ ask_panel_domain() {
 
 # start_web_setup issues the one-time setup token and prints the setup URL for domain/path.
 start_web_setup() {
-    local domain="$1" base="$2" token
+    start_web_setup_at "https://$1" "$2"
+}
+
+# start_web_setup_at is start_web_setup for any origin, e.g. http://IP:port when the domain failed.
+start_web_setup_at() {
+    local origin="$1" base="$2" token
     token=$("${xui_folder}/x-ui" setting -setupToken 2> /dev/null | awk '/^setupToken: / {print $2}')
     [[ -n "$token" ]] || return 1
     base="${base#/}"
     base="${base%/}"
-    printf 'https://%s/%s/setup#%s\n' "$domain" "$base" "$token"
+    printf '%s/%s/setup#%s\n' "$origin" "$base" "$token"
 }
 
 print_setup_link() {
@@ -1218,19 +1223,26 @@ print_setup_link() {
     echo -e "${green}  Panel is ready. Finish the setup in your browser:${plain}"
     echo -e "  ${blue}${url}${plain}"
     echo -e "${green}═══════════════════════════════════════════════════════════════${plain}"
-    echo -e "${yellow}The link works once (subscriptions, login, database, 443 front). Lost it? Run: x-ui setup${plain}"
-    echo -e "${yellow}Generated fallback login: /etc/x-ui/install-result.env${plain}"
+    echo -e "${yellow}There you set the login and password, subscriptions, database and the 443 front.${plain}"
+    echo -e "${yellow}The link works once. Lost it? Run: x-ui setup${plain}"
 }
 
 # print_domain_failure explains a failed domain setup without falling back to other questions.
 print_domain_failure() {
-    local domain="$1" server_ip="$2" port="$3" base="$4"
+    local domain="$1" server_ip="$2" port="$3" base="$4" url
     echo ""
     echo -e "${red}The domain ${domain} could not be set up (see the reason above).${plain}"
     echo -e "${yellow}Usual causes: the DNS A record of ${domain} does not point to ${server_ip:-this server} yet,${plain}"
-    echo -e "${yellow}port 80 or 443 is closed in the provider's firewall, or another program holds port 443.${plain}"
-    echo -e "${yellow}Fix it, then run: ${blue}x-ui domain ${domain}${plain}"
-    echo -e "${yellow}Meanwhile the panel answers at http://${server_ip:-SERVER_IP}:${port}/${base#/} (login in /etc/x-ui/install-result.env).${plain}"
+    echo -e "${yellow}or port 80/443 is closed in the provider's firewall.${plain}"
+    if url=$(start_web_setup_at "http://${server_ip:-SERVER_IP}:${port}" "$base"); then
+        echo ""
+        echo -e "${green}═══════════════════════════════════════════════════════════════${plain}"
+        echo -e "${green}  Finish the setup in your browser and retry the domain there:${plain}"
+        echo -e "  ${blue}${url}${plain}"
+        echo -e "${green}═══════════════════════════════════════════════════════════════${plain}"
+        echo -e "${yellow}There you set the login and password; the link works once. Lost it? Run: x-ui setup${plain}"
+    fi
+    echo -e "${yellow}Or retry from the shell: ${blue}x-ui domain ${domain}${plain}"
 }
 
 # setup_existing_with_domain points an installed panel at domain and starts the web setup.
@@ -1399,6 +1411,7 @@ config_after_install() {
                 config_panel_domain="$domain_answer"
                 config_nginx=true
                 quick_domain=true
+                quick_install=true
             elif [[ "$NONINTERACTIVE" != "1" ]]; then
                 local chosen_username chosen_password repeated_password
                 read -rp "Panel login [${config_username}]: " chosen_username
@@ -2261,7 +2274,12 @@ install_x-ui() {
     chmod +x /usr/bin/x-ui
     mkdir -p /var/log/x-ui
     config_after_install
-    setup_fail2ban "$fail2ban_mode"
+    # The one-question install asks nothing more: IP Limit stays off until enabled in the menu.
+    if [[ "$quick_install" == true ]]; then
+        NONINTERACTIVE=1 setup_fail2ban "$fail2ban_mode"
+    else
+        setup_fail2ban "$fail2ban_mode"
+    fi
 
     # Etckeeper compatibility
     if [ -d "/etc/.git" ]; then
@@ -2404,6 +2422,7 @@ install_x-ui() {
 
 # final_note is the setup link (or why the domain failed), printed last so the menu never buries it.
 final_note=()
+quick_install=false
 echo -e "${green}Running...${plain}"
 install_base
 install_x-ui $1
