@@ -464,7 +464,7 @@ func nginxListenPort(address string) int {
 // tcpPortListeners names the processes listening on a TCP port, read from /proc without ss/lsof.
 // unidentified reports sockets whose process could not be read: the panel's systemd sandbox has no
 // CAP_SYS_PTRACE, so the fds of processes holding more capabilities (nginx's master) stay hidden.
-func tcpPortListeners(port int) (names []string, unidentified bool, err error) {
+func tcpPortListeners(port int) (holders []portHolder, unidentified bool, err error) {
 	inodes := map[string]bool{}
 	for _, table := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
 		data, err := os.ReadFile(table)
@@ -507,16 +507,88 @@ func tcpPortListeners(port int) (names []string, unidentified bool, err error) {
 				continue
 			}
 			inodes[link] = true
-			comm, _ := os.ReadFile(filepath.Join("/proc", process.Name(), "comm"))
-			if name := strings.TrimSpace(string(comm)); !slices.Contains(names, name) {
-				names = append(names, name)
+			pid, _ := strconv.Atoi(process.Name())
+			if !slices.ContainsFunc(holders, func(h portHolder) bool { return h.pid == pid }) {
+				comm, _ := os.ReadFile(filepath.Join("/proc", process.Name(), "comm"))
+				holders = append(holders, portHolder{pid: pid, name: strings.TrimSpace(string(comm))})
 			}
 		}
 	}
 	for _, found := range inodes {
 		unidentified = unidentified || !found
 	}
-	return names, unidentified, nil
+	return holders, unidentified, nil
+}
+
+// portHolder is a process listening on a port.
+type portHolder struct {
+	pid  int
+	name string
+}
+
+// describe names the holder for an error: a second nginx (in Docker, or started by hand) is
+// named as such, since "nginx" alone reads as the one x-ui manages.
+func (h portHolder) describe() string {
+	cgroup, _ := os.ReadFile(fmt.Sprintf("/proc/%d/cgroup", h.pid))
+	inContainer := strings.Contains(string(cgroup), "docker") || strings.Contains(string(cgroup), "containerd")
+	switch {
+	case h.name == "docker-proxy":
+		return fmt.Sprintf("docker-proxy (pid %d: a Docker container publishes this port; docker ps shows which)", h.pid)
+	case inContainer:
+		return fmt.Sprintf("%s (pid %d) inside a Docker container (docker ps shows which)", h.name, h.pid)
+	case h.name == "nginx":
+		return fmt.Sprintf("another nginx (pid %d), not this system's nginx service", h.pid)
+	}
+	return fmt.Sprintf("%s (pid %d)", h.name, h.pid)
+}
+
+// systemNginx reports whether pid belongs to the nginx service x-ui manages: its master (from the
+// pid file) or one of the master's workers.
+func systemNginx(pid int) bool {
+	master := systemNginxMaster()
+	if master == 0 {
+		return false
+	}
+	return pid == master || parentPID(pid) == master
+}
+
+func parentPID(pid int) int {
+	status, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return 0
+	}
+	for _, line := range strings.Split(string(status), "\n") {
+		if value, ok := strings.CutPrefix(line, "PPid:"); ok {
+			parent, _ := strconv.Atoi(strings.TrimSpace(value))
+			return parent
+		}
+	}
+	return 0
+}
+
+// systemNginxMaster is the live master pid of the nginx service, from its pid file; 0 when it is down.
+func systemNginxMaster() int {
+	pidFile := "/run/nginx.pid"
+	if cfg, err := loadNginxConfig(nginxMainConfPath); err == nil {
+		for _, statement := range cfg.Statements {
+			if statement.Block == -1 && statement.Words[0] == "pid" && len(statement.Words) > 1 {
+				pidFile = statement.Words[1]
+			}
+		}
+	}
+	raw, err := os.ReadFile(pidFile)
+	if err != nil {
+		return 0
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+	if err != nil {
+		return 0
+	}
+	comm, err := os.ReadFile(fmt.Sprintf("/proc/%d/comm", pid))
+	if err != nil || strings.TrimSpace(string(comm)) != "nginx" {
+		return 0
+	}
+	return pid
 }
 
 func requireNginxPort(port int, purpose string) error {
@@ -524,36 +596,31 @@ func requireNginxPort(port int, purpose string) error {
 	if err != nil {
 		return err
 	}
-	if unidentified && !nginxListensOn(port) {
-		holders = append(holders, "an unidentified process")
-	}
+	var foreign []string
 	for _, holder := range holders {
-		if holder != "nginx" {
-			return fmt.Errorf("port %d is in use by %s; nginx needs it for %s. Stop or move that service first", port, strings.Join(holders, ", "), purpose)
+		parent := parentPID(holder.pid)
+		if systemNginx(holder.pid) || slices.ContainsFunc(holders, func(h portHolder) bool { return h.pid == parent }) {
+			continue
 		}
+		foreign = append(foreign, holder.describe())
+	}
+	if unidentified && !nginxListensOn(port) {
+		foreign = append(foreign, "an unidentified process")
+	}
+	if len(foreign) > 0 {
+		return fmt.Errorf("port %d is in use by %s; nginx needs it for %s. Stop or move that service first", port, strings.Join(foreign, ", "), purpose)
 	}
 	return nil
 }
 
-// nginxListensOn reports whether a running nginx is configured to listen on port, which then holds
-// it: nginx cannot run with a listen it failed to bind.
+// nginxListensOn reports whether a running nginx service is configured to listen on port, which then
+// holds it: nginx cannot run with a listen it failed to bind.
 func nginxListensOn(port int) bool {
+	if systemNginxMaster() == 0 {
+		return false
+	}
 	cfg, err := loadNginxConfig(nginxMainConfPath)
 	if err != nil {
-		return false
-	}
-	pidFile := "/run/nginx.pid"
-	for _, statement := range cfg.Statements {
-		if statement.Block == -1 && statement.Words[0] == "pid" && len(statement.Words) > 1 {
-			pidFile = statement.Words[1]
-		}
-	}
-	pid, err := os.ReadFile(pidFile)
-	if err != nil {
-		return false
-	}
-	comm, err := os.ReadFile(filepath.Join("/proc", strings.TrimSpace(string(pid)), "comm"))
-	if err != nil || strings.TrimSpace(string(comm)) != "nginx" {
 		return false
 	}
 	return slices.ContainsFunc(cfg.Statements, func(statement nginxStatement) bool {
