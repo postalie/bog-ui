@@ -9019,7 +9019,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Issue a domain certificate and return a background job. On completion certFile and keyFile can be saved into an inbound TLS configuration. Requires Certbot on Linux.",
+        "summary": "Issue a domain certificate and return a background job. On completion certFile and keyFile can be saved into an inbound TLS configuration. Requires Certbot on Linux. With nodeId the node issues it on itself (its nginx steps aside if needed) and the paths are on the node.",
         "operationId": "post_panel_api_server_certificates",
         "requestBody": {
           "required": true,
@@ -9030,6 +9030,10 @@
                 "properties": {
                   "domain": {
                     "type": "string",
+                    "description": ""
+                  },
+                  "nodeId": {
+                    "type": "integer",
                     "description": ""
                   }
                 },

@@ -7,26 +7,34 @@ import type { InboundFormValues } from '@/schemas/forms/inbound-form';
 import { TlsStreamSettingsSchema } from '@/schemas/protocols/security/tls';
 import { canEnableTls } from '@/lib/xray/protocol-capabilities';
 
+// Issues a Let's Encrypt certificate for domain where the inbound runs (the panel, or its node)
+// and puts the paths into the TLS settings.
 export default function ManagedCertificateButton({
   nodeId,
   protocol,
+  domain,
 }: {
   nodeId: number | null;
   protocol: string;
+  domain: string;
 }) {
   const { t } = useTranslation();
   const { control, getValues, setValue } = useFormContext<InboundFormValues>();
-  const domain = useWatch({ control, name: 'shareAddr' });
   const network = useWatch({ control, name: 'streamSettings.network' });
   const [busy, setBusy] = useState(false);
   const [messages, holder] = message.useMessage();
   async function issue() {
     setBusy(true);
     try {
-      const job = await runDeploymentJob('/panel/api/server/certificates', { domain });
+      const job = await runDeploymentJob('/panel/api/server/certificates', {
+        domain,
+        nodeId: nodeId ?? 0,
+      });
       if (!job.certFile || !job.keyFile) throw new Error('Certificate paths were not returned');
       const stream = getValues('streamSettings');
       const tlsSettings = TlsStreamSettingsSchema.parse({
+        ...(stream?.security === 'tls' ? stream.tlsSettings : {}),
+        serverName: domain,
         certificates: [
           { certificateFile: job.certFile, keyFile: job.keyFile, usage: 'encipherment' },
         ],
@@ -47,7 +55,7 @@ export default function ManagedCertificateButton({
     ['hysteria', 'masque'].includes(protocol) ? null : (
     <>
       {holder}
-      <Button disabled={nodeId !== null || !domain} loading={busy} onClick={issue}>
+      <Button disabled={!domain} loading={busy} onClick={issue}>
         {t('bog.deployment.issue')}
       </Button>
     </>

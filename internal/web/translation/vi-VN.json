@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "Tên miền đã sẵn sàng. Đang chuyển tới {url}…",
       "panelDomainStuck": "Bảng điều khiển chưa phản hồi tại tên miền. Hãy mở sau một phút:",
       "panelDomainFailed": "Không thể thiết lập tên miền"
+    },
+    "router": {
+      "behind": "Qua nginx trên 443",
+      "behindHelp": "nginx trên máy chủ (hoặc node) này chiếm cổng 443 và chuyển các tên TLS của inbound này tới đây. Cần đã thiết lập tên miền: x-ui domain trên bảng điều khiển, tên miền node trên node.",
+      "address": "Địa chỉ cho máy khách",
+      "addressHelp": "Máy khách kết nối tới đây trên cổng 443: tên miền của máy chủ hoặc node.",
+      "tlsNote": "nginx chuyển tên máy chủ TLS tới đây. Cấp chứng chỉ bằng nút cạnh địa chỉ.",
+      "realityNote": "nginx chuyển các tên REALITY tới đây; dùng tên chưa inbound nào khác trên máy chủ này dùng."
     }
   },
   "configCheck": {

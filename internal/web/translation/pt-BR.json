@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "Domínio pronto. Indo para {url}…",
       "panelDomainStuck": "O painel ainda não respondeu no domínio. Abra-o em um minuto:",
       "panelDomainFailed": "Não foi possível configurar o domínio"
+    },
+    "router": {
+      "behind": "Via nginx na 443",
+      "behindHelp": "O nginx neste servidor (ou nó) ocupa a porta 443 e envia para cá os nomes TLS deste inbound. Requer o domínio configurado: x-ui domain no painel, o domínio do nó em um nó.",
+      "address": "Endereço para clientes",
+      "addressHelp": "Os clientes conectam aqui na porta 443: o domínio do servidor ou do nó.",
+      "tlsNote": "O nginx envia para cá o nome TLS do servidor. Emita um certificado com o botão ao lado do endereço.",
+      "realityNote": "O nginx envia para cá os nomes REALITY; use nomes que nenhum outro inbound deste servidor use."
     }
   },
   "configCheck": {

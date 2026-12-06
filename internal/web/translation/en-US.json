@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "Domain is ready. Moving to {url}…",
       "panelDomainStuck": "The panel did not answer at its domain yet. Open it in a minute:",
       "panelDomainFailed": "The domain could not be set up"
+    },
+    "router": {
+      "behind": "Through nginx on 443",
+      "behindHelp": "nginx on this server (or node) takes port 443 and sends this inbound's TLS names to it. Needs the domain set up there: x-ui domain on the panel, the node domain on a node.",
+      "address": "Address for clients",
+      "addressHelp": "Clients connect here on port 443: the server's or node's domain.",
+      "tlsNote": "nginx sends the TLS server name to this inbound. Issue a certificate for it with the button next to the address.",
+      "realityNote": "nginx sends the REALITY server names to this inbound; use names no other inbound on this server claims."
     }
   },
   "configCheck": {

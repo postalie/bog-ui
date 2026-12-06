@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "Domain siap. Pindah ke {url}…",
       "panelDomainStuck": "Panel belum merespons di domainnya. Buka dalam satu menit:",
       "panelDomainFailed": "Domain gagal diatur"
+    },
+    "router": {
+      "behind": "Lewat nginx di 443",
+      "behindHelp": "nginx di server (atau node) ini memakai port 443 dan meneruskan nama TLS inbound ini ke sini. Perlu domain yang sudah diatur: x-ui domain di panel, domain node di node.",
+      "address": "Alamat untuk klien",
+      "addressHelp": "Klien terhubung ke sini di port 443: domain server atau node.",
+      "tlsNote": "nginx meneruskan nama server TLS ke sini. Terbitkan sertifikat dengan tombol di samping alamat.",
+      "realityNote": "nginx meneruskan nama REALITY ke sini; pakai nama yang tidak dipakai inbound lain di server ini."
     }
   },
   "configCheck": {

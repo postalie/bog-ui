@@ -286,3 +286,12 @@ func (s *NodeService) scheduledUpdate(ctx context.Context, node *model.Node, inf
 	}
 	return "started " + label
 }
+
+// IssueCertificate has node id issue a certificate for domain on itself and returns its paths there.
+func (s *NodeService) IssueCertificate(ctx context.Context, id int, domain string) (string, string, error) {
+	_, remote, err := s.updateTarget(id)
+	if err != nil {
+		return "", "", err
+	}
+	return remote.IssueCertificate(ctx, domain)
+}

@@ -29,6 +29,7 @@ func (a *ServerController) configureDeployment(c *gin.Context) {
 func (a *ServerController) issueCertificate(c *gin.Context) {
 	var request struct {
 		Domain string `json:"domain"`
+		NodeId int    `json:"nodeId"`
 	}
 	if err := c.ShouldBindJSON(&request); err != nil {
 		jsonObj(c, nil, err)
@@ -36,6 +37,9 @@ func (a *ServerController) issueCertificate(c *gin.Context) {
 	}
 	domain := strings.ToLower(strings.TrimSpace(request.Domain))
 	job, err := service.StartDeploymentJob(func(ctx context.Context) (string, string, error) {
+		if request.NodeId > 0 {
+			return a.nodeService.IssueCertificate(ctx, request.NodeId, domain)
+		}
 		return a.settingService.IssueManagedCertificate(ctx, domain)
 	})
 	jsonObj(c, job, err)

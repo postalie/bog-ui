@@ -18,8 +18,9 @@ _openapi:
     - depth: 2
       title: Issue a domain certificate and return a background job. On completion
         certFile and keyFile can be saved into an inbound TLS configuration.
-        Requires Certbot on Linux.
-      url: '#issue-a-domain-certificate-and-return-a-background-job-on-completion-certfile-and-keyfile-can-be-saved-into-an-inbound-tls-configuration-requires-certbot-on-linux'
+        Requires Certbot on Linux. With nodeId the node issues it on itself (its
+        nginx steps aside if needed) and the paths are on the node.
+      url: '#issue-a-domain-certificate-and-return-a-background-job-on-completion-certfile-and-keyfile-can-be-saved-into-an-inbound-tls-configuration-requires-certbot-on-linux-with-nodeid-the-node-issues-it-on-itself-its-nginx-steps-aside-if-needed-and-the-paths-are-on-the-node'
     - depth: 2
       title: 'Read an authenticated domain/certificate operation status: running, done
         or failed.'
@@ -223,8 +224,9 @@ _openapi:
         id: configure-public-panel-subscription-and-inbound-domains-and-provision-acme-certificates-with-nginxtrue-nginx-runs-an-sni-router-on-443-panel-and-subscription-domains-reach-the-panel-through-nginx-tls-every-other-name-goes-with-proxy-protocol-to-127001nginxfrontport-the-443-front-inbound-returns-a-background-job-restart-the-panel-after-completion
       - content: Issue a domain certificate and return a background job. On completion
           certFile and keyFile can be saved into an inbound TLS configuration.
-          Requires Certbot on Linux.
-        id: issue-a-domain-certificate-and-return-a-background-job-on-completion-certfile-and-keyfile-can-be-saved-into-an-inbound-tls-configuration-requires-certbot-on-linux
+          Requires Certbot on Linux. With nodeId the node issues it on itself
+          (its nginx steps aside if needed) and the paths are on the node.
+        id: issue-a-domain-certificate-and-return-a-background-job-on-completion-certfile-and-keyfile-can-be-saved-into-an-inbound-tls-configuration-requires-certbot-on-linux-with-nodeid-the-node-issues-it-on-itself-its-nginx-steps-aside-if-needed-and-the-paths-are-on-the-node
       - content: 'Read an authenticated domain/certificate operation status: running,
           done or failed.'
         id: read-an-authenticated-domaincertificate-operation-status-running-done-or-failed

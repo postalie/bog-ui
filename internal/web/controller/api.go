@@ -142,10 +142,12 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{
-	"/setting/restartPanel":     {http.MethodPost: {}},
-	"/server/panelReleases":     {http.MethodGet: {}},
-	"/server/updatePanel":       {http.MethodPost: {}},
-	"/server/panelUpdateStatus": {http.MethodGet: {}},
+	"/setting/restartPanel":       {http.MethodPost: {}},
+	"/server/panelReleases":       {http.MethodGet: {}},
+	"/server/updatePanel":         {http.MethodPost: {}},
+	"/server/panelUpdateStatus":   {http.MethodGet: {}},
+	"/server/certificates":        {http.MethodPost: {}},
+	"/server/deployment/jobs/:id": {http.MethodGet: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {

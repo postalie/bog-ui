@@ -924,6 +924,49 @@ func (r *Remote) PanelUpdateStatus(ctx context.Context, runId string) (*PanelUpd
 	return &state, nil
 }
 
+// nodeCertificateJob is the node's certificate job as its /server/deployment/jobs/:id reports it.
+type nodeCertificateJob struct {
+	ID       string `json:"id"`
+	Status   string `json:"status"`
+	Error    string `json:"error"`
+	CertFile string `json:"certFile"`
+	KeyFile  string `json:"keyFile"`
+}
+
+// IssueCertificate has the node issue a certificate for domain on itself (its nginx steps aside if
+// needed) and returns the node-side certificate and key paths.
+func (r *Remote) IssueCertificate(ctx context.Context, domain string) (string, string, error) {
+	env, err := r.do(ctx, http.MethodPost, "panel/api/server/certificates", map[string]string{"domain": domain})
+	if err != nil {
+		if errors.Is(unsupportedOnNode(err), ErrPanelUpdateUnsupported) {
+			return "", "", fmt.Errorf("node %s cannot issue certificates for the master: upgrade its panel and give the master a node-admin token", r.node.Name)
+		}
+		return "", "", err
+	}
+	var job nodeCertificateJob
+	if err := json.Unmarshal(env.Obj, &job); err != nil || job.ID == "" {
+		return "", "", fmt.Errorf("the node did not start a certificate job")
+	}
+	for job.Status == "running" {
+		select {
+		case <-ctx.Done():
+			return "", "", ctx.Err()
+		case <-time.After(2 * time.Second):
+		}
+		env, err := r.do(ctx, http.MethodGet, "panel/api/server/deployment/jobs/"+url.PathEscape(job.ID), nil)
+		if err != nil {
+			return "", "", err
+		}
+		if err := json.Unmarshal(env.Obj, &job); err != nil {
+			return "", "", fmt.Errorf("decode certificate job: %w", err)
+		}
+	}
+	if job.Status != "done" {
+		return "", "", fmt.Errorf("node %s: %s", r.node.Name, job.Error)
+	}
+	return job.CertFile, job.KeyFile, nil
+}
+
 // WebCertFiles holds a node's own web TLS certificate and key file paths.
 type WebCertFiles struct {
 	WebCertFile string `json:"webCertFile"`

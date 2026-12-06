@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "域名已就绪，正在跳转到 {url}…",
       "panelDomainStuck": "面板尚未在其域名上响应，请稍后一分钟再打开：",
       "panelDomainFailed": "无法设置域名"
+    },
+    "router": {
+      "behind": "通过 443 端口的 nginx",
+      "behindHelp": "本服务器（或节点）上的 nginx 占用 443 端口，并把此入站的 TLS 名称转发到这里。需要先设置好域名：面板上用 x-ui domain，节点上用节点域名。",
+      "address": "客户端地址",
+      "addressHelp": "客户端通过 443 端口连接这里：服务器或节点的域名。",
+      "tlsNote": "nginx 把 TLS 服务器名称转发到这里。用地址旁的按钮为其签发证书。",
+      "realityNote": "nginx 把 REALITY 名称转发到这里；请使用本服务器上其他入站未使用的名称。"
     }
   },
   "configCheck": {

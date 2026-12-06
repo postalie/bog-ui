@@ -102,7 +102,9 @@ import { parseOutboundLink } from '@/lib/xray/outbound-link-parser';
 import { useInboundFallbacks } from './useInboundFallbacks';
 import FallbacksCard from './FallbacksCard';
 import ClientSideTab from './ClientSideTab';
+import { useAllSettings } from '@/api/queries/useAllSettings';
 import ManagedCertificateButton from './ManagedCertificateButton';
+import BehindRouterField from './BehindRouterField';
 import SourceAccessTab from './SourceAccessTab';
 import RouteVariantsTab from './RouteVariantsTab';
 
@@ -358,6 +360,12 @@ export default function InboundFormModal({
   const wListen = (useWatch({ control, name: 'listen' }) ?? '') as string;
   const isUdsListen = wListen.startsWith('/') || wListen.startsWith('@');
   const wNodeId = useWatch({ control, name: 'nodeId' }) ?? null;
+  const shareAddrValue = (useWatch({ control, name: 'shareAddr' }) ?? '') as string;
+  const { allSetting } = useAllSettings();
+  const routerAddress =
+    typeof wNodeId === 'number'
+      ? (selectableNodes.find((n) => n.id === wNodeId)?.address ?? '')
+      : allSetting.inboundDomain || allSetting.webDomain || window.location.hostname;
   const shareAddrStrategy = useWatch({ control, name: 'shareAddrStrategy' }) ?? 'node';
   const wTag = (useWatch({ control, name: 'tag' }) ?? '') as string;
   const wSsNetwork = useWatch({ control, name: 'settings.network' });
@@ -872,6 +880,7 @@ export default function InboundFormModal({
               <ManagedCertificateButton
                 nodeId={typeof wNodeId === 'number' ? wNodeId : null}
                 protocol={protocol}
+                domain={shareAddrValue}
               />
               <FormField
                 name="shareAddr"
@@ -947,6 +956,12 @@ export default function InboundFormModal({
       >
         <InputNumber min={isUdsListen ? 0 : 1} max={65535} />
       </FormField>
+
+      <BehindRouterField
+        defaultAddress={routerAddress}
+        nodeId={typeof wNodeId === 'number' ? wNodeId : null}
+        protocol={protocol}
+      />
 
       <Form.Item
         htmlFor={`${uid}-totalFlow`}

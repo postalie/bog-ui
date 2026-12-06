@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "Doména je pripravená. Presúvam na {url}…",
       "panelDomainStuck": "Panel zatiaľ neodpovedá na svojej doméne. Otvorte ju o minútu:",
       "panelDomainFailed": "Doménu sa nepodarilo nastaviť"
+    },
+    "router": {
+      "behind": "Cez nginx na 443",
+      "behindHelp": "nginx na tomto serveri (alebo uzle) obsadí port 443 a posiela sem TLS mená tohto inboundu. Vyžaduje nastavenú doménu: x-ui domain na paneli, doménu uzla na uzle.",
+      "address": "Adresa pre klientov",
+      "addressHelp": "Sem sa klienti pripájajú na port 443: doména servera alebo uzla.",
+      "tlsNote": "nginx sem posiela TLS meno servera. Vydajte preň certifikát tlačidlom vedľa adresy.",
+      "realityNote": "nginx sem posiela mená REALITY; použite mená, ktoré nepoužíva iný inbound na tomto serveri."
     }
   },
   "configCheck": {

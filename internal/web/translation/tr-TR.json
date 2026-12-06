@@ -3384,6 +3384,14 @@
       "panelDomainMoving": "Alan adı hazır. {url} adresine geçiliyor…",
       "panelDomainStuck": "Panel alan adında henüz yanıt vermedi. Bir dakika sonra açın:",
       "panelDomainFailed": "Alan adı ayarlanamadı"
+    },
+    "router": {
+      "behind": "443 üzerinde nginx ile",
+      "behindHelp": "Bu sunucudaki (veya düğümdeki) nginx 443 portunu alır ve bu inbound'un TLS adlarını buraya yönlendirir. Alan adı ayarlı olmalı: panelde x-ui domain, düğümde düğüm alan adı.",
+      "address": "İstemci adresi",
+      "addressHelp": "İstemciler buraya 443 portundan bağlanır: sunucunun veya düğümün alan adı.",
+      "tlsNote": "nginx TLS sunucu adını buraya yönlendirir. Adresin yanındaki düğmeyle sertifika alın.",
+      "realityNote": "nginx REALITY adlarını buraya yönlendirir; bu sunucuda başka bir inbound'un kullanmadığı adlar seçin."
     }
   },
   "configCheck": {

@@ -546,8 +546,11 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/server/certificates',
         summary:
-          'Issue a domain certificate and return a background job. On completion certFile and keyFile can be saved into an inbound TLS configuration. Requires Certbot on Linux.',
-        params: [{ name: 'domain', in: 'body (json)', type: 'string' }],
+          'Issue a domain certificate and return a background job. On completion certFile and keyFile can be saved into an inbound TLS configuration. Requires Certbot on Linux. With nodeId the node issues it on itself (its nginx steps aside if needed) and the paths are on the node.',
+        params: [
+          { name: 'domain', in: 'body (json)', type: 'string' },
+          { name: 'nodeId', in: 'body (json)', type: 'number', optional: true },
+        ],
         responseSchema: 'DeploymentJob',
       },
       {

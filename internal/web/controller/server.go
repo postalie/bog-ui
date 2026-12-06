@@ -31,6 +31,7 @@ type ServerController struct {
 	panelService       panel.PanelService
 	xrayMetricsService service.XrayMetricsService
 	panelUpdate        service.PanelUpdateService
+	nodeService        service.NodeService
 }
 
 // NewServerController creates a new ServerController, initializes routes, and starts background tasks.
