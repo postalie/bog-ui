@@ -752,7 +752,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/server/getWebCertFiles',
         summary:
-          'Return this panel\'s own web TLS certificate and key file paths. The central panel calls it on a node (via the node API token) so "Set Cert from Panel" fills a node-assigned inbound with paths that exist on the node.',
+          'Return the certificate an inbound can reuse from this server: behind the nginx SNI router the managed certificate of the panel (or node) domain, otherwise the panel\'s own web TLS files. The central panel calls it on a node (via the node API token) so "Set Cert from Panel" fills a node-assigned inbound with paths that exist on the node.',
         response:
           '{\n  "success": true,\n  "obj": {\n    "webCertFile": "/root/cert/example.com/fullchain.pem",\n    "webKeyFile": "/root/cert/example.com/privkey.pem"\n  }\n}',
       },

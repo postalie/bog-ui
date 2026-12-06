@@ -2984,7 +2984,8 @@
       "frontPort": "Dirección del frontal 443",
       "frontPortHelp": "Cree el inbound frontal 443 en esta dirección loopback con Accept PROXY protocol activado. Mientras no exista, las conexiones para otros nombres se cierran.",
       "frontPortPending": "Se asigna al aplicar el enrutador nginx",
-      "legacyNginx": "Este servidor aún usa el modo nginx antiguo (TLS terminado por un servidor web nginx en :443). Aplique los dominios de nuevo para cambiar al enrutador SNI."
+      "legacyNginx": "Este servidor aún usa el modo nginx antiguo (TLS terminado por un servidor web nginx en :443). Aplique los dominios de nuevo para cambiar al enrutador SNI.",
+      "needSni": "Indica primero el SNI (el dominio)"
     },
     "nav": {
       "label": "Main navigation",

@@ -2984,7 +2984,8 @@
       "frontPort": "Endereço do frontal 443",
       "frontPortHelp": "Crie o inbound frontal 443 neste endereço loopback com Accept PROXY protocol ativado. Enquanto ele não existir, conexões para outros nomes são fechadas.",
       "frontPortPending": "Alocado ao aplicar o roteador nginx",
-      "legacyNginx": "Este servidor ainda usa o modo nginx antigo (TLS encerrado por um servidor web nginx em :443). Aplique os domínios novamente para mudar para o roteador SNI."
+      "legacyNginx": "Este servidor ainda usa o modo nginx antigo (TLS encerrado por um servidor web nginx em :443). Aplique os domínios novamente para mudar para o roteador SNI.",
+      "needSni": "Informe primeiro o SNI (o domínio)"
     },
     "nav": {
       "label": "Main navigation",

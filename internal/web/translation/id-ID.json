@@ -2984,7 +2984,8 @@
       "frontPort": "Alamat depan 443",
       "frontPortHelp": "Buat inbound depan 443 di alamat loopback ini dengan Accept PROXY protocol aktif. Selama belum ada, koneksi untuk nama lain ditutup.",
       "frontPortPending": "Dialokasikan saat router nginx diterapkan",
-      "legacyNginx": "Server ini masih memakai mode nginx lama (TLS diakhiri oleh server web nginx di :443). Terapkan domain lagi untuk beralih ke router SNI."
+      "legacyNginx": "Server ini masih memakai mode nginx lama (TLS diakhiri oleh server web nginx di :443). Terapkan domain lagi untuk beralih ke router SNI.",
+      "needSni": "Isi SNI (domain) terlebih dahulu"
     },
     "nav": {
       "label": "Main navigation",

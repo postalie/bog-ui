@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, message } from 'antd';
+import { Button, Tooltip, message } from 'antd';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { runDeploymentJob } from '@/api/deployment';
@@ -13,10 +13,13 @@ export default function ManagedCertificateButton({
   nodeId,
   protocol,
   domain,
+  certIndex,
 }: {
   nodeId: number | null;
   protocol: string;
   domain: string;
+  // From the TLS tab: fill that certificate row instead of replacing the TLS settings.
+  certIndex?: number;
 }) {
   const { t } = useTranslation();
   const { control, getValues, setValue } = useFormContext<InboundFormValues>();
@@ -31,6 +34,20 @@ export default function ManagedCertificateButton({
         nodeId: nodeId ?? 0,
       });
       if (!job.certFile || !job.keyFile) throw new Error('Certificate paths were not returned');
+      if (certIndex !== undefined) {
+        setValue(
+          `streamSettings.tlsSettings.certificates.${certIndex}.certificateFile`,
+          job.certFile,
+          {
+            shouldDirty: true,
+          },
+        );
+        setValue(`streamSettings.tlsSettings.certificates.${certIndex}.keyFile`, job.keyFile, {
+          shouldDirty: true,
+        });
+        messages.success(t('bog.deployment.certificateReady'));
+        return;
+      }
       const stream = getValues('streamSettings');
       const tlsSettings = TlsStreamSettingsSchema.parse({
         ...(stream?.security === 'tls' ? stream.tlsSettings : {}),
@@ -55,9 +72,11 @@ export default function ManagedCertificateButton({
     ['hysteria', 'masque'].includes(protocol) ? null : (
     <>
       {holder}
-      <Button disabled={!domain} loading={busy} onClick={issue}>
-        {t('bog.deployment.issue')}
-      </Button>
+      <Tooltip title={domain ? domain : t('bog.deployment.needSni')}>
+        <Button disabled={!domain} loading={busy} onClick={issue}>
+          {t('bog.deployment.issue')}
+        </Button>
+      </Tooltip>
     </>
   );
 }

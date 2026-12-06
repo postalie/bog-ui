@@ -2984,7 +2984,8 @@
       "frontPort": "443 ön adresi",
       "frontPortHelp": "443 ön inbound'unu bu loopback adresinde Accept PROXY protocol açık olarak oluşturun. Oluşturulana kadar diğer adların bağlantıları kapatılır.",
       "frontPortPending": "nginx yönlendirici uygulandığında atanır",
-      "legacyNginx": "Bu sunucu hâlâ eski nginx modunda (TLS, :443 üzerindeki nginx web sunucusunda sonlanıyor). SNI yönlendiriciye geçmek için alan adlarını yeniden uygulayın."
+      "legacyNginx": "Bu sunucu hâlâ eski nginx modunda (TLS, :443 üzerindeki nginx web sunucusunda sonlanıyor). SNI yönlendiriciye geçmek için alan adlarını yeniden uygulayın.",
+      "needSni": "Önce SNI'yi (alan adını) girin"
     },
     "nav": {
       "label": "Main navigation",

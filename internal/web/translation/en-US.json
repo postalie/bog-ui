@@ -2984,7 +2984,8 @@
       "frontPort": "443 front address",
       "frontPortHelp": "Create the 443 front inbound on this loopback address with Accept PROXY protocol enabled. Until it exists, connections for other names are closed.",
       "frontPortPending": "Allocated when the nginx router is applied",
-      "legacyNginx": "This server still runs the old nginx mode (TLS terminated by an nginx web server on :443). Apply the domains again to switch to the SNI router."
+      "legacyNginx": "This server still runs the old nginx mode (TLS terminated by an nginx web server on :443). Apply the domains again to switch to the SNI router.",
+      "needSni": "Enter the SNI (the domain) first"
     },
     "nav": {
       "label": "Main navigation",

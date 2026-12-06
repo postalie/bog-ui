@@ -282,6 +282,29 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 	})
 }
 
+// PanelCertificateFiles is the certificate an inbound can reuse from this server. Behind the nginx
+// router it is the managed one of the panel's (or node's) domain: a node's own web cert is self-signed.
+func (s *SettingService) PanelCertificateFiles() (string, string, error) {
+	options, err := s.GetDeploymentOptions()
+	if err != nil {
+		return "", "", err
+	}
+	if options.Nginx {
+		for _, domain := range []string{options.PanelDomain, options.InboundDomain} {
+			if domain != "" && deploymentCertificateReady(domain) {
+				certFile, keyFile := deploymentCertificatePaths(domain)
+				return certFile, keyFile, nil
+			}
+		}
+	}
+	certFile, err := s.GetCertFile()
+	if err != nil {
+		return "", "", err
+	}
+	keyFile, err := s.GetKeyFile()
+	return certFile, keyFile, err
+}
+
 // GetNginxFrontPort is the loopback port the 443 front inbound must listen on; 0 until nginx mode is applied.
 func (s *SettingService) GetNginxFrontPort() (int, error) {
 	return s.getInt("nginxFrontPort")

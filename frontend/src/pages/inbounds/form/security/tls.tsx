@@ -33,6 +33,7 @@ import {
   UTLS_FINGERPRINT_VALUES,
 } from '@/schemas/primitives';
 import { SockoptStreamSettingsSchema } from '@/schemas/protocols/stream/sockopt';
+import ManagedCertificateButton from '../ManagedCertificateButton';
 
 const { TextArea } = Input;
 
@@ -74,6 +75,11 @@ function CertRow({
     control,
     name: `streamSettings.tlsSettings.certificates.${index}.useFile`,
   });
+  const nodeId = useWatch({ control, name: 'nodeId' }) as number | null | undefined;
+  const protocol = (useWatch({ control, name: 'protocol' }) ?? '') as string;
+  const serverName = (
+    (useWatch({ control, name: 'streamSettings.tlsSettings.serverName' }) ?? '') as string
+  ).trim();
   const usage = useWatch({
     control,
     name: `streamSettings.tlsSettings.certificates.${index}.usage`,
@@ -111,10 +117,16 @@ function CertRow({
             <Input />
           </FormField>
           <Form.Item label=" ">
-            <Space>
+            <Space wrap>
               <Button type="primary" loading={saving} onClick={() => setCertFromPanel(index)}>
                 {t('pages.inbounds.setDefaultCert')}
               </Button>
+              <ManagedCertificateButton
+                nodeId={typeof nodeId === 'number' ? nodeId : null}
+                protocol={protocol}
+                domain={serverName}
+                certIndex={index}
+              />
               <Button danger onClick={() => clearCertFiles(index)}>
                 {t('clear')}
               </Button>

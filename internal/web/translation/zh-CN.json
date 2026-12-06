@@ -2984,7 +2984,8 @@
       "frontPort": "443 前置地址",
       "frontPortHelp": "在此回环地址上创建 443 前置入站，并开启 Accept PROXY protocol。在它存在之前，其他名称的连接会被关闭。",
       "frontPortPending": "应用 nginx 路由时分配",
-      "legacyNginx": "此服务器仍在使用旧的 nginx 模式（TLS 由 :443 上的 nginx Web 服务器终止）。重新应用域名即可切换到 SNI 路由。"
+      "legacyNginx": "此服务器仍在使用旧的 nginx 模式（TLS 由 :443 上的 nginx Web 服务器终止）。重新应用域名即可切换到 SNI 路由。",
+      "needSni": "请先填写 SNI（域名）"
     },
     "nav": {
       "label": "Main navigation",

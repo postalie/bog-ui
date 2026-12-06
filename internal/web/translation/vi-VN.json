@@ -2984,7 +2984,8 @@
       "frontPort": "Địa chỉ phía trước 443",
       "frontPortHelp": "Tạo inbound phía trước 443 trên địa chỉ loopback này với Accept PROXY protocol được bật. Cho đến khi có nó, kết nối cho các tên khác sẽ bị đóng.",
       "frontPortPending": "Được cấp khi áp dụng bộ định tuyến nginx",
-      "legacyNginx": "Máy chủ này vẫn chạy chế độ nginx cũ (TLS kết thúc tại máy chủ web nginx trên :443). Áp dụng lại tên miền để chuyển sang bộ định tuyến SNI."
+      "legacyNginx": "Máy chủ này vẫn chạy chế độ nginx cũ (TLS kết thúc tại máy chủ web nginx trên :443). Áp dụng lại tên miền để chuyển sang bộ định tuyến SNI.",
+      "needSni": "Hãy nhập SNI (tên miền) trước"
     },
     "nav": {
       "label": "Main navigation",

@@ -2984,7 +2984,8 @@
       "frontPort": "443 フロントのアドレス",
       "frontPortHelp": "このループバックアドレスで Accept PROXY protocol を有効にした 443 フロントのインバウンドを作成してください。作成されるまで、他の名前への接続は閉じられます。",
       "frontPortPending": "nginx ルーターを適用すると割り当てられます",
-      "legacyNginx": "このサーバーはまだ旧 nginx モード (:443 の nginx Web サーバーで TLS を終端) です。SNI ルーターに切り替えるにはドメインを再適用してください。"
+      "legacyNginx": "このサーバーはまだ旧 nginx モード (:443 の nginx Web サーバーで TLS を終端) です。SNI ルーターに切り替えるにはドメインを再適用してください。",
+      "needSni": "先に SNI（ドメイン）を入力してください"
     },
     "nav": {
       "label": "Main navigation",

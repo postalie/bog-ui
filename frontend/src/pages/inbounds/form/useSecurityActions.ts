@@ -312,7 +312,7 @@ export function useSecurityActions({
       const msg =
         typeof nodeId === 'number'
           ? await HttpUtil.get(`/panel/api/nodes/webCert/${nodeId}`, undefined, { silent: true })
-          : await HttpUtil.post('/panel/api/setting/all', undefined, { silent: true });
+          : await HttpUtil.get('/panel/api/server/getWebCertFiles', undefined, { silent: true });
       if (!msg?.success) {
         messageApi.warning(msg?.msg || t('pages.inbounds.setDefaultCertEmpty'));
         return;

@@ -421,12 +421,7 @@ func (a *ServerController) descendants(c *gin.Context) {
 // "Set Cert from Panel" can fill a node-assigned inbound with paths that exist
 // on the node's filesystem instead of the central panel's — see issue #4854.
 func (a *ServerController) getWebCertFiles(c *gin.Context) {
-	certFile, err := a.settingService.GetCertFile()
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
-		return
-	}
-	keyFile, err := a.settingService.GetKeyFile()
+	certFile, keyFile, err := a.settingService.PanelCertificateFiles()
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return

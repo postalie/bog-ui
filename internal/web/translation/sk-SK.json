@@ -2984,7 +2984,8 @@
       "frontPort": "Adresa predného 443",
       "frontPortHelp": "Vytvorte predný inbound 443 na tejto loopback adrese so zapnutým Accept PROXY protocol. Kým neexistuje, spojenia pre ostatné názvy sa zatvárajú.",
       "frontPortPending": "Pridelí sa pri použití smerovača nginx",
-      "legacyNginx": "Tento server stále beží v starom režime nginx (TLS ukončuje webový server nginx na :443). Použite domény znova a prejdete na SNI smerovač."
+      "legacyNginx": "Tento server stále beží v starom režime nginx (TLS ukončuje webový server nginx na :443). Použite domény znova a prejdete na SNI smerovač.",
+      "needSni": "Najprv zadajte SNI (doménu)"
     },
     "nav": {
       "label": "Main navigation",
