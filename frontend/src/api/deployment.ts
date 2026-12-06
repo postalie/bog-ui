@@ -3,7 +3,11 @@ import { DeploymentJobSchema } from '@/generated/zod';
 import type { DeploymentJob } from '@/generated/types';
 
 export async function runDeploymentJob(path: string, payload: unknown): Promise<DeploymentJob> {
-  const started = await HttpUtil.post(path, payload, { silent: true });
+  // The deployment handlers bind JSON; HttpUtil sends a form unless told otherwise.
+  const started = await HttpUtil.post(path, payload, {
+    silent: true,
+    headers: { 'Content-Type': 'application/json' },
+  });
   if (!started.success) throw new Error(started.msg || 'Request failed');
   let job = DeploymentJobSchema.parse(started.obj);
   const deadline = Date.now() + 13 * 60 * 1000;
