@@ -457,7 +457,9 @@ func nginxListenPort(address string) int {
 }
 
 // tcpPortListeners names the processes listening on a TCP port, read from /proc without ss/lsof.
-func tcpPortListeners(port int) ([]string, error) {
+// unidentified reports sockets whose process could not be read: the panel's systemd sandbox has no
+// CAP_SYS_PTRACE, so the fds of processes holding more capabilities (nginx's master) stay hidden.
+func tcpPortListeners(port int) (names []string, unidentified bool, err error) {
 	inodes := map[string]bool{}
 	for _, table := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
 		data, err := os.ReadFile(table)
@@ -465,7 +467,7 @@ func tcpPortListeners(port int) ([]string, error) {
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		for _, line := range strings.Split(string(data), "\n")[1:] {
 			fields := strings.Fields(line)
@@ -474,17 +476,16 @@ func tcpPortListeners(port int) ([]string, error) {
 			}
 			_, portHex, _ := strings.Cut(fields[1], ":")
 			if value, err := strconv.ParseUint(portHex, 16, 16); err == nil && int(value) == port {
-				inodes["socket:["+fields[9]+"]"] = true
+				inodes["socket:["+fields[9]+"]"] = false
 			}
 		}
 	}
 	if len(inodes) == 0 {
-		return nil, nil
+		return nil, false, nil
 	}
-	var names []string
 	processes, err := os.ReadDir("/proc")
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	for _, process := range processes {
 		if _, err := strconv.Atoi(process.Name()); err != nil {
@@ -496,25 +497,30 @@ func tcpPortListeners(port int) ([]string, error) {
 			continue
 		}
 		for _, fd := range fds {
-			if link, err := os.Readlink(filepath.Join(fdDir, fd.Name())); err == nil && inodes[link] {
-				comm, _ := os.ReadFile(filepath.Join("/proc", process.Name(), "comm"))
-				if name := strings.TrimSpace(string(comm)); !slices.Contains(names, name) {
-					names = append(names, name)
-				}
-				break
+			link, err := os.Readlink(filepath.Join(fdDir, fd.Name()))
+			if _, listening := inodes[link]; err != nil || !listening {
+				continue
+			}
+			inodes[link] = true
+			comm, _ := os.ReadFile(filepath.Join("/proc", process.Name(), "comm"))
+			if name := strings.TrimSpace(string(comm)); !slices.Contains(names, name) {
+				names = append(names, name)
 			}
 		}
 	}
-	if len(names) == 0 {
-		names = append(names, "an unidentified process")
+	for _, found := range inodes {
+		unidentified = unidentified || !found
 	}
-	return names, nil
+	return names, unidentified, nil
 }
 
 func requireNginxPort(port int, purpose string) error {
-	holders, err := tcpPortListeners(port)
+	holders, unidentified, err := tcpPortListeners(port)
 	if err != nil {
 		return err
+	}
+	if unidentified && !nginxListensOn(port) {
+		holders = append(holders, "an unidentified process")
 	}
 	for _, holder := range holders {
 		if holder != "nginx" {
@@ -522,6 +528,32 @@ func requireNginxPort(port int, purpose string) error {
 		}
 	}
 	return nil
+}
+
+// nginxListensOn reports whether a running nginx is configured to listen on port, which then holds
+// it: nginx cannot run with a listen it failed to bind.
+func nginxListensOn(port int) bool {
+	cfg, err := loadNginxConfig(nginxMainConfPath)
+	if err != nil {
+		return false
+	}
+	pidFile := "/run/nginx.pid"
+	for _, statement := range cfg.Statements {
+		if statement.Block == -1 && statement.Words[0] == "pid" && len(statement.Words) > 1 {
+			pidFile = statement.Words[1]
+		}
+	}
+	pid, err := os.ReadFile(pidFile)
+	if err != nil {
+		return false
+	}
+	comm, err := os.ReadFile(filepath.Join("/proc", strings.TrimSpace(string(pid)), "comm"))
+	if err != nil || strings.TrimSpace(string(comm)) != "nginx" {
+		return false
+	}
+	return slices.ContainsFunc(cfg.Statements, func(statement nginxStatement) bool {
+		return statement.Words[0] == "listen" && len(statement.Words) > 1 && nginxListenPort(statement.Words[1]) == port
+	})
 }
 
 // nginxRouterPorts returns the stored loopback ports of the router, allocating a missing one once.
