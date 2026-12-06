@@ -4075,6 +4075,7 @@ show_usage() {
 │  ${blue}x-ui domain [name]${plain}         - Put the panel on a domain        │
 │  ${blue}x-ui node-domain [name]${plain}    - nginx on 443 for a node          │
 │  ${blue}x-ui diag${plain}                  - Check the client path on 443     │
+│  ${blue}x-ui sub-check <email>${plain}     - Test a client's locations        │
 │  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
 │  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
 │  ${blue}x-ui log${plain}                   - Check logs                       │
@@ -4263,6 +4264,9 @@ if [[ $# -gt 0 ]]; then
             ;;
         "diag")
             check_install 0 && diag
+            ;;
+        "sub-check")
+            check_install 0 && (cd "${xui_folder}" && ./x-ui sub-check "$2")
             ;;
         "pg-install")
             pg_install_cli

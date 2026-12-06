@@ -729,6 +729,12 @@ func main() {
 		migrateDb()
 	case "encrypt-tokens":
 		encryptNodeTokens()
+	case "sub-check":
+		if len(os.Args) < 3 {
+			fmt.Println("usage: x-ui sub-check <client email or subscription id>")
+			os.Exit(2)
+		}
+		subCheck(os.Args[2])
 	case "migrate-db":
 		if err := migrateDbCmd.Parse(os.Args[2:]); err != nil {
 			fmt.Println(err)
@@ -848,6 +854,8 @@ Commands:
     migrate        migrate from other/old x-ui
     migrate-db     SQLite <-> .dump (--dump/--restore) or copy into PostgreSQL (--dsn)
     encrypt-tokens encrypt node bearer tokens with the configured active key
+    sub-check      run each config of a client's subscription as a real client and
+                   report which locations carry traffic (x-ui sub-check <email>)
     setting        set settings
     install-awg-kernel
                    build and install the AmneziaWG kernel module (required for
