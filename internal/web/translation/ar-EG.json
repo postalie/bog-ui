@@ -3319,7 +3319,7 @@
         "good": "جيدة",
         "strong": "قوية"
       },
-      "frontLead": "أنشئ الوارد الذي يجيب على المنفذ 443: VLESS مع REALITY ومفاتيح تُنشأ لك. أضف مسارات لتوجيه عميل واحد إلى مخارج مختلفة حسب بتات UUID الخاص به.",
+      "frontLead": "أنشئ الوارد الذي يجيب على المنفذ 443: VLESS عبر TCP مع TLS بشهادة لنطاقه الخاص، أو REALITY. أضف مسارات لإرسال عميل واحد إلى مخارج مختلفة حسب بتات UUID الخاص به.",
       "realityTarget": "هدف REALITY",
       "realityTargetHelp": "موقع TLS حقيقي يقلّده هذا الخادم (host:port). اختر موقعًا متاحًا من هنا وسريعًا.",
       "serverName": "اسم الخادم (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "النطاق جاهز. جارٍ الانتقال إلى\n{url}…",
       "panelDomainStuck": "لم تستجب اللوحة على نطاقها بعد. افتحه بعد دقيقة:",
       "panelDomainFailed": "تعذّر إعداد النطاق",
-      "realityTargetBad": "هدف REALITY هذا غير مناسب"
+      "realityTargetBad": "هدف REALITY هذا غير مناسب",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "نطاق وشهادة خاصان",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "يحاكي موقعًا آخر، بلا نطاق",
+      "frontDomain": "نطاق الواجهة",
+      "frontDomainHelp": "اسم مستقل يشير إلى هذا الخادم، وليس نطاق اللوحة. تُصدر الشهادة له."
     },
     "router": {
       "behind": "عبر nginx على 443",

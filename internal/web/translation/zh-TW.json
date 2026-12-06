@@ -3319,7 +3319,7 @@
         "good": "良好",
         "strong": "強"
       },
-      "frontLead": "建立在 443 連接埠回應的入站：VLESS + REALITY，金鑰自動產生。新增路由，即可依 UUID 的位元將同一用戶端送往不同出口。",
+      "frontLead": "建立在 443 連接埠回應的入站：基於 TCP 的 VLESS，使用自有網域憑證的 TLS，或 REALITY。新增路由，可依 UUID 的位元把同一用戶端送往不同出口。",
       "realityTarget": "REALITY 目標",
       "realityTargetHelp": "此伺服器模仿的真實 TLS 網站（host:port）。請選擇從這裡可連線且速度快的站點。",
       "serverName": "伺服器名稱 (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "網域已就緒，正在前往 {url}…",
       "panelDomainStuck": "面板尚未在其網域上回應，請一分鐘後再開啟：",
       "panelDomainFailed": "無法設定網域",
-      "realityTargetBad": "此 REALITY 目標不可用"
+      "realityTargetBad": "此 REALITY 目標不可用",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "自有網域和憑證",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "偽裝成其他網站，無需網域",
+      "frontDomain": "前端網域",
+      "frontDomainHelp": "指向本伺服器的獨立名稱，不要用面板網域。憑證將為它簽發。"
     },
     "router": {
       "behind": "透過 443 連接埠的 nginx",

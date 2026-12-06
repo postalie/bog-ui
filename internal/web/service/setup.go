@@ -60,6 +60,9 @@ type SetupState struct {
 // SetupFrontRequest describes the first 443 front: a VLESS REALITY inbound, optionally with a
 // first client and route variants.
 type SetupFrontRequest struct {
+	// Security is "tls" (a certificate for Domain, the default) or "reality" (Target lends the handshake).
+	Security    string               `json:"security" example:"tls"`
+	Domain      string               `json:"domain" example:"vpn.example.com"`
 	Target      string               `json:"target" example:"www.microsoft.com:443"`
 	ServerName  string               `json:"serverName" example:"www.microsoft.com"`
 	Address     string               `json:"address" example:"panel.example.com"`
@@ -384,37 +387,21 @@ func (s *SetupService) BuildFront(req SetupFrontRequest, userId int, keys map[st
 	}
 	req.Target = strings.TrimSpace(req.Target)
 	req.ServerName = strings.ToLower(strings.TrimSpace(req.ServerName))
+	req.Domain = strings.ToLower(strings.TrimSpace(req.Domain))
 	req.Address = strings.TrimSpace(req.Address)
 	req.ClientEmail = strings.TrimSpace(req.ClientEmail)
-	if !validRealityTarget(req.Target) {
-		return nil, "", errors.New("REALITY target must be host:port, e.g. www.microsoft.com:443")
-	}
-	if req.ServerName == "" {
-		req.ServerName, _, _ = net.SplitHostPort(req.Target)
-	}
-	privateKey, _ := keys["privateKey"].(string)
-	publicKey, _ := keys["publicKey"].(string)
-	if privateKey == "" || publicKey == "" {
-		return nil, "", errors.New("could not generate REALITY keys")
-	}
-	shortIds, err := realityShortIds()
-	if err != nil {
-		return nil, "", err
-	}
-
-	stream := map[string]any{
-		"network":     "tcp",
-		"security":    "reality",
-		"tcpSettings": map[string]any{"acceptProxyProtocol": false, "header": map[string]any{"type": "none"}},
-		"realitySettings": map[string]any{
-			"show": false, "xver": 0, "target": req.Target, "serverNames": []string{req.ServerName},
-			"privateKey": privateKey, "minClientVer": "", "maxClientVer": "", "maxTimediff": 0,
-			"shortIds": shortIds, "mldsa65Seed": "",
-			"settings": map[string]any{
-				"publicKey": publicKey, "fingerprint": "chrome", "serverName": "",
-				"spiderX": "/", "mldsa65Verify": "",
-			},
-		},
+	var stream map[string]any
+	if req.Security == "reality" {
+		if stream, err = realityFrontStream(req, keys); err != nil {
+			return nil, "", err
+		}
+	} else {
+		if stream, err = s.tlsFrontStream(req.Domain); err != nil {
+			return nil, "", err
+		}
+		if req.Address == "" {
+			req.Address = req.Domain
+		}
 	}
 	inbound := &model.Inbound{
 		UserId: userId, Remark: "443 front", Enable: true, Protocol: model.VLESS,
@@ -463,6 +450,73 @@ func (s *SetupService) BuildFront(req SetupFrontRequest, userId int, keys map[st
 		inbound.RouteVariants = string(body)
 	}
 	return inbound, subId, nil
+}
+
+// tlsFrontStream is a TCP+TLS front on domain's managed certificate. The name must not be one nginx
+// already sends to the panel's own TLS server, or clients would reach the panel instead.
+func (s *SetupService) tlsFrontStream(domain string) (map[string]any, error) {
+	if !ValidDeploymentDomain(domain) {
+		return nil, errors.New("enter the front's domain, e.g. vpn.example.com")
+	}
+	options, err := s.settings.GetDeploymentOptions()
+	if err != nil {
+		return nil, err
+	}
+	if options.Nginx && (domain == options.PanelDomain || domain == options.SubscriptionDomain) {
+		return nil, fmt.Errorf("%s already leads to the panel through nginx; give the front a name of its own, e.g. vpn.%s", domain, domain)
+	}
+	if !deploymentCertificateReady(domain) {
+		return nil, fmt.Errorf("there is no certificate for %s yet; issue it first", domain)
+	}
+	certFile, keyFile := deploymentCertificatePaths(domain)
+	return map[string]any{
+		"network":     "tcp",
+		"security":    "tls",
+		"tcpSettings": map[string]any{"acceptProxyProtocol": false, "header": map[string]any{"type": "none"}},
+		"tlsSettings": map[string]any{
+			"serverName": domain, "minVersion": "1.2", "maxVersion": "1.3", "cipherSuites": "",
+			"rejectUnknownSni": false, "disableSystemRoot": false, "enableSessionResumption": false,
+			"certificates": []map[string]any{{
+				"certificateFile": certFile, "keyFile": keyFile, "ocspStapling": 0,
+				"oneTimeLoading": false, "usage": "encipherment", "buildChain": false,
+			}},
+			"alpn": []string{"h2", "http/1.1"}, "echServerKeys": "",
+			"settings": map[string]any{"fingerprint": "chrome", "echConfigList": "", "pinnedPeerCertSha256": []string{}, "verifyPeerCertByName": ""},
+		},
+	}, nil
+}
+
+// realityFrontStream is a TCP+REALITY front that borrows its handshake from req.Target.
+func realityFrontStream(req SetupFrontRequest, keys map[string]any) (map[string]any, error) {
+	if !validRealityTarget(req.Target) {
+		return nil, errors.New("REALITY target must be host:port, e.g. www.microsoft.com:443")
+	}
+	if req.ServerName == "" {
+		req.ServerName, _, _ = net.SplitHostPort(req.Target)
+	}
+	privateKey, _ := keys["privateKey"].(string)
+	publicKey, _ := keys["publicKey"].(string)
+	if privateKey == "" || publicKey == "" {
+		return nil, errors.New("could not generate REALITY keys")
+	}
+	shortIds, err := realityShortIds()
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"network":     "tcp",
+		"security":    "reality",
+		"tcpSettings": map[string]any{"acceptProxyProtocol": false, "header": map[string]any{"type": "none"}},
+		"realitySettings": map[string]any{
+			"show": false, "xver": 0, "target": req.Target, "serverNames": []string{req.ServerName},
+			"privateKey": privateKey, "minClientVer": "", "maxClientVer": "", "maxTimediff": 0,
+			"shortIds": shortIds, "mldsa65Seed": "",
+			"settings": map[string]any{
+				"publicKey": publicKey, "fingerprint": "chrome", "serverName": "",
+				"spiderX": "/", "mldsa65Verify": "",
+			},
+		},
+	}, nil
 }
 
 // SubscriptionURL is the client's subscription link once subscriptions have a public URI.

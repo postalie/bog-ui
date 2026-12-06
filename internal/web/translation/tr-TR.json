@@ -3319,7 +3319,7 @@
         "good": "İyi",
         "strong": "Güçlü"
       },
-      "frontLead": "443 numaralı portta yanıt veren inbound'u oluşturun: REALITY'li VLESS, anahtarlar sizin için üretilir. Bir istemciyi UUID bitlerine göre farklı çıkışlara göndermek için rotalar ekleyin.",
+      "frontLead": "443 portunda yanıt veren inbound'u oluşturun: kendi alan adının sertifikasıyla TLS'li TCP üzerinden VLESS ya da REALITY. Bir istemciyi UUID bitlerine göre farklı çıkışlara göndermek için rotalar ekleyin.",
       "realityTarget": "REALITY hedefi",
       "realityTargetHelp": "Bu sunucunun taklit ettiği gerçek bir TLS sitesi (host:port). Buradan erişilebilen ve hızlı birini seçin.",
       "serverName": "Sunucu adı (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "Alan adı hazır. {url} adresine geçiliyor…",
       "panelDomainStuck": "Panel alan adında henüz yanıt vermedi. Bir dakika sonra açın:",
       "panelDomainFailed": "Alan adı ayarlanamadı",
-      "realityTargetBad": "Bu REALITY hedefi uygun değil"
+      "realityTargetBad": "Bu REALITY hedefi uygun değil",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "Kendi alan adı ve sertifikası",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "Başka bir siteyi taklit eder, alan adı gerekmez",
+      "frontDomain": "Front alan adı",
+      "frontDomainHelp": "Bu sunucuyu gösteren, panel alan adı olmayan ayrı bir ad. Sertifika bunun için alınır."
     },
     "router": {
       "behind": "443 üzerinde nginx ile",

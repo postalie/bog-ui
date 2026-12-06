@@ -3319,7 +3319,7 @@
         "good": "Dobré",
         "strong": "Silné"
       },
-      "frontLead": "Vytvorte inbound, ktorý odpovedá na porte 443: VLESS s REALITY, kľúče sa vygenerujú. Pridajte trasy, aby jeden klient išiel do rôznych výstupov podľa bitov svojho UUID.",
+      "frontLead": "Vytvorte inbound, ktorý odpovedá na porte 443: VLESS cez TCP s TLS na certifikáte pre vlastnú doménu, alebo REALITY. Pridajte trasy, aby jeden klient chodil do rôznych výstupov podľa bitov svojho UUID.",
       "realityTarget": "Cieľ REALITY",
       "realityTargetHelp": "Skutočná TLS stránka, ktorú server napodobňuje (host:port). Vyberte dostupnú a rýchlu.",
       "serverName": "Názov servera (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "Doména je pripravená. Presúvam na {url}…",
       "panelDomainStuck": "Panel zatiaľ neodpovedá na svojej doméne. Otvorte ju o minútu:",
       "panelDomainFailed": "Doménu sa nepodarilo nastaviť",
-      "realityTargetBad": "Tento cieľ REALITY sa nehodí"
+      "realityTargetBad": "Tento cieľ REALITY sa nehodí",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "Vlastná doména a certifikát",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "Napodobňuje iný web, doména netreba",
+      "frontDomain": "Doména frontu",
+      "frontDomainHelp": "Vlastné meno smerujúce na tento server, nie doména panelu. Certifikát sa vydá preň."
     },
     "router": {
       "behind": "Cez nginx na 443",

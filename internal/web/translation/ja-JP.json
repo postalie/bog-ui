@@ -3319,7 +3319,7 @@
         "good": "良い",
         "strong": "強い"
       },
-      "frontLead": "ポート 443 で応答するインバウンドを作成します: REALITY 付きの VLESS、鍵は自動生成されます。ルートを追加すると、1 人のクライアントを UUID のビットで別の出口へ振り分けられます。",
+      "frontLead": "ポート 443 で応答するインバウンドを作成します：独自ドメインの証明書を使う TLS 付き TCP の VLESS、または REALITY。UUID のビットで同じクライアントを別の出口へ送るルートを追加できます。",
       "realityTarget": "REALITY のターゲット",
       "realityTargetHelp": "このサーバーが模倣する実在の TLS サイト (host:port)。ここから到達でき、速いものを選んでください。",
       "serverName": "サーバー名 (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "ドメインの準備ができました。{url} に移動しています…",
       "panelDomainStuck": "パネルはまだドメインで応答していません。1 分後に開いてください：",
       "panelDomainFailed": "ドメインを設定できませんでした",
-      "realityTargetBad": "この REALITY ターゲットは使えません"
+      "realityTargetBad": "この REALITY ターゲットは使えません",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "独自ドメインと証明書",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "他サイトを装う、ドメイン不要",
+      "frontDomain": "フロントのドメイン",
+      "frontDomainHelp": "このサーバーを指す独自の名前（パネルのドメイン以外）。証明書はこの名前で発行されます。"
     },
     "router": {
       "behind": "443 の nginx 経由",

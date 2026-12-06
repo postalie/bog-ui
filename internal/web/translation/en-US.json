@@ -3319,7 +3319,7 @@
         "good": "Good",
         "strong": "Strong"
       },
-      "frontLead": "Create the inbound that answers on port 443: VLESS with REALITY, keys generated for you. Add routes to send one client to different exits by the bits of its UUID.",
+      "frontLead": "Create the inbound that answers on port 443: VLESS over TCP with TLS on a certificate for its own domain, or REALITY. Add routes to send one client to different exits by the bits of its UUID.",
       "realityTarget": "REALITY target",
       "realityTargetHelp": "A real TLS site this server imitates (host:port). Pick one that is reachable from here and fast.",
       "serverName": "Server name (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "Domain is ready. Moving to {url}…",
       "panelDomainStuck": "The panel did not answer at its domain yet. Open it in a minute:",
       "panelDomainFailed": "The domain could not be set up",
-      "realityTargetBad": "This REALITY target does not fit"
+      "realityTargetBad": "This REALITY target does not fit",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "Its own domain and certificate",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "Imitates another site, no domain needed",
+      "frontDomain": "Front domain",
+      "frontDomainHelp": "A name of its own that points to this server, not the panel domain. The certificate is issued for it."
     },
     "router": {
       "behind": "Through nginx on 443",

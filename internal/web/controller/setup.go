@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -32,6 +33,7 @@ const (
 // token authorizes each call until /setup/api/finish turns it into a login.
 type SetupController struct {
 	setupService   service.SetupService
+	settingService service.SettingService
 	serverService  service.ServerService
 	inboundService service.InboundService
 	xrayService    service.XrayService
@@ -56,6 +58,7 @@ func NewSetupController(g *gin.RouterGroup) *SetupController {
 	api.GET("/job/:id", a.job)
 	api.POST("/credentials", a.credentials)
 	api.POST("/database", a.database)
+	api.POST("/certificate", a.certificate)
 	api.POST("/front", a.front)
 	api.POST("/finish", a.finish)
 	return a
@@ -174,6 +177,22 @@ func (a *SetupController) credentials(c *gin.Context) {
 	jsonObj(c, nil, err)
 }
 
+// certificate issues the 443 front's certificate in a job; the front then uses it by domain.
+func (a *SetupController) certificate(c *gin.Context) {
+	var req struct {
+		Domain string `json:"domain"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonObj(c, nil, err)
+		return
+	}
+	domain := strings.ToLower(strings.TrimSpace(req.Domain))
+	job, err := service.StartDeploymentJob(func(ctx context.Context) (string, string, error) {
+		return a.settingService.IssueManagedCertificate(ctx, domain)
+	})
+	jsonObj(c, job, err)
+}
+
 func (a *SetupController) front(c *gin.Context) {
 	var req service.SetupFrontRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -189,20 +208,25 @@ func (a *SetupController) front(c *gin.Context) {
 		jsonObj(c, nil, err)
 		return
 	}
-	keys, err := a.serverService.GetNewX25519Cert()
-	if err != nil {
-		jsonObj(c, nil, err)
-		return
+	var keyMap map[string]any
+	if req.Security == "reality" {
+		keys, err := a.serverService.GetNewX25519Cert()
+		if err != nil {
+			jsonObj(c, nil, err)
+			return
+		}
+		keyMap, _ = keys.(map[string]any)
 	}
-	keyMap, _ := keys.(map[string]any)
 	inbound, subId, err := a.setupService.BuildFront(req, user.Id, keyMap)
 	if err != nil {
 		jsonObj(c, nil, err)
 		return
 	}
-	if problem := a.serverService.RealityTargetProblem(strings.TrimSpace(req.Target), strings.TrimSpace(req.ServerName)); problem != "" {
-		jsonMsg(c, I18nWeb(c, "bog.setup.realityTargetBad"), errors.New(problem))
-		return
+	if req.Security == "reality" {
+		if problem := a.serverService.RealityTargetProblem(strings.TrimSpace(req.Target), strings.TrimSpace(req.ServerName)); problem != "" {
+			jsonMsg(c, I18nWeb(c, "bog.setup.realityTargetBad"), errors.New(problem))
+			return
+		}
 	}
 	created, needRestart, err := a.inboundService.AddInbound(inbound)
 	if err != nil {

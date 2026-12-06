@@ -3319,7 +3319,7 @@
         "good": "Buena",
         "strong": "Fuerte"
       },
-      "frontLead": "Cree el inbound que responde en el puerto 443: VLESS con REALITY, con claves generadas por usted. Añada rutas para enviar a un cliente a distintas salidas según los bits de su UUID.",
+      "frontLead": "Crea el inbound que responde en el puerto 443: VLESS sobre TCP con TLS en un certificado de su propio dominio, o REALITY. Añade rutas para enviar a un cliente a distintas salidas según los bits de su UUID.",
       "realityTarget": "Destino REALITY",
       "realityTargetHelp": "Un sitio TLS real que este servidor imita (host:puerto). Elija uno accesible desde aquí y rápido.",
       "serverName": "Nombre del servidor (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "Dominio listo. Pasando a {url}…",
       "panelDomainStuck": "El panel aún no responde en su dominio. Ábrelo en un minuto:",
       "panelDomainFailed": "No se pudo configurar el dominio",
-      "realityTargetBad": "Este destino REALITY no sirve"
+      "realityTargetBad": "Este destino REALITY no sirve",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "Dominio y certificado propios",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "Imita otro sitio, sin dominio",
+      "frontDomain": "Dominio del front",
+      "frontDomainHelp": "Un nombre propio que apunte a este servidor, no el dominio del panel. El certificado se emite para él."
     },
     "router": {
       "behind": "A través de nginx en 443",

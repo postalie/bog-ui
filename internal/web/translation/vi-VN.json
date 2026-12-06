@@ -3319,7 +3319,7 @@
         "good": "Tốt",
         "strong": "Mạnh"
       },
-      "frontLead": "Tạo inbound trả lời trên cổng 443: VLESS với REALITY, khóa được tạo sẵn. Thêm tuyến để đưa một khách tới các lối ra khác nhau theo các bit trong UUID của họ.",
+      "frontLead": "Tạo inbound trả lời trên cổng 443: VLESS qua TCP với TLS dùng chứng chỉ cho tên miền riêng, hoặc REALITY. Thêm tuyến để đưa một máy khách ra các lối khác nhau theo các bit của UUID.",
       "realityTarget": "Đích REALITY",
       "realityTargetHelp": "Một trang TLS thật mà máy chủ này mô phỏng (host:port). Chọn trang truy cập được từ đây và nhanh.",
       "serverName": "Tên máy chủ (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "Tên miền đã sẵn sàng. Đang chuyển tới {url}…",
       "panelDomainStuck": "Bảng điều khiển chưa phản hồi tại tên miền. Hãy mở sau một phút:",
       "panelDomainFailed": "Không thể thiết lập tên miền",
-      "realityTargetBad": "Đích REALITY này không phù hợp"
+      "realityTargetBad": "Đích REALITY này không phù hợp",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "Tên miền và chứng chỉ riêng",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "Giả dạng trang khác, không cần tên miền",
+      "frontDomain": "Tên miền front",
+      "frontDomainHelp": "Một tên riêng trỏ tới máy chủ này, không phải tên miền bảng điều khiển. Chứng chỉ được cấp cho nó."
     },
     "router": {
       "behind": "Qua nginx trên 443",

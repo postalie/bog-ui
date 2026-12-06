@@ -253,7 +253,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/setup/api/job/:id',
         summary:
-          'First-run setup (X-Setup-Token). State of a job started by /setup/api/panelDomain, /setup/api/subDomain or /setup/api/database.',
+          'First-run setup (X-Setup-Token). State of a job started by /setup/api/panelDomain, /setup/api/subDomain, /setup/api/certificate or /setup/api/database.',
         responseSchema: 'DeploymentJob',
         security: [],
       },
@@ -275,9 +275,18 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/setup/api/certificate',
+        summary:
+          "First-run setup (X-Setup-Token). Issue the Let's Encrypt certificate for the TLS front's `domain` in a job (poll /setup/api/job/:id); /setup/api/front then uses it by domain.",
+        body: '{\n  "domain": "vpn.example.com"\n}',
+        responseSchema: 'DeploymentJob',
+        security: [],
+      },
+      {
+        method: 'POST',
         path: '/setup/api/front',
         summary:
-          'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.',
+          'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS TCP inbound with TLS on the issued certificate of `domain` (security "tls", the default) or REALITY with generated keys borrowing `target` (security "reality"), on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.',
         requestSchema: { $ref: '#/components/schemas/SetupFrontRequest' },
         responseSchema: 'SetupFrontResult',
         security: [],

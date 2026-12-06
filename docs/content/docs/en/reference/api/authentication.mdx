@@ -51,8 +51,9 @@ _openapi:
       url: '#first-run-setup-x-setup-token-point-subscriptions-at-domain-or-at-the-panel-domain-when-it-is-empty-through-the-same-deployment-job-as-panelapiserverdeployment'
     - depth: 2
       title: First-run setup (X-Setup-Token). State of a job started by
-        /setup/api/panelDomain, /setup/api/subDomain or /setup/api/database.
-      url: '#first-run-setup-x-setup-token-state-of-a-job-started-by-setupapipaneldomain-setupapisubdomain-or-setupapidatabase'
+        /setup/api/panelDomain, /setup/api/subDomain, /setup/api/certificate or
+        /setup/api/database.
+      url: '#first-run-setup-x-setup-token-state-of-a-job-started-by-setupapipaneldomain-setupapisubdomain-setupapicertificate-or-setupapidatabase'
     - depth: 2
       title: 'First-run setup (X-Setup-Token). Replace the generated admin login:
         username (1-256 bytes) and password (8-128 characters).'
@@ -64,12 +65,18 @@ _openapi:
         The data moves to PostgreSQL when the setup finishes.'
       url: '#first-run-setup-x-setup-token-choose-the-database-sqlite-keeps-the-installed-sqlite-external-checks-a-postgresql-dsn-right-away-local-installs-postgresql-on-this-server-in-a-job-poll-setupapijobid-the-data-moves-to-postgresql-when-the-setup-finishes'
     - depth: 2
-      title: 'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS
-        REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with
-        Accept PROXY protocol behind the nginx SNI router (public 443 without
-        it), links advertising <address>:443, an optional first client and
-        optional route variants.'
-      url: '#first-run-setup-x-setup-token-create-the-first-443-front-a-vless-reality-inbound-with-generated-keys-on-127001nginxfrontport-with-accept-proxy-protocol-behind-the-nginx-sni-router-public-443-without-it-links-advertising-address443-an-optional-first-client-and-optional-route-variants'
+      title: First-run setup (X-Setup-Token). Issue the Let's Encrypt certificate for
+        the TLS front's `domain` in a job (poll /setup/api/job/:id);
+        /setup/api/front then uses it by domain.
+      url: '#first-run-setup-x-setup-token-issue-the-lets-encrypt-certificate-for-the-tls-fronts-domain-in-a-job-poll-setupapijobid-setupapifront-then-uses-it-by-domain'
+    - depth: 2
+      title: 'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS TCP
+        inbound with TLS on the issued certificate of `domain` (security "tls",
+        the default) or REALITY with generated keys borrowing `target` (security
+        "reality"), on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol
+        behind the nginx SNI router (public 443 without it), links advertising
+        <address>:443, an optional first client and optional route variants.'
+      url: '#first-run-setup-x-setup-token-create-the-first-443-front-a-vless-tcp-inbound-with-tls-on-the-issued-certificate-of-domain-security-tls-the-default-or-reality-with-generated-keys-borrowing-target-security-reality-on-127001nginxfrontport-with-accept-proxy-protocol-behind-the-nginx-sni-router-public-443-without-it-links-advertising-address443-an-optional-first-client-and-optional-route-variants'
     - depth: 2
       title: 'First-run setup (X-Setup-Token). End the setup for good (the token stops
         working) and sign in: the session token comes back in X-Sid-Rotate like
@@ -114,8 +121,9 @@ _openapi:
           /panel/api/server/deployment.
         id: first-run-setup-x-setup-token-point-subscriptions-at-domain-or-at-the-panel-domain-when-it-is-empty-through-the-same-deployment-job-as-panelapiserverdeployment
       - content: First-run setup (X-Setup-Token). State of a job started by
-          /setup/api/panelDomain, /setup/api/subDomain or /setup/api/database.
-        id: first-run-setup-x-setup-token-state-of-a-job-started-by-setupapipaneldomain-setupapisubdomain-or-setupapidatabase
+          /setup/api/panelDomain, /setup/api/subDomain, /setup/api/certificate
+          or /setup/api/database.
+        id: first-run-setup-x-setup-token-state-of-a-job-started-by-setupapipaneldomain-setupapisubdomain-setupapicertificate-or-setupapidatabase
       - content: 'First-run setup (X-Setup-Token). Replace the generated admin login:
           username (1-256 bytes) and password (8-128 characters).'
         id: first-run-setup-x-setup-token-replace-the-generated-admin-login-username-1-256-bytes-and-password-8-128-characters
@@ -124,12 +132,18 @@ _openapi:
           installs PostgreSQL on this server in a job (poll /setup/api/job/:id).
           The data moves to PostgreSQL when the setup finishes.'
         id: first-run-setup-x-setup-token-choose-the-database-sqlite-keeps-the-installed-sqlite-external-checks-a-postgresql-dsn-right-away-local-installs-postgresql-on-this-server-in-a-job-poll-setupapijobid-the-data-moves-to-postgresql-when-the-setup-finishes
+      - content: First-run setup (X-Setup-Token). Issue the Let's Encrypt certificate
+          for the TLS front's `domain` in a job (poll /setup/api/job/:id);
+          /setup/api/front then uses it by domain.
+        id: first-run-setup-x-setup-token-issue-the-lets-encrypt-certificate-for-the-tls-fronts-domain-in-a-job-poll-setupapijobid-setupapifront-then-uses-it-by-domain
       - content: 'First-run setup (X-Setup-Token). Create the first 443 front: a VLESS
-          REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort>
-          with Accept PROXY protocol behind the nginx SNI router (public 443
-          without it), links advertising <address>:443, an optional first client
-          and optional route variants.'
-        id: first-run-setup-x-setup-token-create-the-first-443-front-a-vless-reality-inbound-with-generated-keys-on-127001nginxfrontport-with-accept-proxy-protocol-behind-the-nginx-sni-router-public-443-without-it-links-advertising-address443-an-optional-first-client-and-optional-route-variants
+          TCP inbound with TLS on the issued certificate of `domain` (security
+          "tls", the default) or REALITY with generated keys borrowing `target`
+          (security "reality"), on 127.0.0.1:<nginxFrontPort> with Accept PROXY
+          protocol behind the nginx SNI router (public 443 without it), links
+          advertising <address>:443, an optional first client and optional route
+          variants.'
+        id: first-run-setup-x-setup-token-create-the-first-443-front-a-vless-tcp-inbound-with-tls-on-the-issued-certificate-of-domain-security-tls-the-default-or-reality-with-generated-keys-borrowing-target-security-reality-on-127001nginxfrontport-with-accept-proxy-protocol-behind-the-nginx-sni-router-public-443-without-it-links-advertising-address443-an-optional-first-client-and-optional-route-variants
       - content: 'First-run setup (X-Setup-Token). End the setup for good (the token
           stops working) and sign in: the session token comes back in
           X-Sid-Rotate like /login. obj.restarting is true when the panel
@@ -149,7 +163,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/sponsors","method":"get"},{"path":"/setup","method":"get"},{"path":"/setup/api/status","method":"post"},{"path":"/setup/api/panelDomain","method":"post"},{"path":"/setup/api/subDomain","method":"post"},{"path":"/setup/api/job/{id}","method":"get"},{"path":"/setup/api/credentials","method":"post"},{"path":"/setup/api/database","method":"post"},{"path":"/setup/api/front","method":"post"},{"path":"/setup/api/finish","method":"post"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/sponsors","method":"get"},{"path":"/setup","method":"get"},{"path":"/setup/api/status","method":"post"},{"path":"/setup/api/panelDomain","method":"post"},{"path":"/setup/api/subDomain","method":"post"},{"path":"/setup/api/job/{id}","method":"get"},{"path":"/setup/api/credentials","method":"post"},{"path":"/setup/api/database","method":"post"},{"path":"/setup/api/certificate","method":"post"},{"path":"/setup/api/front","method":"post"},{"path":"/setup/api/finish","method":"post"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
     </>
   );
 }

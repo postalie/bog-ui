@@ -3319,7 +3319,7 @@
         "good": "Baik",
         "strong": "Kuat"
       },
-      "frontLead": "Buat inbound yang menjawab di port 443: VLESS dengan REALITY, kuncinya dibuatkan. Tambahkan rute untuk mengirim satu klien ke keluaran berbeda berdasarkan bit UUID-nya.",
+      "frontLead": "Buat inbound yang menjawab di port 443: VLESS lewat TCP dengan TLS pada sertifikat domainnya sendiri, atau REALITY. Tambahkan rute untuk mengirim satu klien ke jalur keluar berbeda menurut bit UUID-nya.",
       "realityTarget": "Target REALITY",
       "realityTargetHelp": "Situs TLS asli yang ditiru server ini (host:port). Pilih yang terjangkau dari sini dan cepat.",
       "serverName": "Nama server (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "Domain siap. Pindah ke {url}…",
       "panelDomainStuck": "Panel belum merespons di domainnya. Buka dalam satu menit:",
       "panelDomainFailed": "Domain gagal diatur",
-      "realityTargetBad": "Target REALITY ini tidak cocok"
+      "realityTargetBad": "Target REALITY ini tidak cocok",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "Domain dan sertifikat sendiri",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "Meniru situs lain, tanpa domain",
+      "frontDomain": "Domain front",
+      "frontDomainHelp": "Nama tersendiri yang mengarah ke server ini, bukan domain panel. Sertifikat diterbitkan untuknya."
     },
     "router": {
       "behind": "Lewat nginx di 443",

@@ -6165,11 +6165,20 @@
             "example": "me",
             "type": "string"
           },
+          "domain": {
+            "example": "vpn.example.com",
+            "type": "string"
+          },
           "routes": {
             "items": {
               "$ref": "#/components/schemas/RouteVariant"
             },
             "type": "array"
+          },
+          "security": {
+            "description": "Security is \"tls\" (a certificate for Domain, the default) or \"reality\" (Target lends the handshake).",
+            "example": "tls",
+            "type": "string"
           },
           "serverName": {
             "example": "www.microsoft.com",
@@ -6183,7 +6192,9 @@
         "required": [
           "address",
           "clientEmail",
+          "domain",
           "routes",
+          "security",
           "serverName",
           "target"
         ],
@@ -7461,7 +7472,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "First-run setup (X-Setup-Token). State of a job started by /setup/api/panelDomain, /setup/api/subDomain or /setup/api/database.",
+        "summary": "First-run setup (X-Setup-Token). State of a job started by /setup/api/panelDomain, /setup/api/subDomain, /setup/api/certificate or /setup/api/database.",
         "operationId": "get_setup_api_job_id",
         "parameters": [
           {
@@ -7601,12 +7612,69 @@
         "security": []
       }
     },
+    "/setup/api/certificate": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). Issue the Let's Encrypt certificate for the TLS front's `domain` in a job (poll /setup/api/job/:id); /setup/api/front then uses it by domain.",
+        "operationId": "post_setup_api_certificate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "domain": "vpn.example.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/setup/api/front": {
       "post": {
         "tags": [
           "Authentication"
         ],
-        "summary": "First-run setup (X-Setup-Token). Create the first 443 front: a VLESS REALITY inbound with generated keys, on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.",
+        "summary": "First-run setup (X-Setup-Token). Create the first 443 front: a VLESS TCP inbound with TLS on the issued certificate of `domain` (security \"tls\", the default) or REALITY with generated keys borrowing `target` (security \"reality\"), on 127.0.0.1:<nginxFrontPort> with Accept PROXY protocol behind the nginx SNI router (public 443 without it), links advertising <address>:443, an optional first client and optional route variants.",
         "operationId": "post_setup_api_front",
         "requestBody": {
           "required": true,

@@ -1,21 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, AutoComplete, Button, Form, Input, Select } from 'antd';
+import { Alert, AutoComplete, Button, Form, Input, Radio, Select, Spin } from 'antd';
 import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { FormProvider, useFieldArray, useForm } from 'react-hook-form';
+import { FormProvider, useFieldArray, useForm, useWatch } from 'react-hook-form';
 
 import { ClipboardManager } from '@/utils';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import {
   SetupFrontResultSchema,
   SetupFrontSchema,
+  SetupJobSchema,
   SetupRouteRowSchema,
+  SetupSubDomainSchema,
   type SetupFrontForm,
   type SetupFrontResult,
   type SetupState,
 } from '@/schemas/setup';
-import { randomRoute } from '@/schemas/route-variant';
-import { setupPost } from './setupApi';
+import { formatRoute, randomRoute } from '@/schemas/route-variant';
+import { setupGet, setupPost } from './setupApi';
 
 interface StepFrontProps {
   token: string;
@@ -24,6 +26,17 @@ interface StepFrontProps {
 }
 
 const DEFAULT_TARGET = 'www.microsoft.com:443';
+
+const POLL_MS = 1500;
+// nginx stops for a few seconds while certbot answers on :80, so a failed poll is retried a while.
+const POLL_MISSES = 40;
+
+// vpn.<parent of the panel domain>: dash.example.com -> vpn.example.com.
+function suggestFrontDomain(panelDomain: string): string {
+  if (!panelDomain) return '';
+  const parts = panelDomain.split('.');
+  return parts.length > 2 ? `vpn.${parts.slice(1).join('.')}` : `vpn.${panelDomain}`;
+}
 
 function hostOf(target: string): string {
   const at = target.lastIndexOf(':');
@@ -36,17 +49,25 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
   const [error, setError] = useState('');
   const [created, setCreated] = useState<SetupFrontResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
   const firstTarget = state.realityTargets[0] ?? DEFAULT_TARGET;
   const methods = useForm<SetupFrontForm>({
     defaultValues: {
+      security: 'tls',
+      domain: suggestFrontDomain(state.panelDomain),
       target: firstTarget,
       serverName: hostOf(firstTarget),
-      address: state.panelDomain || state.publicIPv4,
+      address: '',
       clientEmail: 'me',
       routes: [],
     },
   });
   const routes = useFieldArray({ control: methods.control, name: 'routes' });
+  const security = useWatch({ control: methods.control, name: 'security' });
+  const domain = useWatch({ control: methods.control, name: 'domain' });
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const targetOptions = useMemo(
     () => state.realityTargets.map((value) => ({ value, label: value })),
@@ -114,25 +135,57 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
     );
   }
 
+  // Resolves "" once the certificate is issued, or the reason it was not.
+  const issueCertificate = async (name: string): Promise<string> => {
+    const started = await setupPost(token, 'certificate', { domain: name }, SetupJobSchema);
+    if (!started.ok || !started.data) return started.msg;
+    const jobId = started.data.id;
+    return new Promise((resolve) => {
+      const poll = (misses: number) => {
+        timer.current = window.setTimeout(async () => {
+          const reply = await setupGet(token, `job/${encodeURIComponent(jobId)}`, SetupJobSchema);
+          if (!reply.ok || !reply.data) {
+            if (misses < POLL_MISSES) poll(misses + 1);
+            else resolve(reply.msg || t('bog.setup.jobLost'));
+            return;
+          }
+          if (reply.data.status === 'running') poll(0);
+          else
+            resolve(
+              reply.data.status === 'done' ? '' : reply.data.error || t('bog.setup.jobFailed'),
+            );
+        }, POLL_MS);
+      };
+      poll(0);
+    });
+  };
+
   const submit = async (values: SetupFrontForm) => {
     setSaving(true);
     setError('');
+    const tls = values.security === 'tls';
+    if (tls) {
+      setIssuing(true);
+      const problem = await issueCertificate(values.domain.trim().toLowerCase());
+      setIssuing(false);
+      if (problem) {
+        setSaving(false);
+        setError(problem);
+        return;
+      }
+    }
     const body = {
-      target: values.target.trim(),
-      serverName: values.serverName.trim().toLowerCase(),
+      security: values.security,
+      domain: tls ? values.domain.trim().toLowerCase() : '',
+      target: tls ? '' : values.target.trim(),
+      serverName: tls ? '' : values.serverName.trim().toLowerCase(),
       address: values.address.trim(),
       clientEmail: values.clientEmail.trim(),
-      routes: values.routes.reduce<{ route: number; name: string; target: string }[]>(
-        (list, row) => [
-          ...list,
-          {
-            route: randomRoute(list.map((r) => r.route)),
-            name: row.name.trim(),
-            target: row.target,
-          },
-        ],
-        [],
-      ),
+      routes: values.routes.map((row) => ({
+        route: row.route,
+        name: row.name.trim(),
+        target: row.target,
+      })),
     };
     const reply = await setupPost(token, 'front', body, SetupFrontResultSchema);
     setSaving(false);
@@ -146,33 +199,85 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
         layout="vertical"
         className="setup-step"
         requiredMark={false}
-        onFinish={methods.handleSubmit(submit)}
+        onFinish={() => void methods.handleSubmit(submit)()}
       >
         <p className="setup-lead">{t('bog.setup.frontLead')}</p>
+        <FormField name="security">
+          <Radio.Group className="setup-choice" disabled={saving}>
+            <Radio.Button value="tls">
+              <span className="setup-choice-title">{t('bog.setup.frontTls')}</span>
+              <span className="setup-choice-sub">{t('bog.setup.frontTlsSub')}</span>
+            </Radio.Button>
+            <Radio.Button value="reality">
+              <span className="setup-choice-title">{t('bog.setup.frontReality')}</span>
+              <span className="setup-choice-sub">{t('bog.setup.frontRealitySub')}</span>
+            </Radio.Button>
+          </Radio.Group>
+        </FormField>
+        {security === 'tls' && (
+          <>
+            <FormField
+              name="domain"
+              label={t('bog.setup.frontDomain')}
+              tooltip={t('bog.setup.frontDomainHelp')}
+              rules={{ validate: rhfZodValidate(SetupSubDomainSchema) }}
+            >
+              <Input
+                size="large"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="vpn.example.com"
+              />
+            </FormField>
+            <div className="setup-dns">
+              <span className="setup-dns-title">{t('bog.setup.dnsTitle')}</span>
+              {[state.publicIPv4, state.publicIPv6].filter(Boolean).length > 0 ? (
+                [state.publicIPv4, state.publicIPv6].filter(Boolean).map((ip) => (
+                  <code key={ip}>
+                    {domain || 'vpn.example.com'} {ip.includes(':') ? 'AAAA' : 'A'} {ip}
+                  </code>
+                ))
+              ) : (
+                <span>{t('bog.setup.dnsUnknownIp')}</span>
+              )}
+            </div>
+          </>
+        )}
         <div className="setup-grid">
-          <FormField
-            name="target"
-            label={t('bog.setup.realityTarget')}
-            tooltip={t('bog.setup.realityTargetHelp')}
-            rules={{ validate: rhfZodValidate(SetupFrontSchema.shape.target) }}
-            onAfterChange={(value) => methods.setValue('serverName', hostOf(String(value ?? '')))}
-          >
-            <AutoComplete size="large" options={targetOptions} placeholder={DEFAULT_TARGET} />
-          </FormField>
-          <FormField
-            name="serverName"
-            label={t('bog.setup.serverName')}
-            rules={{ validate: rhfZodValidate(SetupFrontSchema.shape.serverName) }}
-          >
-            <Input size="large" autoCapitalize="none" spellCheck={false} />
-          </FormField>
+          {security === 'reality' && (
+            <>
+              <FormField
+                name="target"
+                label={t('bog.setup.realityTarget')}
+                tooltip={t('bog.setup.realityTargetHelp')}
+                rules={{ validate: rhfZodValidate(SetupFrontSchema.shape.target) }}
+                onAfterChange={(value) =>
+                  methods.setValue('serverName', hostOf(String(value ?? '')))
+                }
+              >
+                <AutoComplete size="large" options={targetOptions} placeholder={DEFAULT_TARGET} />
+              </FormField>
+              <FormField
+                name="serverName"
+                label={t('bog.setup.serverName')}
+                rules={{ validate: rhfZodValidate(SetupFrontSchema.shape.serverName) }}
+              >
+                <Input size="large" autoCapitalize="none" spellCheck={false} />
+              </FormField>
+            </>
+          )}
           <FormField
             name="address"
             label={t('bog.setup.linkAddress')}
             tooltip={t('bog.setup.linkAddressHelp')}
             rules={{ validate: rhfZodValidate(SetupFrontSchema.shape.address) }}
           >
-            <Input size="large" autoCapitalize="none" spellCheck={false} />
+            <Input
+              size="large"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={security === 'tls' ? domain : state.panelDomain || state.publicIPv4}
+            />
           </FormField>
           <FormField
             name="clientEmail"
@@ -190,7 +295,13 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
             <Button
               size="small"
               icon={<PlusOutlined aria-hidden />}
-              onClick={() => routes.append({ name: '', target: defaultRouteTarget })}
+              onClick={() =>
+                routes.append({
+                  route: randomRoute(methods.getValues('routes').map((r) => r.route)),
+                  name: '',
+                  target: defaultRouteTarget,
+                })
+              }
             >
               {t('bog.routeVariants.add')}
             </Button>
@@ -198,9 +309,7 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
           <p className="setup-hint">{t('bog.setup.routesHelp')}</p>
           {routes.fields.map((field, index) => (
             <div className="setup-route-row" key={field.id}>
-              <span className="setup-route-num bog-num">
-                {(index + 1).toString(16).padStart(4, '0')}
-              </span>
+              <span className="setup-route-num bog-num">{formatRoute(field.route)}</span>
               <FormField
                 name={`routes.${index}.name`}
                 rules={{ validate: rhfZodValidate(SetupRouteRowSchema.shape.name) }}
@@ -231,6 +340,12 @@ export default function StepFront({ token, state, onDone }: StepFrontProps) {
           ))}
         </div>
 
+        {issuing && (
+          <div className="setup-progress" role="status">
+            <Spin size="small" />
+            <span>{t('bog.setup.issuing')}</span>
+          </div>
+        )}
         {error && (
           <Alert type="error" showIcon title={t('bog.setup.frontFailed')} description={error} />
         )}

@@ -76,13 +76,18 @@ export const SetupCredentialsSchema = SetupCredentialFields.refine(
 export type SetupCredentials = z.infer<typeof SetupCredentialsSchema>;
 
 export const SetupRouteRowSchema = z.object({
+  route: z.number(),
   name: z.string().trim().min(1, 'bog.routeVariants.errName').max(ROUTE_VARIANT_NAME_MAX, {
     message: 'bog.routeVariants.errName',
   }),
   target: z.string().regex(/^(outbound|balancer):.+$/, 'bog.routeVariants.errTarget'),
 });
 
+export const SETUP_FRONT_SECURITIES = ['tls', 'reality'] as const;
+
 export const SetupFrontSchema = z.object({
+  security: z.enum(SETUP_FRONT_SECURITIES),
+  domain: z.string().trim().toLowerCase().max(253, 'bog.setup.errDomain'),
   target: z
     .string()
     .trim()

@@ -3319,7 +3319,7 @@
         "good": "خوب",
         "strong": "قوی"
       },
-      "frontLead": "اینباندی بسازید که روی پورت 443 پاسخ می‌دهد: VLESS با REALITY و کلیدهای ساخته‌شده. مسیر اضافه کنید تا یک کاربر بر اساس بیت‌های UUID به خروجی‌های مختلف برود.",
+      "frontLead": "اینباندی بسازید که روی پورت 443 پاسخ می‌دهد: VLESS روی TCP با TLS و گواهی دامنه خودش، یا REALITY. مسیرهایی اضافه کنید تا یک کلاینت بر اساس بیت‌های UUID به خروجی‌های مختلف برود.",
       "realityTarget": "مقصد REALITY",
       "realityTargetHelp": "یک سایت TLS واقعی که این سرور شبیه آن می‌شود (host:port). یکی در دسترس و سریع انتخاب کنید.",
       "serverName": "نام سرور (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "دامنه آماده است. در حال انتقال به\n{url}…",
       "panelDomainStuck": "پنل هنوز روی دامنه‌اش پاسخ نداده است. یک دقیقه دیگر بازش کنید:",
       "panelDomainFailed": "تنظیم دامنه ممکن نشد",
-      "realityTargetBad": "این مقصد REALITY مناسب نیست"
+      "realityTargetBad": "این مقصد REALITY مناسب نیست",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "دامنه و گواهی خودش",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "از سایت دیگری تقلید می‌کند، دامنه لازم نیست",
+      "frontDomain": "دامنه فرانت",
+      "frontDomainHelp": "نامی جداگانه که به این سرور اشاره کند، نه دامنه پنل. گواهی برای آن صادر می‌شود."
     },
     "router": {
       "behind": "از طریق nginx روی 443",

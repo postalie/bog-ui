@@ -6139,11 +6139,20 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "me",
         "type": "string"
       },
+      "domain": {
+        "example": "vpn.example.com",
+        "type": "string"
+      },
       "routes": {
         "items": {
           "$ref": "#/components/schemas/RouteVariant"
         },
         "type": "array"
+      },
+      "security": {
+        "description": "Security is \"tls\" (a certificate for Domain, the default) or \"reality\" (Target lends the handshake).",
+        "example": "tls",
+        "type": "string"
       },
       "serverName": {
         "example": "www.microsoft.com",
@@ -6157,7 +6166,9 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "address",
       "clientEmail",
+      "domain",
       "routes",
+      "security",
       "serverName",
       "target"
     ],

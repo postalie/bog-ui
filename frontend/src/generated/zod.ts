@@ -1487,7 +1487,9 @@ export type Setting = z.infer<typeof SettingSchema>;
 export const SetupFrontRequestSchema = z.object({
   address: z.string(),
   clientEmail: z.string(),
+  domain: z.string(),
   routes: z.array(z.lazy(() => RouteVariantSchema)),
+  security: z.string(),
   serverName: z.string(),
   target: z.string(),
 });

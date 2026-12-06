@@ -3319,7 +3319,7 @@
         "good": "良好",
         "strong": "强"
       },
-      "frontLead": "创建在 443 端口应答的入站：VLESS + REALITY，密钥自动生成。添加路由，即可按 UUID 的位将同一客户端送往不同出口。",
+      "frontLead": "创建在 443 端口应答的入站：基于 TCP 的 VLESS，使用自有域名证书的 TLS，或 REALITY。添加路由，可按 UUID 的位把同一客户端送往不同出口。",
       "realityTarget": "REALITY 目标",
       "realityTargetHelp": "本服务器模仿的真实 TLS 网站（host:port）。请选择从这里可访问且速度快的站点。",
       "serverName": "服务器名称 (SNI)",
@@ -3385,7 +3385,13 @@
       "panelDomainMoving": "域名已就绪，正在跳转到 {url}…",
       "panelDomainStuck": "面板尚未在其域名上响应，请稍后一分钟再打开：",
       "panelDomainFailed": "无法设置域名",
-      "realityTargetBad": "此 REALITY 目标不可用"
+      "realityTargetBad": "此 REALITY 目标不可用",
+      "frontTls": "TCP + TLS",
+      "frontTlsSub": "自有域名和证书",
+      "frontReality": "TCP + REALITY",
+      "frontRealitySub": "伪装成其他网站，无需域名",
+      "frontDomain": "前端域名",
+      "frontDomainHelp": "指向本服务器的独立名称，不要用面板域名。证书将为它签发。"
     },
     "router": {
       "behind": "通过 443 端口的 nginx",

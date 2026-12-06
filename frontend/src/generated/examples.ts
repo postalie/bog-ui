@@ -1580,6 +1580,7 @@ export const EXAMPLES: Record<string, unknown> = {
   "SetupFrontRequest": {
     "address": "panel.example.com",
     "clientEmail": "me",
+    "domain": "vpn.example.com",
     "routes": [
       {
         "name": "Direct",
@@ -1587,6 +1588,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "target": "outbound:direct"
       }
     ],
+    "security": "tls",
     "serverName": "www.microsoft.com",
     "target": "www.microsoft.com:443"
   },

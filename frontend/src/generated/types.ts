@@ -1391,7 +1391,9 @@ export interface Setting {
 export interface SetupFrontRequest {
   address: string;
   clientEmail: string;
+  domain: string;
   routes: RouteVariant[];
+  security: string;
   serverName: string;
   target: string;
 }
