@@ -6,6 +6,8 @@ import { runDeploymentJob } from '@/api/deployment';
 import type { InboundFormValues } from '@/schemas/forms/inbound-form';
 import { TlsStreamSettingsSchema } from '@/schemas/protocols/security/tls';
 import { canEnableTls } from '@/lib/xray/protocol-capabilities';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
+import './ManagedCertificateButton.css';
 
 // Issues a Let's Encrypt certificate for domain where the inbound runs (the panel, or its node)
 // and puts the paths into the TLS settings.
@@ -14,12 +16,14 @@ export default function ManagedCertificateButton({
   protocol,
   domain,
   certIndex,
+  disabled = false,
 }: {
   nodeId: number | null;
   protocol: string;
   domain: string;
   // From the TLS tab: fill that certificate row instead of replacing the TLS settings.
   certIndex?: number;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const { control, getValues, setValue } = useFormContext<InboundFormValues>();
@@ -73,7 +77,13 @@ export default function ManagedCertificateButton({
     <>
       {holder}
       <Tooltip title={domain ? domain : t('bog.deployment.needSni')}>
-        <Button disabled={!domain} loading={busy} onClick={issue}>
+        <Button
+          className="inbound-managed-certificate-button"
+          disabled={disabled || !domain}
+          loading={busy}
+          icon={<SafetyCertificateOutlined aria-hidden />}
+          onClick={issue}
+        >
           {t('bog.deployment.issue')}
         </Button>
       </Tooltip>

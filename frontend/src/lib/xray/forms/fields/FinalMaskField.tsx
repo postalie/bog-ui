@@ -3,6 +3,7 @@ import { Form } from 'antd';
 
 import { FinalMaskForm } from '@/lib/xray/forms/transport';
 import type { FinalMaskStreamSettings } from '@/schemas/protocols/stream/finalmask';
+import { dropEmptyFinalMask } from '@/lib/xray/stream-wire-normalize';
 
 interface FinalMaskFieldProps {
   value?: FinalMaskStreamSettings;
@@ -14,6 +15,12 @@ interface FinalMaskFieldProps {
 }
 
 const EMPTY: FinalMaskStreamSettings = { tcp: [], udp: [] };
+
+function serializedMask(value: FinalMaskStreamSettings): string {
+  const stream: Record<string, unknown> = { finalmask: { ...value } };
+  dropEmptyFinalMask(stream);
+  return JSON.stringify(stream.finalmask ?? null);
+}
 
 export default function FinalMaskField({
   value,
@@ -29,13 +36,13 @@ export default function FinalMaskField({
   useEffect(() => {
     onChangeRef.current = onChange;
   });
-  const lastEmitted = useRef(JSON.stringify(initial));
+  const lastEmitted = useRef(serializedMask(initial));
 
   const finalmask = Form.useWatch('finalmask', form) as FinalMaskStreamSettings | undefined;
 
   useEffect(() => {
     if (finalmask === undefined) return;
-    const serialized = JSON.stringify(finalmask);
+    const serialized = serializedMask(finalmask);
     if (serialized === lastEmitted.current) return;
     lastEmitted.current = serialized;
     onChangeRef.current?.(finalmask);

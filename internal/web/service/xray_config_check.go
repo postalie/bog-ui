@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/tlspin"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -119,8 +120,9 @@ func tlsCertificateProblems(tag string, streamSettings []byte) []ConfigProblem {
 	var stream struct {
 		Security    string `json:"security"`
 		TLSSettings struct {
-			ServerName   string `json:"serverName"`
-			Certificates []struct {
+			ServerName       string `json:"serverName"`
+			RejectUnknownSNI bool   `json:"rejectUnknownSni"`
+			Certificates     []struct {
 				CertificateFile string          `json:"certificateFile"`
 				Certificate     json.RawMessage `json:"certificate"`
 				Usage           string          `json:"usage"`
@@ -131,19 +133,23 @@ func tlsCertificateProblems(tag string, streamSettings []byte) []ConfigProblem {
 		return nil
 	}
 	var certs []*x509.Certificate
+	managedLeaf := false
 	for _, entry := range stream.TLSSettings.Certificates {
 		if entry.Usage == "issue" {
 			continue
 		}
 		if cert := loadLeafCertificate(entry.CertificateFile, entry.Certificate); cert != nil {
 			certs = append(certs, cert)
+			if managed, err := tlspin.ReadByPath(managedTLSRoot(), entry.CertificateFile); err == nil && managed.SHA256 == tlspin.LeafHash(cert) {
+				managedLeaf = true
+			}
 		}
 	}
 	if len(certs) == 0 {
 		return nil
 	}
 	var problems []ConfigProblem
-	if sni := strings.TrimSpace(stream.TLSSettings.ServerName); sni != "" {
+	if sni := strings.TrimSpace(stream.TLSSettings.ServerName); sni != "" && (!managedLeaf || stream.TLSSettings.RejectUnknownSNI) {
 		covered := false
 		var names []string
 		for _, cert := range certs {

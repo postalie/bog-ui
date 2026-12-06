@@ -117,7 +117,7 @@ function CertRow({
             <Input />
           </FormField>
           <Form.Item label=" ">
-            <Space wrap>
+            <div className="inbound-certificate-actions">
               <Button type="primary" loading={saving} onClick={() => setCertFromPanel(index)}>
                 {t('pages.inbounds.setDefaultCert')}
               </Button>
@@ -126,11 +126,12 @@ function CertRow({
                 protocol={protocol}
                 domain={serverName}
                 certIndex={index}
+                disabled={saving}
               />
-              <Button danger onClick={() => clearCertFiles(index)}>
+              <Button danger disabled={saving} onClick={() => clearCertFiles(index)}>
                 {t('clear')}
               </Button>
-            </Space>
+            </div>
           </Form.Item>
         </>
       ) : (

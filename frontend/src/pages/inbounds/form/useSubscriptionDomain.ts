@@ -24,11 +24,13 @@ export function isValidSubscriptionDomain(value: string): boolean {
 // stored as a host of this inbound so it shows up on the Hosts page.
 export function useSubscriptionDomain() {
   const [domain, setDomain] = useState('');
+  const [initialDomain, setInitialDomain] = useState('');
   const loaded = useRef<HostGroupRow | null>(null);
 
   const load = useCallback(async (inboundId: number | null) => {
     loaded.current = null;
     setDomain('');
+    setInitialDomain('');
     if (!inboundId) return;
     const msg = await HttpUtil.get<HostGroupRow[]>(
       `/panel/api/hosts/byInbound/${inboundId}`,
@@ -41,6 +43,7 @@ export function useSubscriptionDomain() {
     if (!group) return;
     loaded.current = group;
     setDomain(group.hosts?.[0] ?? '');
+    setInitialDomain(group.hosts?.[0] ?? '');
   }, []);
 
   const save = useCallback(
@@ -51,7 +54,10 @@ export function useSubscriptionDomain() {
       if (!next) {
         if (!current) return null;
         const msg = await HttpUtil.post(`/panel/api/hosts/del/${groupId}`, {}, JSON_SILENT);
-        if (msg.success) loaded.current = null;
+        if (msg.success) {
+          loaded.current = null;
+          setInitialDomain('');
+        }
         return msg;
       }
       if (current?.hosts?.length === 1 && current.hosts[0] === next) return null;
@@ -66,11 +72,15 @@ export function useSubscriptionDomain() {
           };
       const url = current ? `/panel/api/hosts/update/${groupId}` : '/panel/api/hosts/add';
       const msg = await HttpUtil.post(url, body, JSON_SILENT);
-      if (msg.success) loaded.current = body;
+      if (msg.success) {
+        loaded.current = body;
+        setInitialDomain(next);
+      }
       return msg;
     },
     [domain],
   );
 
-  return { domain, setDomain, load, save };
+  const dirty = domain.trim() !== initialDomain;
+  return { domain, setDomain, load, save, dirty };
 }

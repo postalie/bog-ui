@@ -111,6 +111,8 @@ var monitorScopeAllow = map[string]struct{}{
 // nodeSyncScopeAllow is the node-sync route/method allowlist relative to
 // /panel/api; Gin patterns prevent concrete parameters broadening authority.
 var nodeSyncScopeAllow = map[string]map[string]struct{}{
+	"/inbounds/tls-pinning":        {http.MethodPost: {}},
+	"/inbounds/:id/tls-pinning":    {http.MethodGet: {}, http.MethodPost: {}},
 	"/server/status":               {http.MethodGet: {}},
 	"/inbounds/list":               {http.MethodGet: {}},
 	"/inbounds/trafficSnapshot":    {http.MethodGet: {}},

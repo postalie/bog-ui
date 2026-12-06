@@ -479,6 +479,17 @@ export const AttachSelectionResultSchema = z.object({
 });
 export type AttachSelectionResult = z.infer<typeof AttachSelectionResultSchema>;
 
+export const BindingSchema = z.object({
+  address: z.string(),
+  appliedAt: z.number().int(),
+  certificate: z.lazy(() => PublicCertificateSchema),
+  mode: z.string(),
+  port: z.number().int(),
+  sni: z.string(),
+  status: z.string(),
+});
+export type Binding = z.infer<typeof BindingSchema>;
+
 export const BlockerSchema = z.object({
   code: z.lazy(() => BlockerCodeSchema),
   detail: z.string().optional(),
@@ -746,7 +757,9 @@ export const DeploymentJobSchema = z.object({
   error: z.string().optional(),
   id: z.string(),
   keyFile: z.string().optional(),
+  phase: z.string().optional(),
   status: z.string(),
+  tlsPinning: z.lazy(() => PinningStateSchema).nullable().optional(),
 });
 export type DeploymentJob = z.infer<typeof DeploymentJobSchema>;
 
@@ -1354,6 +1367,72 @@ export const PeerActivitySchema = z.object({
 });
 export type PeerActivity = z.infer<typeof PeerActivitySchema>;
 
+export const PinningDraftRequestSchema = z.object({
+  clientStats: z.array(z.lazy(() => ClientTrafficSchema)),
+  disableFlow: z.boolean(),
+  down: z.number().int(),
+  enable: z.boolean(),
+  excludeFromSub: z.boolean(),
+  expiryTime: z.number().int(),
+  fallbackParent: z.lazy(() => FallbackParentInfoSchema).nullable().optional(),
+  id: z.number().int(),
+  lastTrafficResetTime: z.number().int(),
+  listen: z.string(),
+  nodeId: z.number().int().nullable().optional(),
+  originNodeGuid: z.string().optional(),
+  port: z.number().int().min(0).max(65535),
+  preserveClientTraffic: z.boolean().nullable().optional(),
+  protocol: z.enum(['vmess', 'vless', 'trojan', 'shadowsocks', 'wireguard', 'hysteria', 'http', 'mixed', 'tunnel', 'tun', 'mtproto', 'amneziawg', 'tuic', 'masque']),
+  remark: z.string(),
+  request: z.lazy(() => PinningRequestSchema),
+  routeVariants: z.string(),
+  settings: z.unknown(),
+  shareAddr: z.string(),
+  shareAddrStrategy: z.enum(['node', 'listen', 'custom']),
+  sniffing: z.unknown(),
+  sourceAccessPolicy: z.string().nullable().optional(),
+  streamSettings: z.unknown(),
+  subFinalMask: z.string(),
+  subMux: z.string(),
+  subSockopt: z.string(),
+  subSortIndex: z.number().int(),
+  tag: z.string(),
+  total: z.number().int(),
+  trafficReset: z.enum(['never', 'hourly', 'daily', 'weekly', 'monthly']),
+  trafficResetDay: z.number().int().min(1).max(31),
+  up: z.number().int(),
+});
+export type PinningDraftRequest = z.infer<typeof PinningDraftRequestSchema>;
+
+export const PinningRequestSchema = z.object({
+  address: z.string(),
+  days: z.number().int(),
+  mode: z.string(),
+  name: z.string(),
+  port: z.number().int(),
+  renew: z.boolean(),
+  revision: z.string(),
+  sni: z.string(),
+});
+export type PinningRequest = z.infer<typeof PinningRequestSchema>;
+
+export const PinningStateSchema = z.object({
+  address: z.string(),
+  certificate: z.lazy(() => PublicCertificateSchema).nullable().optional(),
+  conflicts: z.array(z.string()),
+  days: z.number().int(),
+  inboundId: z.number().int(),
+  mode: z.string(),
+  name: z.string(),
+  nodeId: z.number().int(),
+  port: z.number().int(),
+  revision: z.string(),
+  sni: z.string(),
+  status: z.string(),
+  tag: z.string(),
+});
+export type PinningState = z.infer<typeof PinningStateSchema>;
+
 export const ProbeResultUISchema = z.object({
   cpuPct: z.number(),
   error: z.string(),
@@ -1368,6 +1447,19 @@ export const ProbeResultUISchema = z.object({
   xrayVersion: z.string(),
 });
 export type ProbeResultUI = z.infer<typeof ProbeResultUISchema>;
+
+export const PublicCertificateSchema = z.object({
+  certFile: z.string(),
+  id: z.string(),
+  keyFile: z.string(),
+  name: z.string(),
+  notAfter: z.number().int(),
+  notBefore: z.number().int(),
+  sha256: z.string(),
+  type: z.string(),
+  version: z.number().int(),
+});
+export type PublicCertificate = z.infer<typeof PublicCertificateSchema>;
 
 export const ReadinessSchema = z.object({
   blockers: z.array(z.lazy(() => BlockerSchema)),

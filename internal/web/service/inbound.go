@@ -42,7 +42,9 @@ type InboundService struct {
 	FromNodeSync bool
 	// ForceApply stores and applies an inbound the core check refused: the operator saw
 	// the problems and chose to run it anyway.
-	ForceApply bool
+	ForceApply              bool
+	HoldSubInvalidation     bool
+	ExpectedPinningRevision string
 }
 
 func normalizeTrafficResetDay(day int) int {
@@ -2116,7 +2118,9 @@ func validateUpdatedInboundClients(protocol model.Protocol, clients, existing []
 }
 
 func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, bool, error) {
-	defer InvalidateSubData()
+	if !s.HoldSubInvalidation {
+		defer InvalidateSubData()
+	}
 	legacyShareAddr := legacyMtprotoShareAddr(inbound)
 	inbound.TrafficResetDay = normalizeTrafficResetDay(inbound.TrafficResetDay)
 	// Normalize streamSettings based on protocol
@@ -2226,6 +2230,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 		stored := &model.Inbound{}
 		if err := tx.First(stored, inbound.Id).Error; err != nil {
 			return err
+		}
+		if s.ExpectedPinningRevision != "" && pinningRevision(stored, "") != s.ExpectedPinningRevision {
+			return common.NewError("inbound changed during TLS preparation; reload it before applying")
 		}
 		running := *stored
 		beforeEdit = running

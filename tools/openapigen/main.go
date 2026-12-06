@@ -22,6 +22,10 @@ func main() {
 func run(root, outDir string) error {
 	requests := []packageRequest{
 		{
+			Path:        resolveRel(root, "internal/tlspin"),
+			StructAllow: setOf("PublicCertificate", "Binding", "PinningRequest", "PinningState"),
+		},
+		{
 			Path: resolveRel(root, "internal/database/model"),
 			StructAllow: setOf(
 				"User",
@@ -80,6 +84,7 @@ func run(root, outDir string) error {
 				"AllSettingView",
 				"HostGroup",
 				"PanelRestart",
+				"PinningDraftRequest",
 			),
 		},
 		{

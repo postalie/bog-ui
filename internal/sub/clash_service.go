@@ -246,6 +246,9 @@ func legacyClashProxies(proxies []map[string]any) []map[string]any {
 }
 
 func legacyClashProxy(proxy map[string]any) map[string]any {
+	if fingerprint, _ := proxy["fingerprint"].(string); fingerprint != "" {
+		return nil
+	}
 	proxyType, _ := proxy["type"].(string)
 	network, _ := proxy["network"].(string)
 	if _, reality := proxy["reality-opts"]; reality {
@@ -1336,9 +1339,14 @@ func (s *SubClashService) applySecurity(proxy map[string]any, security string, s
 				if insecure, ok := inner["allowInsecure"].(bool); ok && insecure {
 					proxy["skip-cert-verify"] = true
 				}
+				if fingerprint := mihomoCertFingerprint(inner["pinnedPeerCertSha256"]); fingerprint != "" {
+					proxy["fingerprint"] = fingerprint
+				}
 			}
-			if pins, ok := tlsSettings["pin-sha256"].([]any); ok && len(pins) > 0 {
-				proxy["pin-sha256"] = pins
+			if _, overridden := proxy["fingerprint"]; !overridden {
+				if fingerprint, _ := tlsSettings["certificateFingerprint"].(string); fingerprint != "" {
+					proxy["fingerprint"] = fingerprint
+				}
 			}
 		}
 		return true
@@ -1398,8 +1406,8 @@ func (s *SubClashService) tlsData(tData map[string]any) map[string]any {
 	if fingerprint, ok := tlsClientSettings["fingerprint"].(string); ok {
 		tlsData["fingerprint"] = fingerprint
 	}
-	if pins, ok := tlsClientSettings["pinnedPeerCertSha256"].([]any); ok && len(pins) > 0 {
-		tlsData["pin-sha256"] = pins
+	if fingerprint := mihomoCertFingerprint(tlsClientSettings["pinnedPeerCertSha256"]); fingerprint != "" {
+		tlsData["certificateFingerprint"] = fingerprint
 	}
 	return tlsData
 }
