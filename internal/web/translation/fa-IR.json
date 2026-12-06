@@ -3384,7 +3384,8 @@
       "panelDomainApply": "تنظیم دامنه",
       "panelDomainMoving": "دامنه آماده است. در حال انتقال به\n{url}…",
       "panelDomainStuck": "پنل هنوز روی دامنه‌اش پاسخ نداده است. یک دقیقه دیگر بازش کنید:",
-      "panelDomainFailed": "تنظیم دامنه ممکن نشد"
+      "panelDomainFailed": "تنظیم دامنه ممکن نشد",
+      "realityTargetBad": "این مقصد REALITY مناسب نیست"
     },
     "router": {
       "behind": "از طریق nginx روی 443",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "مقصد REALITY {target} برای «{tag}» نمی‌تواند دست‌دهی TLS خود را بدهد، پس هیچ کلاینتی وصل نمی‌شود. سایت دیگری انتخاب کنید؛ دلیل در پایین است."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

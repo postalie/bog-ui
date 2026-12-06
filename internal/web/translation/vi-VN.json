@@ -3384,7 +3384,8 @@
       "panelDomainApply": "Thiết lập tên miền",
       "panelDomainMoving": "Tên miền đã sẵn sàng. Đang chuyển tới {url}…",
       "panelDomainStuck": "Bảng điều khiển chưa phản hồi tại tên miền. Hãy mở sau một phút:",
-      "panelDomainFailed": "Không thể thiết lập tên miền"
+      "panelDomainFailed": "Không thể thiết lập tên miền",
+      "realityTargetBad": "Đích REALITY này không phù hợp"
     },
     "router": {
       "behind": "Qua nginx trên 443",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "Đích REALITY {target} của \"{tag}\" không thể cho mượn bắt tay TLS, nên không máy khách nào kết nối được. Hãy chọn trang khác; lý do ở bên dưới."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

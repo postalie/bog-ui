@@ -3384,7 +3384,8 @@
       "panelDomainApply": "ドメインを設定",
       "panelDomainMoving": "ドメインの準備ができました。{url} に移動しています…",
       "panelDomainStuck": "パネルはまだドメインで応答していません。1 分後に開いてください：",
-      "panelDomainFailed": "ドメインを設定できませんでした"
+      "panelDomainFailed": "ドメインを設定できませんでした",
+      "realityTargetBad": "この REALITY ターゲットは使えません"
     },
     "router": {
       "behind": "443 の nginx 経由",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "「{tag}」の REALITY ターゲット {target} は TLS ハンドシェイクを提供できないため、クライアントは接続できません。別のサイトを選んでください。理由は下にあります。"
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

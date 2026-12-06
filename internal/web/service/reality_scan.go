@@ -511,3 +511,43 @@ func writeProxyProtocolV2(conn net.Conn, local, remote *net.TCPAddr) error {
 	_, err := conn.Write(buf)
 	return err
 }
+
+// RealityTargetProblem explains why target cannot lend REALITY its TLS handshake, or "" when it can:
+// it must answer TLS 1.3 with h2 and X25519 and not be this server's own :443 (the front or nginx's names).
+func (s *ServerService) RealityTargetProblem(target, sni string) string {
+	host, port, err := splitRealityTarget(target)
+	if err != nil {
+		return err.Error()
+	}
+	if port == 443 && s.resolvesToThisServer(host) {
+		return fmt.Sprintf("%s points to this server, and REALITY takes its TLS handshake from the target, so it would loop back into the front itself; use another site such as www.microsoft.com:443", host)
+	}
+	if localRealityTarget(target) {
+		return ""
+	}
+	result, err := s.ScanRealityTarget(target, sni, 0, false)
+	if err != nil {
+		return err.Error()
+	}
+	if !result.Feasible {
+		return fmt.Sprintf("the REALITY target %s cannot be used: %s", target, result.Reason)
+	}
+	return ""
+}
+
+func (s *ServerService) resolvesToThisServer(host string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupHost(ctx, host)
+	if err != nil {
+		return false
+	}
+	ipv4, ipv6 := s.PublicAddresses()
+	for _, addr := range addrs {
+		ip := net.ParseIP(addr)
+		if addr == ipv4 || addr == ipv6 || (ip != nil && ip.IsLoopback()) {
+			return true
+		}
+	}
+	return false
+}

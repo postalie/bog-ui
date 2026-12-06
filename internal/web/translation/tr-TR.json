@@ -3384,7 +3384,8 @@
       "panelDomainApply": "Alan adını ayarla",
       "panelDomainMoving": "Alan adı hazır. {url} adresine geçiliyor…",
       "panelDomainStuck": "Panel alan adında henüz yanıt vermedi. Bir dakika sonra açın:",
-      "panelDomainFailed": "Alan adı ayarlanamadı"
+      "panelDomainFailed": "Alan adı ayarlanamadı",
+      "realityTargetBad": "Bu REALITY hedefi uygun değil"
     },
     "router": {
       "behind": "443 üzerinde nginx ile",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "\"{tag}\" için REALITY hedefi {target} TLS el sıkışmasını sağlayamıyor, bu yüzden hiçbir istemci bağlanamaz. Başka bir site seçin; nedeni aşağıda."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

@@ -200,6 +200,10 @@ func (a *SetupController) front(c *gin.Context) {
 		jsonObj(c, nil, err)
 		return
 	}
+	if problem := a.serverService.RealityTargetProblem(strings.TrimSpace(req.Target), strings.TrimSpace(req.ServerName)); problem != "" {
+		jsonMsg(c, I18nWeb(c, "bog.setup.realityTargetBad"), errors.New(problem))
+		return
+	}
 	created, needRestart, err := a.inboundService.AddInbound(inbound)
 	if err != nil {
 		if !respondConfigProblems(c, err) {

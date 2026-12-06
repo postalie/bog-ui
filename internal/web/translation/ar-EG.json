@@ -3384,7 +3384,8 @@
       "panelDomainApply": "إعداد النطاق",
       "panelDomainMoving": "النطاق جاهز. جارٍ الانتقال إلى\n{url}…",
       "panelDomainStuck": "لم تستجب اللوحة على نطاقها بعد. افتحه بعد دقيقة:",
-      "panelDomainFailed": "تعذّر إعداد النطاق"
+      "panelDomainFailed": "تعذّر إعداد النطاق",
+      "realityTargetBad": "هدف REALITY هذا غير مناسب"
     },
     "router": {
       "behind": "عبر nginx على 443",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "لا يستطيع هدف REALITY {target} الخاص بـ «{tag}» تقديم مصافحة TLS، لذا لن يتصل أي عميل. اختر موقعًا آخر؛ السبب بالأسفل."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

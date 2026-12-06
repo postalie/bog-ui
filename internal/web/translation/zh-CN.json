@@ -3384,7 +3384,8 @@
       "panelDomainApply": "设置域名",
       "panelDomainMoving": "域名已就绪，正在跳转到 {url}…",
       "panelDomainStuck": "面板尚未在其域名上响应，请稍后一分钟再打开：",
-      "panelDomainFailed": "无法设置域名"
+      "panelDomainFailed": "无法设置域名",
+      "realityTargetBad": "此 REALITY 目标不可用"
     },
     "router": {
       "behind": "通过 443 端口的 nginx",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "\"{tag}\" 的 REALITY 目标 {target} 无法提供 TLS 握手，客户端将无法连接。请换一个网站；原因见下方。"
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

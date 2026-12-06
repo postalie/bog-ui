@@ -3384,7 +3384,8 @@
       "panelDomainApply": "Atur domain",
       "panelDomainMoving": "Domain siap. Pindah ke {url}…",
       "panelDomainStuck": "Panel belum merespons di domainnya. Buka dalam satu menit:",
-      "panelDomainFailed": "Domain gagal diatur"
+      "panelDomainFailed": "Domain gagal diatur",
+      "realityTargetBad": "Target REALITY ini tidak cocok"
     },
     "router": {
       "behind": "Lewat nginx di 443",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "Target REALITY {target} milik \"{tag}\" tidak bisa meminjamkan handshake TLS-nya, jadi tidak ada klien yang bisa terhubung. Pilih situs lain; alasannya di bawah."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

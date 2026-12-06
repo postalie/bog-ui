@@ -3384,7 +3384,8 @@
       "panelDomainApply": "設定網域",
       "panelDomainMoving": "網域已就緒，正在前往 {url}…",
       "panelDomainStuck": "面板尚未在其網域上回應，請一分鐘後再開啟：",
-      "panelDomainFailed": "無法設定網域"
+      "panelDomainFailed": "無法設定網域",
+      "realityTargetBad": "此 REALITY 目標不可用"
     },
     "router": {
       "behind": "透過 443 連接埠的 nginx",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "「{tag}」的 REALITY 目標 {target} 無法提供 TLS 交握，用戶端將無法連線。請換一個網站；原因見下方。"
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

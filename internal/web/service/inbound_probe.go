@@ -59,6 +59,16 @@ func probeInbound(inbound *model.Inbound, runtime *xray.InboundConfig) (ConfigPr
 		return ConfigProblem{}, false
 	}
 	if detail := runProbe(server, client); detail != "" {
+		if target, sni, ok := realityTargetOf(server); ok {
+			if reason := (&ServerService{}).RealityTargetProblem(target, sni); reason != "" {
+				return ConfigProblem{
+					Source:  "probe",
+					Code:    "reality_target",
+					Params:  map[string]string{"tag": runtime.Tag, "target": target},
+					Message: fmt.Sprintf("inbound %q: %s", runtime.Tag, reason),
+				}, true
+			}
+		}
 		return ConfigProblem{
 			Source:  "probe",
 			Code:    "probe_failed",
@@ -67,6 +77,27 @@ func probeInbound(inbound *model.Inbound, runtime *xray.InboundConfig) (ConfigPr
 		}, true
 	}
 	return ConfigProblem{}, false
+}
+
+// realityTargetOf reads the REALITY target and first server name of a probe copy's stream.
+func realityTargetOf(server xray.InboundConfig) (string, string, bool) {
+	var stream struct {
+		Security        string `json:"security"`
+		RealitySettings struct {
+			Target      string   `json:"target"`
+			Dest        string   `json:"dest"`
+			ServerNames []string `json:"serverNames"`
+		} `json:"realitySettings"`
+	}
+	if json.Unmarshal(server.StreamSettings, &stream) != nil || stream.Security != "reality" {
+		return "", "", false
+	}
+	target := firstNonEmptyString(stream.RealitySettings.Target, stream.RealitySettings.Dest)
+	sni := ""
+	if len(stream.RealitySettings.ServerNames) > 0 {
+		sni = stream.RealitySettings.ServerNames[0]
+	}
+	return target, sni, target != ""
 }
 
 func directProbeReachable() bool {

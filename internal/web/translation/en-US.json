@@ -3384,7 +3384,8 @@
       "panelDomainApply": "Set up the domain",
       "panelDomainMoving": "Domain is ready. Moving to {url}…",
       "panelDomainStuck": "The panel did not answer at its domain yet. Open it in a minute:",
-      "panelDomainFailed": "The domain could not be set up"
+      "panelDomainFailed": "The domain could not be set up",
+      "realityTargetBad": "This REALITY target does not fit"
     },
     "router": {
       "behind": "Through nginx on 443",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "The REALITY target {target} of \"{tag}\" cannot lend its TLS handshake, so no client can connect. Pick another site; the reason is below."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",

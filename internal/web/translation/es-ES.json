@@ -3384,7 +3384,8 @@
       "panelDomainApply": "Configurar el dominio",
       "panelDomainMoving": "Dominio listo. Pasando a {url}…",
       "panelDomainStuck": "El panel aún no responde en su dominio. Ábrelo en un minuto:",
-      "panelDomainFailed": "No se pudo configurar el dominio"
+      "panelDomainFailed": "No se pudo configurar el dominio",
+      "realityTargetBad": "Este destino REALITY no sirve"
     },
     "router": {
       "behind": "A través de nginx en 443",
@@ -3424,7 +3425,8 @@
       "template_invalid": "The Xray template has an error and cannot be saved. Fix the place named below.",
       "build_failed": "The template and inbounds do not assemble into a working config. The reason is below.",
       "port_firewalled": "Port {rule} is closed by the ufw firewall, so clients cannot reach \"{tag}\". Open it on the server with: ufw allow {rule}",
-      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}"
+      "probe_failed": "No traffic passes through \"{tag}\": a test client could not open {url}",
+      "reality_target": "El destino REALITY {target} de \"{tag}\" no puede prestar su handshake TLS, así que ningún cliente se conectará. Elige otro sitio; el motivo está abajo."
     },
     "openPort": "Open port {rule}",
     "portOpened": "Port opened in ufw",
