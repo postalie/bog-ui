@@ -209,9 +209,14 @@ func (r *Remote) checkInboundCapabilities(ctx context.Context, ib *model.Inbound
 			return err
 		}
 	}
-	if len(ib.RouteVariantList()) > 0 {
+	if variants := ib.RouteVariantList(); len(variants) > 0 {
 		if err := r.requireRouteVariants(ctx); err != nil {
 			return err
+		}
+		if slices.ContainsFunc(variants, func(v model.RouteVariant) bool { return v.Route > model.MaxLegacyRouteVariantRoute }) {
+			if err := r.requireRandomRouteVariants(ctx); err != nil {
+				return err
+			}
 		}
 	}
 	if !ib.PreservesClientTraffic() || !ib.HasTrafficResetSchedule() {
@@ -287,6 +292,17 @@ func (r *Remote) requireRouteVariants(ctx context.Context) error {
 	}
 	if !supported {
 		return fmt.Errorf("node %s does not support VLESS route variants; upgrade its panel before adding routes by UUID", r.node.Name)
+	}
+	return nil
+}
+
+func (r *Remote) requireRandomRouteVariants(ctx context.Context) error {
+	supported, err := r.nodeSupports(ctx, wirecodec.CapRandomRouteVariants)
+	if err != nil {
+		return err
+	}
+	if !supported {
+		return fmt.Errorf("node %s accepts only route numbers 0001-0fff; upgrade its panel to use random routes", r.node.Name)
 	}
 	return nil
 }
