@@ -43,6 +43,15 @@ func (options *DeploymentOptions) Validate() error {
 	options.PanelDomain = strings.ToLower(strings.TrimSpace(options.PanelDomain))
 	options.SubscriptionDomain = strings.ToLower(strings.TrimSpace(options.SubscriptionDomain))
 	options.InboundDomain = strings.ToLower(strings.TrimSpace(options.InboundDomain))
+	if options.RouterOnly() {
+		if !options.Nginx || options.SubscriptionDomain != "" {
+			return fmt.Errorf("without a panel domain only the nginx router is set up: give an inbound domain and enable nginx")
+		}
+		if !ValidDeploymentDomain(options.InboundDomain) {
+			return fmt.Errorf("invalid domain %q: enter a hostname without scheme, path or port", options.InboundDomain)
+		}
+		return options.validateEmail()
+	}
 	if options.SubscriptionDomain == "" {
 		options.SubscriptionDomain = options.PanelDomain
 	}
@@ -54,6 +63,10 @@ func (options *DeploymentOptions) Validate() error {
 			return fmt.Errorf("invalid domain %q: enter a hostname without scheme, path or port", domain)
 		}
 	}
+	return options.validateEmail()
+}
+
+func (options *DeploymentOptions) validateEmail() error {
 	if options.Email != "" {
 		address, err := mail.ParseAddress(options.Email)
 		if err != nil || address.Address != options.Email {
@@ -61,6 +74,12 @@ func (options *DeploymentOptions) Validate() error {
 		}
 	}
 	return nil
+}
+
+// RouterOnly is a node's deployment: nginx routes :443 to its inbounds, while the panel and
+// subscriptions keep their own listeners, which the master reaches over mTLS.
+func (options *DeploymentOptions) RouterOnly() bool {
+	return options.PanelDomain == ""
 }
 
 func (s *SettingService) GetDeploymentOptions() (DeploymentOptions, error) {
@@ -149,6 +168,9 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		if site.tlsPort, site.frontPort, err = s.nginxRouterPorts(panelPort, subPort); err != nil {
 			return err
 		}
+		if site.inboundRoutes, err = nginxInboundRoutes(site.frontPort); err != nil {
+			return err
+		}
 	}
 	if webroot {
 		sitesPort, err := s.getInt("nginxSitesPort")
@@ -214,7 +236,13 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		}
 	}
 	values := map[string]string{"webDomain": options.PanelDomain, "subDomain": options.SubscriptionDomain, "inboundDomain": options.InboundDomain, "nginxEnabled": fmt.Sprint(options.Nginx), "acmeEmail": options.Email, "subEnable": "true", "subJsonEnable": "true"}
-	if options.Nginx {
+	switch {
+	case options.RouterOnly():
+		values = map[string]string{"inboundDomain": options.InboundDomain, "nginxEnabled": "true", "acmeEmail": options.Email}
+		values["nginxFrontPort"] = strconv.Itoa(site.frontPort)
+		values["nginxTlsPort"] = strconv.Itoa(site.tlsPort)
+		values["nginxSitesPort"] = strconv.Itoa(site.sitesPort)
+	case options.Nginx:
 		values["webListen"] = "127.0.0.1"
 		values["subListen"] = "127.0.0.1"
 		values["trustedProxyCIDRs"] = "127.0.0.1/32,::1/128"
@@ -228,7 +256,7 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		values["nginxFrontPort"] = strconv.Itoa(site.frontPort)
 		values["nginxTlsPort"] = strconv.Itoa(site.tlsPort)
 		values["nginxSitesPort"] = strconv.Itoa(site.sitesPort)
-	} else {
+	default:
 		if webroot {
 			values["webListen"], values["subListen"] = "", ""
 		}

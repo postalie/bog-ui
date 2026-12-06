@@ -128,19 +128,54 @@ confirm_restart() {
 # domain_setup points the panel at a domain (nginx SNI router on 443, Let's Encrypt) and prints a
 # one-time web setup link; it is the retry path when the installer could not finish this step.
 domain_setup() {
-    local domain="$1" output
-    if [[ -z "$domain" ]]; then
-        read -rp "Panel domain (e.g. panel.example.com): " domain
+    local domain output
+    domain=$(read_domain_arg "$1" "Panel domain (e.g. panel.example.com): ") || return 1
+    install_domain_packages || return 1
+    output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$domain" -subDomain "$domain" \
+        -inboundDomain "$domain" -nginx=true 2>&1)
+    printf '%s\n' "$output"
+    if ! grep -Fxq 'Deployment configured successfully' <<< "$output"; then
+        LOGE "The domain could not be set up: check that its DNS A record points here and ports 80/443 are open."
+        return 1
     fi
+    systemctl restart x-ui
+    setup_link
+}
+
+# node_domain_setup puts the nginx SNI router on a node: :443 goes to its inbounds by name, while the
+# node's panel keeps its own port for the master.
+node_domain_setup() {
+    local domain output
+    domain=$(read_domain_arg "$1" "Node domain (e.g. de1.example.com): ") || return 1
+    install_domain_packages || return 1
+    output=$("${xui_folder}/x-ui" setting -deployment -inboundDomain "$domain" -nginx=true 2>&1)
+    printf '%s\n' "$output"
+    if ! grep -Fxq 'Deployment configured successfully' <<< "$output"; then
+        LOGE "The domain could not be set up: check that its DNS A record points here and ports 80/443 are open."
+        return 1
+    fi
+    LOGI "nginx now routes :443 to this node's inbounds by name (${domain})."
+}
+
+# read_domain_arg normalizes $1 (or asks with prompt) and prints the domain.
+read_domain_arg() {
+    local domain="$1"
+    [[ -n "$domain" ]] || read -rp "$2" domain
     domain="${domain// /}"
     domain="${domain,,}"
     domain="${domain#https://}"
     domain="${domain#http://}"
     domain="${domain%%/*}"
     if [[ ${#domain} -gt 253 || ! "$domain" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+$ ]]; then
-        LOGE "Not a domain: ${domain}"
+        LOGE "Not a domain: ${domain}" >&2
         return 1
     fi
+    printf '%s\n' "$domain"
+}
+
+# install_domain_packages installs certbot and nginx with its stream module. nginx is only enabled:
+# the deployment repairs a config that cannot start yet, then starts it.
+install_domain_packages() {
     if ! command -v apt-get > /dev/null 2>&1; then
         LOGE "Automatic domain setup needs Debian or Ubuntu; set the domain in Settings → Domains instead."
         return 1
@@ -151,16 +186,7 @@ domain_setup() {
     DEBIAN_FRONTEND=noninteractive apt-get install -y certbot nginx libnginx-mod-stream || return 1
     # The stock welcome site listens on [::]:80, which fails nginx -t on hosts without IPv6.
     [[ "$fresh_nginx" == true ]] && rm -f /etc/nginx/sites-enabled/default
-    systemctl enable --now nginx || return 1
-    output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$domain" -subDomain "$domain" \
-        -inboundDomain "$domain" -nginx=true 2>&1)
-    printf '%s\n' "$output"
-    if ! grep -Fxq 'Deployment configured successfully' <<< "$output"; then
-        LOGE "The domain could not be set up: check that its DNS A record points here and ports 80/443 are open."
-        return 1
-    fi
-    systemctl restart x-ui
-    setup_link
+    systemctl enable nginx > /dev/null 2>&1 || true
 }
 
 # setup_link restarts the first-run web setup and prints its one-time link.
@@ -4000,6 +4026,7 @@ show_usage() {
 │  ${blue}x-ui settings${plain}              - Current Settings                 │
 │  ${blue}x-ui setup${plain}                 - New link for the web setup       │
 │  ${blue}x-ui domain [name]${plain}         - Put the panel on a domain        │
+│  ${blue}x-ui node-domain [name]${plain}    - nginx on 443 for a node          │
 │  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
 │  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
 │  ${blue}x-ui log${plain}                   - Check logs                       │
@@ -4182,6 +4209,9 @@ if [[ $# -gt 0 ]]; then
             ;;
         "domain")
             check_install 0 && domain_setup "$2"
+            ;;
+        "node-domain")
+            check_install 0 && node_domain_setup "$2"
             ;;
         "pg-install")
             pg_install_cli

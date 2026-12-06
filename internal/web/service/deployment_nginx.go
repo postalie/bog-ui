@@ -51,12 +51,14 @@ type nginxSite struct {
 	sitesPort    int
 	siteNames    []string
 	foreignFiles map[string][]byte
+	// inboundRoutes are this server's inbounds behind the router, reached by their own TLS names.
+	inboundRoutes []nginxInboundRoute
 }
 
 func (site nginxSite) domains() []string {
 	result := make([]string, 0, 3)
 	for _, domain := range []string{site.options.PanelDomain, site.options.SubscriptionDomain, site.options.InboundDomain} {
-		if !slices.Contains(result, domain) {
+		if domain != "" && !slices.Contains(result, domain) {
 			result = append(result, domain)
 		}
 	}
@@ -128,15 +130,26 @@ func (site nginxSite) renderHTTP() string {
 func (site nginxSite) renderStream() string {
 	var result strings.Builder
 	result.WriteString("map $ssl_preread_server_name $x_ui_sni_upstream {\n hostnames;\n")
+	var claimed []string
+	route := func(name string, port int) {
+		if name == "" || slices.Contains(claimed, name) {
+			return
+		}
+		claimed = append(claimed, name)
+		fmt.Fprintf(&result, " %s 127.0.0.1:%d;\n", name, port)
+	}
 	for _, domain := range site.tlsDomains() {
-		fmt.Fprintf(&result, " %s 127.0.0.1:%d;\n", domain, site.tlsPort)
+		route(domain, site.tlsPort)
+	}
+	for _, inbound := range site.inboundRoutes {
+		route(inbound.name, inbound.port)
 	}
 	if !site.servesPanelOrSub(site.options.InboundDomain) {
-		fmt.Fprintf(&result, " %s 127.0.0.1:%d;\n", site.options.InboundDomain, site.frontPort)
+		route(site.options.InboundDomain, site.frontPort)
 	}
 	for _, name := range site.siteNames {
 		if !slices.Contains(site.domains(), name) {
-			fmt.Fprintf(&result, " %s 127.0.0.1:%d;\n", name, site.sitesPort)
+			route(name, site.sitesPort)
 		}
 	}
 	fmt.Fprintf(&result, " default 127.0.0.1:%d;\n}\nserver {\n listen 443;\n", site.frontPort)
@@ -350,16 +363,8 @@ func inspectNginx(ctx context.Context, router bool, sitesPort int, ipv6 bool, ou
 		if len(plan.moved) == 0 && !plan.adopted {
 			continue
 		}
-		for _, statement := range plan.statements {
-			if statement.Words[0] != "server_name" {
-				continue
-			}
-			for _, name := range statement.Words[1:] {
-				name = strings.ToLower(name)
-				if name == "" || name == "_" || name == "localhost" || strings.ContainsAny(name, "~$") || net.ParseIP(strings.Trim(name, "[]")) != nil ||
-					slices.Contains(ours, name) || slices.Contains(result.siteNames, name) {
-					continue
-				}
+		for _, name := range appendServerNames(nil, plan.statements) {
+			if !slices.Contains(ours, name) && !slices.Contains(result.siteNames, name) {
 				result.siteNames = append(result.siteNames, name)
 			}
 		}

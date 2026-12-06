@@ -1148,11 +1148,11 @@ prompt_and_setup_ssl() {
     esac
 }
 
-# deploy_panel_domain runs the panel's domain deployment for config_after_install's
-# config_* variables: certificates and, with config_nginx=true, the nginx SNI router on :443.
-deploy_panel_domain() {
-    local packages=(certbot) output status=0 fresh_nginx=false
-    [[ "$config_nginx" == true ]] && packages+=(nginx libnginx-mod-stream)
+# install_domain_packages installs certbot and, with "true", nginx with its stream module. nginx is
+# only enabled here: the deployment repairs a config that cannot start yet, then starts it.
+install_domain_packages() {
+    local with_nginx="$1" packages=(certbot) fresh_nginx=false
+    [[ "$with_nginx" == true ]] && packages+=(nginx libnginx-mod-stream)
     command -v nginx > /dev/null 2>&1 || fresh_nginx=true
     case "$release" in
         ubuntu | debian | armbian)
@@ -1160,13 +1160,54 @@ deploy_panel_domain() {
             DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}" || return 1
             # The stock welcome site listens on [::]:80, which fails nginx -t on hosts without IPv6.
             [[ "$fresh_nginx" == true ]] && rm -f /etc/nginx/sites-enabled/default
-            if [[ "$config_nginx" == true ]]; then systemctl enable --now nginx || return 1; fi
+            if [[ "$with_nginx" == true ]]; then systemctl enable nginx > /dev/null 2>&1 || true; fi
             ;;
         *)
             echo 'Automatic domain provisioning currently requires Debian/Ubuntu.' >&2
             return 1
             ;;
     esac
+}
+
+# deploy_node_domain puts the nginx SNI router on a node for domain: :443 goes to its inbounds,
+# while the node's panel keeps its own port for the master.
+deploy_node_domain() {
+    local domain="$1" output status=0
+    install_domain_packages true || return 1
+    output=$("${xui_folder}/x-ui" setting -deployment -inboundDomain "$domain" -nginx=true \
+        -acmeEmail "${XUI_ACME_EMAIL:-}" 2>&1) || status=$?
+    printf '%s\n' "$output"
+    [[ "$status" == 0 ]] && grep -Fxq 'Deployment configured successfully' <<< "$output"
+}
+
+# ask_node_domain asks for the node's domain until it gets one; the router needs it for :443.
+ask_node_domain() {
+    local server_ip="$1" answer
+    {
+        echo ""
+        echo -e "${green}Node domain${plain} (its DNS A record must point to ${server_ip:-this server}), e.g. de1.example.com"
+        echo -e "nginx takes ports 80/443 and routes them to this node's inbounds by name."
+    } >&2
+    while true; do
+        read -rp "Node domain: " answer
+        answer="${answer// /}"
+        answer="${answer,,}"
+        answer="${answer#https://}"
+        answer="${answer#http://}"
+        answer="${answer%%/*}"
+        if [[ ${#answer} -le 253 && "$answer" =~ ^[a-z0-9][a-z0-9.-]*\.[a-z0-9-]+$ ]]; then
+            printf '%s\n' "$answer"
+            return 0
+        fi
+        echo -e "${red}Not a domain: ${answer}${plain}" >&2
+    done
+}
+
+# deploy_panel_domain runs the panel's domain deployment for config_after_install's
+# config_* variables: certificates and, with config_nginx=true, the nginx SNI router on :443.
+deploy_panel_domain() {
+    local output status=0
+    install_domain_packages "$config_nginx" || return 1
     output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$config_panel_domain" \
         -subDomain "$config_sub_domain" -inboundDomain "$config_inbound_domain" \
         -nginx="$config_nginx" -acmeEmail "${XUI_ACME_EMAIL:-}" 2>&1) || status=$?
@@ -1265,7 +1306,7 @@ setup_existing_with_domain() {
 # certificate and a node-admin token, then prints what the master's "Add node" needs.
 # print_node_summary shows what the master's Nodes → Add node form needs.
 print_node_summary() {
-    local address="$1" token="$2" fp="$3" port="$4"
+    local address="$1" token="$2" fp="$3" port="$4" domain="$5" domain_state="$6"
     echo ""
     echo -e "${green}═══════════════════════════════════════════${plain}"
     echo -e "${green}     Node Installation Complete!           ${plain}"
@@ -1276,11 +1317,21 @@ print_node_summary() {
     echo -e "${green}Certificate SHA-256:${plain} ${fp}"
     echo -e "${yellow}The master pins this self-signed certificate when it checks the node; compare the SHA-256 it shows.${plain}"
     echo -e "${yellow}Port ${port}/tcp must be reachable from the master.${plain}"
+    if [[ "$domain_state" == ready ]]; then
+        echo -e "${green}Domain:${plain}   ${domain} — nginx routes :443 to this node's inbounds by name."
+    elif [[ "$domain_state" == failed ]]; then
+        echo -e "${red}Domain ${domain} could not be set up (see the reason above).${plain}"
+        echo -e "${yellow}Point its DNS A record here and open ports 80/443, then run: ${blue}x-ui node-domain ${domain}${plain}"
+    fi
     echo -e "${green}═══════════════════════════════════════════${plain}"
 }
 
 install_as_node() {
     local server_ip="$1" port="" attempt base user pass cert_dir cert key fp token
+    local node_domain="${XUI_NODE_DOMAIN:-}" domain_state=""
+    if [[ -z "$node_domain" && "$NONINTERACTIVE" != "1" ]]; then
+        node_domain=$(ask_node_domain "$server_ip")
+    fi
     if [[ -n "${XUI_PANEL_PORT:-}" ]]; then
         port=$(normalize_panel_port "$XUI_PANEL_PORT") || { echo "Invalid XUI_PANEL_PORT" >&2; return 1; }
     else
@@ -1325,7 +1376,11 @@ install_as_node() {
     local address="https://${server_ip:-SERVER_IP}:${port}/${base}/"
     SSL_SCHEME=https
     SSL_HOST="${server_ip}"
-    final_note=(print_node_summary "$address" "$token" "$fp" "$port")
+    if [[ -n "$node_domain" ]]; then
+        domain_state=failed
+        deploy_node_domain "$node_domain" && domain_state=ready
+    fi
+    final_note=(print_node_summary "$address" "$token" "$fp" "$port" "$node_domain" "$domain_state")
     write_install_result "$user" "$pass" "$port" "$base" https "${server_ip}" "$token" sqlite
     {
         printf 'XUI_ROLE=node\n'
