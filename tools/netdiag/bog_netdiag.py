@@ -15,8 +15,10 @@ Only the Python standard library is used. Xray is downloaded from GitHub unless 
 import argparse
 import base64
 import datetime
+import hashlib
 import json
 import os
+import re
 import platform
 import shutil
 import socket
@@ -28,6 +30,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -38,7 +41,7 @@ SUBSCRIPTION = ""
 # A copy of the subscription the script writes into itself (bog_netdiag_ready.py) for networks that block the link.
 EMBEDDED = ""
 
-VERSION = "1.2"
+VERSION = "1.3"
 UA = "bog-netdiag/" + VERSION
 
 # Direct control targets: a Russian site (should always work), a foreign hosting provider (what
@@ -59,6 +62,17 @@ CONTROLS = [
     ("cdn", "GitHub", "https://github.com/", 300_000),
 ]
 NEUTRAL_SNIS = ["ya.ru", "www.microsoft.com"]
+# The panel picks the subscription format by User-Agent, so each app may get different configs.
+APP_AGENTS = [
+    ("v2rayNG", "v2rayNG/1.9.30"),
+    ("Happ", "Happ/3.6.0"),
+    ("v2RayTun", "v2raytun/android"),
+    ("Hiddify", "HiddifyNext/2.5.7 (android) like ClashMeta v2ray sing-box"),
+    ("Streisand", "Streisand/1.6.40"),
+    ("Shadowrocket", "Shadowrocket/2.2.60"),
+    ("Clash / mihomo", "clash.meta/v1.19.0 mihomo"),
+    ("Incy", "Incy/1.0"),
+]
 PROXY_SMALL = ["http://www.gstatic.com/generate_204", "https://www.google.com/generate_204"]
 PROXY_MEDIUM = "https://speed.cloudflare.com/__down?bytes=262144"
 PROXY_LARGE = [CONTROL_FOREIGN_LARGE, CONTROL_CDN_LARGE]
@@ -766,7 +780,7 @@ def test_location(index, total, remark, config, xray, quick):
     return report
 
 
-def network_summary(ctrl):
+def network_summary(ctrl, reports=()):
     ru = control_kind(ctrl, "ru")
     clouds = control_kind(ctrl, "ru-cloud")
     foreign = control_kind(ctrl, "foreign")
@@ -784,6 +798,14 @@ def network_summary(ctrl):
         ok("Сеть без VPN работает нормально: зарубежные хостинги открываются, оператор их не режет.")
         info("Если VPN при этом не работает — смотрите вывод по локациям ниже.")
         return
+    working = [rep["remark"] for rep in reports if location_works(rep)]
+    if working:
+        if foreign_dead or foreign_frozen:
+            warn(f"Оператор режет крупные зарубежные хостинги ({', '.join(foreign_dead + foreign_frozen)}), "
+                 "но адреса ваших серверов не задеты.")
+        ok(f"VPN из этой сети РАБОТАЕТ: {len(working)} из {len(reports)} локаций пропускают трафик.")
+        info("Если в приложении не работает — дело в приложении: формат подписки, ядро или настройки (см. раздел 4).")
+        return
     if foreign_dead:
         warn(f"Оператор режет зарубежные хостинги ({', '.join(foreign_dead)}): TCP открывается, TLS-рукопожатие глохнет.")
     if foreign_frozen:
@@ -791,8 +813,8 @@ def network_summary(ctrl):
     if foreign_ok:
         info(f"при этом открываются: {', '.join(foreign_ok)}")
     if ctrl["sni"] == "ip":
-        warn("Подмена имени не помогает → фильтр по IP-адресам: похоже на режим «белых списков» на мобильной сети.")
-        info("Так серверы на Hetzner/OVH/DigitalOcean и подобных не заработают ни с каким протоколом напрямую.")
+        warn("Подмена имени не помогает → фильтр по IP-адресам (подсети хостингов или режим «белых списков»).")
+        info("Серверы в заблокированных подсетях не заработают ни с каким протоколом напрямую.")
     elif ctrl["sni"] == "sni":
         warn("С чужим именем рукопожатие проходит → фильтр по SNI: помогает REALITY с разрешённым именем.")
     if cdn_ok:
@@ -803,9 +825,125 @@ def network_summary(ctrl):
         warn("Российские облака не ответили — для моста их нужно проверить отдельно.")
 
 
-def summary(net, ctrl, reports):
-    section("4. Вывод")
-    network_summary(ctrl)
+def location_works(rep):
+    return any(k == "small" and r.ok for k, _, r in rep.get("traffic", []))
+
+
+def detect_format(text):
+    """(format name, Xray configs or None, number of locations) of one subscription answer."""
+    stripped = text.strip()
+    if not stripped:
+        return "пустой ответ", None, 0
+    if stripped[:1] in "[{":
+        try:
+            data = json.loads(stripped)
+            docs = data if isinstance(data, list) else [data]
+            if docs and all(isinstance(d, dict) and "outbounds" in d for d in docs):
+                servers = [o for o in docs[0]["outbounds"] if isinstance(o, dict) and "server" in o]
+                if servers:
+                    return "sing-box JSON", None, len(servers)
+                return "JSON (Xray)", parse_subscription(stripped), len(docs)
+        except ValueError:
+            pass
+    if re.search(r"^proxies:", stripped, re.M):
+        return "Clash YAML", None, len(re.findall(r"^\s*-\s*\{?\s*name:", stripped, re.M))
+    if "<html" in stripped[:500].lower():
+        return "веб-страница вместо подписки", None, 0
+    configs = parse_subscription(stripped)
+    return ("ссылки", configs, len(configs)) if configs else ("непонятный формат", None, 0)
+
+
+def quick_traffic(config, xray):
+    """Small and 256 KB requests through one config; returns (ok, description)."""
+    run = XrayRun(xray, config)
+    try:
+        if not run.ready():
+            return False, "Xray не запустился с этим конфигом: " + " | ".join(run.lines[-2:])
+        small = fetch(PROXY_SMALL[1], socks_port=run.port, max_bytes=100_000, timeout=12, stall=8)
+        if not small.ok:
+            errors = run.errors(2)
+            return False, f"данные не идут ({small.describe()})" + (f"; Xray: {errors[-1][-160:]}" if errors else "")
+        medium = fetch(PROXY_MEDIUM, socks_port=run.port, max_bytes=262_144, timeout=15, stall=8)
+        if not medium.ok:
+            return False, f"маленький запрос прошёл, 256 КБ нет ({freeze_verdict(medium) or medium.describe()})"
+        return True, f"работает, {medium.speed() * 8 / 1e6:.1f} Мбит/с"
+    finally:
+        run.stop()
+
+
+def app_variants(source, main_content, xray, reports):
+    section("4. Подписка глазами разных приложений")
+    if not source.startswith(("http://", "https://")):
+        info("нужна ссылка на подписку — пропускаю")
+        return []
+    info("панель отдаёт разным приложениям разный формат; проверяю каждый так, как его получит приложение")
+    checked = {}
+    if main_content:
+        checked[hashlib.sha256(main_content.strip().encode()).hexdigest()] = ("проверен в разделе 3", [location_works(r) for r in reports] or None)
+    results = []
+    for app, agent in APP_AGENTS:
+        entry = {"app": app, "status": None, "format": "", "count": 0, "works": None}
+        results.append(entry)
+        try:
+            req = urllib.request.Request(source, headers={"User-Agent": agent})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                entry["status"] = resp.status
+                text = resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            entry["status"] = e.code
+            bad(f"{app}: панель ответила HTTP {e.code} — это приложение подписку не получит")
+            continue
+        except Exception as e:
+            bad(f"{app}: подписка не скачалась ({type(e).__name__})")
+            continue
+        entry["format"], configs, entry["count"] = detect_format(text)
+        line = f"{app}: {entry['format']}, локаций: {entry['count']}"
+        key = hashlib.sha256(text.strip().encode()).hexdigest()
+        if key in checked:
+            origin, entry["works"] = checked[key]
+            info(f"{line} — тот же ответ, {origin}")
+        elif configs and xray:
+            say(f"  {line} — проверяю каждую локацию через Xray:")
+            works = []
+            for remark, cfg in configs:
+                passed, detail = quick_traffic(cfg, xray)
+                works.append(passed)
+                (ok if passed else bad)(f"  {remark}: {detail}")
+            entry["works"] = works
+            checked[key] = (f"что у {app}", works)
+        elif configs is None and entry["count"]:
+            info(f"{line} — формат для другого ядра (sing-box/mihomo), через Xray не проверить")
+            checked[key] = (f"что у {app}", None)
+        else:
+            (bad if not entry["count"] else info)(line)
+            checked[key] = (f"что у {app}", None)
+    return results
+
+
+def apps_summary(apps, reports):
+    if not apps:
+        return
+    say("")
+    say("  По приложениям:")
+    for entry in apps:
+        works = entry["works"]
+        if entry["status"] is None:
+            verdict = "подписка не скачалась"
+        elif entry["status"] != 200:
+            verdict = f"HTTP {entry['status']} — подписку не получает  ← ПРОБЛЕМА"
+        elif not entry["count"]:
+            verdict = f"{entry['format']}, локаций нет  ← ПРОБЛЕМА"
+        elif works is None:
+            verdict = f"{entry['format']}, {entry['count']} локаций (не проверялось)"
+        else:
+            verdict = f"{entry['format']}, работают {sum(works)} из {len(works)}" + ("" if all(works) else "  ← ПРОБЛЕМА")
+        say(f"  {entry['app']}: {verdict}")
+
+
+def summary(net, ctrl, reports, apps=()):
+    section("5. Вывод")
+    network_summary(ctrl, reports)
+
     if reports:
         say("")
         say("  По локациям:")
@@ -839,6 +977,7 @@ def summary(net, ctrl, reports):
             speeds = [r.speed() for r in big if r.speed()]
             verdict = "РАБОТАЕТ" + (f", до {max(speeds) * 8 / 1e6:.1f} Мбит/с" if speeds else "")
         say(f"  {rep['remark']}: {verdict}")
+    apps_summary(apps, reports)
 
 
 def main():
@@ -893,7 +1032,8 @@ def main():
     ctrl = controls()
     xray = find_xray(args.xray) if configs else None
     reports = [test_location(i + 1, len(configs), remark, cfg, xray, args.quick) for i, (remark, cfg) in enumerate(configs)]
-    summary(net, ctrl, reports)
+    apps = app_variants(source or "", content or "", xray, reports) if configs else []
+    summary(net, ctrl, reports, apps)
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = save_text(f"bog-netdiag-{stamp}.txt", "\n".join(OUT) + "\n", args.report)
