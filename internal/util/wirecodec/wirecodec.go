@@ -39,8 +39,10 @@ const (
 	CapRouteVariants = "vless-route-variants"
 	// CapRandomRouteVariants marks a node that accepts route numbers 9000-ffff besides 0001-0fff.
 	CapRandomRouteVariants = "vless-random-routes"
+	// CapBridgeRouteVariants marks a node that adds the bridge outbounds a front's variants carry.
+	CapBridgeRouteVariants = "vless-bridge-routes"
 	// NodeCaps is the full CapsHeader value this build advertises.
-	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapTrafficSnapshot + "," + CapRouteVariants + "," + CapRandomRouteVariants
+	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapTrafficSnapshot + "," + CapRouteVariants + "," + CapRandomRouteVariants + "," + CapBridgeRouteVariants
 
 	// maxDecodeBytes bounds in-memory decompression to defuse a zstd bomb from
 	// an (authenticated) node-API caller.

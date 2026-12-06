@@ -20,8 +20,11 @@ import {
 
 // Same rule as the server's checkRouteVariantTarget: these have no Xray routing of their own.
 const NON_XRAY_PROTOCOLS = new Set(['mtproto', 'tuic', 'amneziawg']);
+// Same rule as the server's bridgeProtocols: the protocols another box can dial as a client.
+const BRIDGE_PROTOCOLS = new Set(['vless', 'vmess', 'trojan', 'shadowsocks']);
 const KIND_LABEL_KEYS: Record<RouteTargetKind, string> = {
   inbound: 'bog.routeVariants.kindInbound',
+  bridge: 'bog.routeVariants.kindBridge',
   outbound: 'bog.routeVariants.kindOutbound',
   balancer: 'bog.routeVariants.kindBalancer',
 };
@@ -58,14 +61,33 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
     )
     .map((ib) => ({ value: ib.tag, label: ib.remark ? `${ib.remark} (${ib.tag})` : ib.tag }));
 
+  const bridgeOptions = dbInbounds
+    .filter(
+      (ib) =>
+        ib.id !== selfId &&
+        (ib.nodeId ?? null) !== nodeId &&
+        ib.enable &&
+        BRIDGE_PROTOCOLS.has(ib.protocol),
+    )
+    .map((ib) => ({
+      value: String(ib.id),
+      label: `${ib.remark || ib.tag} (${ib.tag}) · ${
+        ib.nodeId == null
+          ? t('bog.routeVariants.bridgePanel')
+          : t('bog.routeVariants.bridgeNode', { id: ib.nodeId })
+      }`,
+    }));
+
   const tagOptions = (kind: RouteTargetKind, current: string) => {
     const tags =
       kind === 'inbound'
         ? inboundOptions
-        : ((kind === 'outbound' ? groups?.outbounds : groups?.balancers)?.map((tag) => ({
-            value: tag,
-            label: tag,
-          })) ?? []);
+        : kind === 'bridge'
+          ? bridgeOptions
+          : ((kind === 'outbound' ? groups?.outbounds : groups?.balancers)?.map((tag) => ({
+              value: tag,
+              label: tag,
+            })) ?? []);
     return current && !tags.some((o) => o.value === current)
       ? [...tags, { value: current, label: current }]
       : tags;
@@ -108,7 +130,7 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
         ) : (
           variants.map((variant, idx) => {
             const { kind, tag } = splitRouteTarget(variant.target);
-            const freeText = kind !== 'inbound' && onNode;
+            const freeText = (kind === 'outbound' || kind === 'balancer') && onNode;
             const group = formatRoute(variant.route);
             return (
               <Card

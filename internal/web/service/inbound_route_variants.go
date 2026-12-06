@@ -51,11 +51,12 @@ func normalizeRouteVariants(tx *gorm.DB, inbound *model.Inbound, fromNodeSync bo
 		}
 		kind, tag, ok := model.SplitRouteTarget(v.Target)
 		if !ok {
-			return common.NewErrorf("route %04x target %q must be inbound:<tag>, outbound:<tag> or balancer:<tag>", v.Route, v.Target)
+			return common.NewErrorf("route %04x target %q must be inbound:<tag>, outbound:<tag>, balancer:<tag> or bridge:<inbound id>", v.Route, v.Target)
 		}
 		if fromNodeSync {
 			continue
 		}
+		v.Outbound = nil
 		if err := checkRouteVariantTarget(tx, inbound, kind, tag); err != nil {
 			return common.NewErrorf("route %04x: %v", v.Route, err)
 		}
@@ -69,6 +70,9 @@ func normalizeRouteVariants(tx *gorm.DB, inbound *model.Inbound, fromNodeSync bo
 }
 
 func checkRouteVariantTarget(tx *gorm.DB, front *model.Inbound, kind, tag string) error {
+	if kind == model.RouteTargetBridge {
+		return checkBridgeTarget(tx, front, tag)
+	}
 	if kind != model.RouteTargetInbound {
 		// A node's outbounds and balancers live in its own template; the node logs a missing one.
 		if front.NodeID != nil {
@@ -303,6 +307,19 @@ func injectRouteVariantRules(cfg *xray.Config, inbounds []*model.Inbound) {
 			skip := func(reason string) {
 				logger.Warningf("route variants: inbound %q route %04x (%s): %s, skipping", front.Tag, v.Route, v.Target, reason)
 			}
+			if kind == model.RouteTargetBridge {
+				targetID, _ := strconv.Atoi(tag)
+				outbound, err := renderBridgeOutbound(nil, front, targetID)
+				if err != nil {
+					skip(err.Error())
+					continue
+				}
+				raw, _ := json.Marshal(outbound)
+				v.Outbound, kind, tag = raw, model.RouteTargetOutbound, bridgeOutboundTag(targetID)
+			}
+			if kind == model.RouteTargetOutbound && len(v.Outbound) > 0 && !outboundTagExists(cfg.OutboundConfigs, tag) {
+				cfg.OutboundConfigs = appendOutbound(cfg.OutboundConfigs, v.Outbound)
+			}
 			switch kind {
 			case model.RouteTargetOutbound:
 				if !outboundTagExists(cfg.OutboundConfigs, tag) {
@@ -350,6 +367,19 @@ func injectRouteVariantRules(cfg *xray.Config, inbounds []*model.Inbound) {
 		return
 	}
 	cfg.RouterConfig = json_util.RawMessage(encoded)
+}
+
+// appendOutbound adds one outbound object to the config's outbound array.
+func appendOutbound(outbounds json_util.RawMessage, outbound json.RawMessage) json_util.RawMessage {
+	var list []json.RawMessage
+	if len(outbounds) > 0 && json.Unmarshal(outbounds, &list) != nil {
+		return outbounds
+	}
+	encoded, err := json.Marshal(append(list, outbound))
+	if err != nil {
+		return outbounds
+	}
+	return json_util.RawMessage(encoded)
 }
 
 // inlinedInboundRules copies, in order, the rules that would see target's traffic, re-scoped to

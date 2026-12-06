@@ -196,6 +196,7 @@ func (a *InboundController) addInbound(c *gin.Context) {
 		return
 	}
 	a.applyInboundChange(svc.ForceApply, needRestart)
+	svc.ApplyBridges(inbound)
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundCreateSuccess"), inbound, nil)
 	a.broadcastInboundsUpdate(user.Id)
 	notifyClientsChanged()
@@ -232,6 +233,7 @@ func (a *InboundController) delInbound(c *gin.Context) {
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
 	}
+	a.inboundServiceFor(c).ApplyBridges()
 	user := session.GetLoginUser(c)
 	a.broadcastInboundsUpdate(user.Id)
 	notifyClientsChanged()
@@ -258,6 +260,7 @@ func (a *InboundController) bulkDelInbounds(c *gin.Context) {
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
 	}
+	a.inboundServiceFor(c).ApplyBridges()
 	user := session.GetLoginUser(c)
 	a.broadcastInboundsUpdate(user.Id)
 	notifyClientsChanged()
@@ -293,6 +296,7 @@ func (a *InboundController) updateInbound(c *gin.Context) {
 		return
 	}
 	a.applyInboundChange(svc.ForceApply, needRestart)
+	svc.ApplyBridges(inbound)
 	jsonMsgObj(c, I18nWeb(c, "pages.inbounds.toasts.inboundUpdateSuccess"), inbound, nil)
 	user := session.GetLoginUser(c)
 	a.broadcastInboundsUpdate(user.Id)

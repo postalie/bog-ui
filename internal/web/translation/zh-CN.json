@@ -3285,7 +3285,10 @@
       "errName": "每条路由都需要不超过 64 个字符的名称。",
       "errTarget": "请为每条路由选择去向。",
       "errDuplicate": "每个路由号只能使用一次。",
-      "reroll": "新的随机路由"
+      "reroll": "新的随机路由",
+      "kindBridge": "桥接到其他服务器",
+      "bridgePanel": "面板",
+      "bridgeNode": "节点 {id}"
     },
     "setup": {
       "title": "设置 bog",

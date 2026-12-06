@@ -3285,7 +3285,10 @@
       "errName": "Cada rota precisa de um nome com até 64 caracteres.",
       "errTarget": "Escolha para onde cada rota vai.",
       "errDuplicate": "Cada número de rota só pode ser usado uma vez.",
-      "reroll": "Nova rota aleatória"
+      "reroll": "Nova rota aleatória",
+      "kindBridge": "Ponte para outro servidor",
+      "bridgePanel": "painel",
+      "bridgeNode": "nó {id}"
     },
     "setup": {
       "title": "Configurar o bog",

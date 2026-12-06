@@ -21,11 +21,12 @@ func ValidRouteVariantRoute(route int) bool {
 // MaxRouteVariantNameLen bounds the name appended to every variant link's remark.
 const MaxRouteVariantNameLen = 64
 
-// Route variant target kinds, written "<kind>:<tag>".
+// Route variant target kinds, written "<kind>:<tag>"; a bridge names the target inbound by id.
 const (
 	RouteTargetInbound  = "inbound"
 	RouteTargetOutbound = "outbound"
 	RouteTargetBalancer = "balancer"
+	RouteTargetBridge   = "bridge"
 )
 
 // RouteVariant is one route of a VLESS front: a client puts Route into its UUID's 3rd group,
@@ -34,6 +35,8 @@ type RouteVariant struct {
 	Route  int    `json:"route" example:"1"`
 	Name   string `json:"name" example:"Direct"`
 	Target string `json:"target" example:"outbound:direct"`
+	// Outbound is the bridge outbound the master renders for a node front; only node sync sets it.
+	Outbound json.RawMessage `json:"outbound,omitempty"`
 }
 
 // ParseRouteVariants decodes the stored column; blank means no variants.
@@ -68,7 +71,7 @@ func SplitRouteTarget(target string) (kind, tag string, ok bool) {
 		return "", "", false
 	}
 	switch kind {
-	case RouteTargetInbound, RouteTargetOutbound, RouteTargetBalancer:
+	case RouteTargetInbound, RouteTargetOutbound, RouteTargetBalancer, RouteTargetBridge:
 		return kind, tag, true
 	}
 	return "", "", false

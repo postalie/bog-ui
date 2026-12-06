@@ -3285,7 +3285,10 @@
       "errName": "Cada ruta necesita un nombre de hasta 64 caracteres.",
       "errTarget": "Elige adónde va cada ruta.",
       "errDuplicate": "Cada número de ruta solo puede usarse una vez.",
-      "reroll": "Nueva ruta aleatoria"
+      "reroll": "Nueva ruta aleatoria",
+      "kindBridge": "Puente a otro servidor",
+      "bridgePanel": "panel",
+      "bridgeNode": "nodo {id}"
     },
     "setup": {
       "title": "Configurar bog",

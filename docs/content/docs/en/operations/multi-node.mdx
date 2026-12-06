@@ -57,6 +57,14 @@ also present an explicit `node-admin` bearer token. Update older nodes before
 using `node-admin` for panel restart. The master-side node actions retain the
 normal Nodes API permissions.
 
+A route by UUID can **bridge** to an inbound on another server (the panel or
+another node): pick **Bridge to another server** as its target. The panel keeps a
+service client named `bridge-<front id>-<target id>` in the target inbound and gives
+the front's server an outbound that dials the target with it (through its :443
+router when the target sits behind nginx), so one client on one port can leave
+through a different country. Removing the route removes the service client. VLESS,
+VMess, Trojan and Shadowsocks targets are supported; update nodes first.
+
 Issuing a certificate for a node's inbound (the **Issue a TLS certificate** button
 in the inbound form) runs on the node itself and accepts the same `node-sync`,
 `node-admin` and `admin` tokens, mTLS without a token included. Update older nodes

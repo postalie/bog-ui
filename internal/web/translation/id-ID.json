@@ -3285,7 +3285,10 @@
       "errName": "Setiap rute memerlukan nama hingga 64 karakter.",
       "errTarget": "Pilih tujuan setiap rute.",
       "errDuplicate": "Setiap nomor rute hanya boleh dipakai sekali.",
-      "reroll": "Rute acak baru"
+      "reroll": "Rute acak baru",
+      "kindBridge": "Jembatan ke server lain",
+      "bridgePanel": "panel",
+      "bridgeNode": "node {id}"
     },
     "setup": {
       "title": "Siapkan bog",

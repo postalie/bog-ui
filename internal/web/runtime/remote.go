@@ -218,6 +218,15 @@ func (r *Remote) checkInboundCapabilities(ctx context.Context, ib *model.Inbound
 				return err
 			}
 		}
+		if slices.ContainsFunc(variants, func(v model.RouteVariant) bool { return strings.HasPrefix(v.Target, model.RouteTargetBridge+":") }) {
+			supported, err := r.nodeSupports(ctx, wirecodec.CapBridgeRouteVariants)
+			if err != nil {
+				return err
+			}
+			if !supported {
+				return fmt.Errorf("node %s cannot run bridge routes yet; upgrade its panel first", r.node.Name)
+			}
+		}
 	}
 	if !ib.PreservesClientTraffic() || !ib.HasTrafficResetSchedule() {
 		return nil
@@ -1168,15 +1177,34 @@ func wireInbound(ib *model.Inbound, remoteNodeID int) url.Values {
 
 // wireRouteVariants names inbound targets by the node's own tags, as wireInbound does for the
 // inbound's tag; an unparsable value goes as stored for the node to refuse.
+// BridgeOutbound renders the outbound a node front dials for a bridge variant to inbound targetID;
+// the service layer sets it, since rendering needs the master's database.
+var BridgeOutbound func(front *model.Inbound, targetID int) (tag string, outbound json.RawMessage, err error)
+
 func wireRouteVariants(ib *model.Inbound, remoteNodeID int) string {
 	variants := ib.RouteVariantList()
-	if remoteNodeID <= 0 || len(variants) == 0 {
+	if len(variants) == 0 {
 		return ib.RouteVariants
 	}
+	changed := false
 	for i, variant := range variants {
-		if kind, tag, ok := model.SplitRouteTarget(variant.Target); ok && kind == model.RouteTargetInbound {
+		kind, tag, ok := model.SplitRouteTarget(variant.Target)
+		switch {
+		case ok && kind == model.RouteTargetInbound && remoteNodeID > 0:
 			variants[i].Target = kind + ":" + stripNodeInboundTagPrefix(remoteNodeID, tag)
+			changed = true
+		case ok && kind == model.RouteTargetBridge && BridgeOutbound != nil:
+			targetID, _ := strconv.Atoi(tag)
+			outboundTag, outbound, err := BridgeOutbound(ib, targetID)
+			if err != nil {
+				logger.Warningf("route variants: inbound %q bridge to inbound %d: %v", ib.Tag, targetID, err)
+			}
+			variants[i].Target, variants[i].Outbound = model.RouteTargetOutbound+":"+outboundTag, outbound
+			changed = true
 		}
+	}
+	if !changed {
+		return ib.RouteVariants
 	}
 	out, err := json.Marshal(variants)
 	if err != nil {

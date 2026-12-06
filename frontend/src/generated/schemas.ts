@@ -5944,6 +5944,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "Direct",
         "type": "string"
       },
+      "outbound": {
+        "description": "Outbound is the bridge outbound the master renders for a node front; only node sync sets it."
+      },
       "route": {
         "example": 1,
         "type": "integer"

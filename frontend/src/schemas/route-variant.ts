@@ -31,7 +31,7 @@ export function formatRoute(route: number): string {
   return route.toString(16).padStart(4, '0');
 }
 export const ROUTE_VARIANT_NAME_MAX = 64;
-export const ROUTE_TARGET_KINDS = ['inbound', 'outbound', 'balancer'] as const;
+export const ROUTE_TARGET_KINDS = ['inbound', 'bridge', 'outbound', 'balancer'] as const;
 export type RouteTargetKind = (typeof ROUTE_TARGET_KINDS)[number];
 
 export const RouteVariantSchema = z.object({
@@ -39,7 +39,9 @@ export const RouteVariantSchema = z.object({
   name: z.string().trim().min(1, 'bog.routeVariants.errName').max(ROUTE_VARIANT_NAME_MAX, {
     message: 'bog.routeVariants.errName',
   }),
-  target: z.string().regex(/^(inbound|outbound|balancer):.+$/, 'bog.routeVariants.errTarget'),
+  target: z
+    .string()
+    .regex(/^(inbound|bridge|outbound|balancer):.+$/, 'bog.routeVariants.errTarget'),
 });
 export type RouteVariant = z.infer<typeof RouteVariantSchema>;
 

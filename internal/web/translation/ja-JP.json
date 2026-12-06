@@ -3285,7 +3285,10 @@
       "errName": "各ルートには 64 文字以内の名前が必要です。",
       "errTarget": "各ルートの行き先を選んでください。",
       "errDuplicate": "同じルート番号は 1 回しか使えません。",
-      "reroll": "新しいランダムなルート"
+      "reroll": "新しいランダムなルート",
+      "kindBridge": "別サーバーへのブリッジ",
+      "bridgePanel": "パネル",
+      "bridgeNode": "ノード {id}"
     },
     "setup": {
       "title": "bog のセットアップ",

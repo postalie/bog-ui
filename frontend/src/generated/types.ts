@@ -1337,6 +1337,7 @@ export interface RealityWatchStatus {
 
 export interface RouteVariant {
   name: string;
+  outbound?: unknown;
   route: number;
   target: string;
 }

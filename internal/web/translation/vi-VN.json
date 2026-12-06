@@ -3285,7 +3285,10 @@
       "errName": "Mỗi tuyến cần một tên tối đa 64 ký tự.",
       "errTarget": "Hãy chọn nơi mỗi tuyến đi đến.",
       "errDuplicate": "Mỗi số tuyến chỉ được dùng một lần.",
-      "reroll": "Tuyến ngẫu nhiên mới"
+      "reroll": "Tuyến ngẫu nhiên mới",
+      "kindBridge": "Cầu sang máy chủ khác",
+      "bridgePanel": "bảng điều khiển",
+      "bridgeNode": "node {id}"
     },
     "setup": {
       "title": "Thiết lập bog",

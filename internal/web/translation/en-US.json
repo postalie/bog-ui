@@ -3285,7 +3285,10 @@
       "errName": "Every route needs a name of up to 64 characters.",
       "errTarget": "Choose where every route goes.",
       "errDuplicate": "Each route number can be used only once.",
-      "reroll": "New random route"
+      "reroll": "New random route",
+      "kindBridge": "Bridge to another server",
+      "bridgePanel": "panel",
+      "bridgeNode": "node {id}"
     },
     "setup": {
       "title": "Set up bog",

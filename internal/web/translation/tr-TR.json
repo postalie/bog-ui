@@ -3285,7 +3285,10 @@
       "errName": "Her rotanın en fazla 64 karakterlik bir adı olmalı.",
       "errTarget": "Her rotanın nereye gideceğini seçin.",
       "errDuplicate": "Her rota numarası yalnızca bir kez kullanılabilir.",
-      "reroll": "Yeni rastgele rota"
+      "reroll": "Yeni rastgele rota",
+      "kindBridge": "Başka sunucuya köprü",
+      "bridgePanel": "panel",
+      "bridgeNode": "düğüm {id}"
     },
     "setup": {
       "title": "bog kurulumu",

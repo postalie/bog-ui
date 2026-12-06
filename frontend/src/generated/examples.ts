@@ -1529,6 +1529,7 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "RouteVariant": {
     "name": "Direct",
+    "outbound": null,
     "route": 1,
     "target": "outbound:direct"
   },
@@ -1584,6 +1585,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "routes": [
       {
         "name": "Direct",
+        "outbound": null,
         "route": 1,
         "target": "outbound:direct"
       }

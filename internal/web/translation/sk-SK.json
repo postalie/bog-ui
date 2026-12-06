@@ -3285,7 +3285,10 @@
       "errName": "Každá trasa potrebuje názov s najviac 64 znakmi.",
       "errTarget": "Vyberte, kam vedie každá trasa.",
       "errDuplicate": "Každé číslo trasy možno použiť iba raz.",
-      "reroll": "Nová náhodná trasa"
+      "reroll": "Nová náhodná trasa",
+      "kindBridge": "Most na iný server",
+      "bridgePanel": "panel",
+      "bridgeNode": "uzol {id}"
     },
     "setup": {
       "title": "Nastavenie bog",

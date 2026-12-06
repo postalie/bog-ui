@@ -1430,6 +1430,7 @@ export type RealityWatchStatus = z.infer<typeof RealityWatchStatusSchema>;
 
 export const RouteVariantSchema = z.object({
   name: z.string(),
+  outbound: z.unknown().optional(),
   route: z.number().int(),
   target: z.string(),
 });
