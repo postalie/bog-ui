@@ -26,15 +26,16 @@ const (
 	nginxRouterBegin    = "# BEGIN x-ui SNI router (managed by x-ui, do not edit)"
 	nginxRouterEnd      = "# END x-ui SNI router"
 	deploymentWebroot   = "/var/lib/x-ui/acme"
+	nginxBackupDir      = "/var/lib/x-ui/nginx-backup"
+	nginxMovedMarker    = "x-ui moved behind its 443 router:"
 	nginxRouterPortBase = 20000
 )
 
 var (
 	managedNginxPaths  = []string{nginxSiteConfPath, nginxStreamConfPath, nginxMainConfPath}
-	nginxDumpSectionRe = regexp.MustCompile(`(?m)^# configuration file (.+):$`)
-	nginxListenRe      = regexp.MustCompile(`(?m)^\s*listen\s+([^\s;]+)`)
-	nginxStreamBlockRe = regexp.MustCompile(`(?m)^\s*stream\s*\{`)
 	nginxMissingModRe  = regexp.MustCompile(`unknown directive "(stream|ssl_preread)"`)
+	nginxMissingCertRe = regexp.MustCompile(`cannot load certificate(?: key)? "([^"]+)"`)
+	nginxMovedListenRe = regexp.MustCompile(`# ` + nginxMovedMarker + `[^\n]*\n\s*listen 127\.0\.0\.1:(\d+) `)
 )
 
 // nginxSite is the input every managed nginx file is rendered from.
@@ -46,6 +47,10 @@ type nginxSite struct {
 	tlsPort   int
 	frontPort int
 	ipv6      bool
+	// sitesPort serves the foreign nginx sites moved off :443; siteNames are routed to it.
+	sitesPort    int
+	siteNames    []string
+	foreignFiles map[string][]byte
 }
 
 func (site nginxSite) domains() []string {
@@ -129,6 +134,11 @@ func (site nginxSite) renderStream() string {
 	if !site.servesPanelOrSub(site.options.InboundDomain) {
 		fmt.Fprintf(&result, " %s 127.0.0.1:%d;\n", site.options.InboundDomain, site.frontPort)
 	}
+	for _, name := range site.siteNames {
+		if !slices.Contains(site.domains(), name) {
+			fmt.Fprintf(&result, " %s 127.0.0.1:%d;\n", name, site.sitesPort)
+		}
+	}
 	fmt.Fprintf(&result, " default 127.0.0.1:%d;\n}\nserver {\n listen 443;\n", site.frontPort)
 	if site.ipv6 {
 		result.WriteString(" listen [::]:443;\n")
@@ -140,6 +150,9 @@ func (site nginxSite) renderStream() string {
 // files renders the managed nginx files; a nil content removes that file.
 func (site nginxSite) files(previous map[string][]byte, routerIncludedElsewhere bool) (map[string][]byte, error) {
 	main := previous[nginxMainConfPath]
+	if edited, ok := site.foreignFiles[nginxMainConfPath]; ok {
+		main = edited
+	}
 	if main == nil {
 		return nil, fmt.Errorf("%s not found: install nginx from the distribution packages", nginxMainConfPath)
 	}
@@ -148,7 +161,11 @@ func (site nginxSite) files(previous map[string][]byte, routerIncludedElsewhere 
 	if err != nil {
 		return nil, err
 	}
-	files := map[string][]byte{nginxSiteConfPath: []byte(site.renderHTTP()), nginxMainConfPath: main}
+	files := map[string][]byte{}
+	for path, content := range site.foreignFiles {
+		files[path] = content
+	}
+	files[nginxSiteConfPath], files[nginxMainConfPath] = []byte(site.renderHTTP()), main
 	switch {
 	case site.options.Nginx:
 		files[nginxStreamConfPath] = []byte(site.renderStream())
@@ -184,69 +201,238 @@ func nginxMainWithRouter(main []byte, enabled bool) ([]byte, error) {
 	return []byte(text), nil
 }
 
-// nginxInspection describes the parts of the live nginx config that x-ui does not manage.
+// nginxInspection is what the router has to fit around in the live nginx config: a foreign
+// stream block, http servers that held port 443 (now moved behind the router) and their names.
 type nginxInspection struct {
 	foreignStream  bool
 	includesRouter bool
+	edits          map[string][]nginxEdit
+	sitesPort      int
+	siteNames      []string
 }
 
-// inspectNginx reads `nginx -T` and refuses when another nginx server already listens on 443.
-func inspectNginx(ctx context.Context) (nginxInspection, error) {
-	var result nginxInspection
-	output, err := exec.CommandContext(ctx, "nginx", "-T").CombinedOutput()
-	if err != nil {
-		return result, fmt.Errorf("the current nginx configuration is invalid, fix it first: %s (%w)", output, err)
+// nginxListen is a parsed listen directive of a foreign http or stream server.
+type nginxListen struct {
+	statement nginxStatement
+	address   string
+	params    []string
+}
+
+func (listen nginxListen) ipv6() bool { return strings.HasPrefix(listen.address, "[") }
+
+func (listen nginxListen) local() bool {
+	return strings.HasPrefix(listen.address, "unix:") || strings.HasPrefix(listen.address, "127.") ||
+		strings.HasPrefix(listen.address, "[::1]") || strings.HasPrefix(listen.address, "localhost")
+}
+
+func (listen nginxListen) udp() bool { return slices.Contains(listen.params, "quic") }
+
+// testNginx runs nginx -t. Tolerated: an IPv6 listen on a host without IPv6 (inspection disables it)
+// and a missing certificate that only x-ui's own site file uses (it is rewritten without it).
+func testNginx(ctx context.Context, ipv6 bool) error {
+	output, err := exec.CommandContext(ctx, "nginx", "-t").CombinedOutput()
+	if err == nil || (!ipv6 && strings.Contains(string(output), "Address family not supported")) {
+		return nil
 	}
-	dump := string(output)
-	headers := nginxDumpSectionRe.FindAllStringSubmatchIndex(dump, -1)
-	for i, header := range headers {
-		file := dump[header[2]:header[3]]
-		bodyEnd := len(dump)
-		if i+1 < len(headers) {
-			bodyEnd = headers[i+1][0]
+	if match := nginxMissingCertRe.FindSubmatch(output); match != nil {
+		if managed, readErr := os.ReadFile(nginxSiteConfPath); readErr == nil && strings.Contains(string(managed), string(match[1])) {
+			return nil
 		}
-		if isManagedNginxFile(file) {
-			continue
-		}
-		body := dump[header[1]:bodyEnd]
-		if file == nginxMainConfPath {
-			stripped, err := nginxMainWithRouter([]byte(body), false)
-			if err != nil {
-				return result, err
-			}
-			body = string(stripped)
-		}
-		body = stripNginxComments(body)
-		for _, match := range nginxListenRe.FindAllStringSubmatch(body, -1) {
-			if nginxListenPort(match[1]) == 443 {
-				return result, fmt.Errorf("nginx already listens on port 443 in %s (listen %s): the SNI router needs port 443 for itself; disable that server or move its site behind the router, then apply again", file, match[1])
-			}
-		}
-		if nginxStreamBlockRe.MatchString(body) {
+	}
+	return fmt.Errorf("the current nginx configuration is invalid, fix it first: %s (%w)", output, err)
+}
+
+// inspectNginx plans how the router fits the live config: http servers on public :443 move to
+// 127.0.0.1:sitesPort behind the router, and IPv6 listens are disabled on a host without IPv6.
+func inspectNginx(ctx context.Context, router bool, sitesPort int, ipv6 bool, ours []string, takePort func() (int, error)) (nginxInspection, error) {
+	result := nginxInspection{edits: map[string][]nginxEdit{}, sitesPort: sitesPort}
+	if err := testNginx(ctx, ipv6); err != nil {
+		return result, err
+	}
+	cfg, err := loadNginxConfig(nginxMainConfPath)
+	if err != nil {
+		return result, fmt.Errorf("reading the nginx configuration: %w", err)
+	}
+	if result.sitesPort == 0 {
+		result.sitesPort = movedSitesPort(cfg)
+		sitesPort = result.sitesPort
+	}
+	routerStart, routerEnd := nginxRouterRange(cfg.Files[nginxMainConfPath])
+	foreign := func(file string, offset int) bool {
+		return !isManagedNginxFile(file) && (file != nginxMainConfPath || offset < routerStart || offset >= routerEnd)
+	}
+	for _, block := range cfg.Blocks {
+		if block.Name == "stream" && foreign(block.File, block.Start) {
 			result.foreignStream = true
 		}
-		if strings.Contains(body, nginxStreamConfPath) {
+	}
+	for _, statement := range cfg.Statements {
+		if statement.Words[0] == "include" && len(statement.Words) > 1 && statement.Words[1] == nginxStreamConfPath && foreign(statement.File, statement.Start) {
 			result.includesRouter = true
 		}
 	}
-	if result.foreignStream && !result.includesRouter {
+	if router && result.foreignStream && !result.includesRouter {
 		return result, fmt.Errorf("nginx already has a stream {} block that x-ui does not manage: add \"include %s;\" inside it, then apply again", nginxStreamConfPath)
+	}
+
+	type serverPlan struct {
+		block      int
+		statements []nginxStatement
+		listens    []nginxListen
+		moved      []nginxListen
+		adopted    bool
+	}
+	var servers []serverPlan
+	for id, block := range cfg.Blocks {
+		if block.Name != "server" || !foreign(block.File, block.Start) {
+			continue
+		}
+		plan := serverPlan{block: id, statements: cfg.blockStatements(id)}
+		for _, statement := range plan.statements {
+			if statement.Words[0] != "listen" || len(statement.Words) < 2 || !foreign(statement.File, statement.Start) {
+				continue
+			}
+			listen := nginxListen{statement: statement, address: statement.Words[1], params: statement.Words[2:]}
+			plan.listens = append(plan.listens, listen)
+			switch {
+			case sitesPort > 0 && listen.address == "127.0.0.1:"+strconv.Itoa(sitesPort):
+				plan.adopted = true
+			case router && nginxListenPort(listen.address) == 443 && !listen.local() && !listen.udp():
+				if block.inStream() {
+					return result, fmt.Errorf("an nginx stream server in %s already listens on port 443 (listen %s): the SNI router needs port 443; remove that server, then apply again", statement.File, listen.address)
+				}
+				plan.moved = append(plan.moved, listen)
+			}
+		}
+		servers = append(servers, plan)
+	}
+
+	for _, plan := range servers {
+		if len(plan.moved) > 0 && result.sitesPort == 0 {
+			if result.sitesPort, err = takePort(); err != nil {
+				return result, err
+			}
+		}
+		movedStatement := map[int]bool{}
+		for i, listen := range plan.moved {
+			movedStatement[listen.statement.Start] = true
+			lines := []string{"# " + nginxMovedMarker + " " + cfg.statementText(listen.statement)}
+			if i == 0 {
+				directive := []string{"listen", "127.0.0.1:" + strconv.Itoa(result.sitesPort)}
+				for _, param := range []string{"ssl", "http2"} {
+					if slices.ContainsFunc(plan.moved, func(moved nginxListen) bool { return slices.Contains(moved.params, param) }) {
+						directive = append(directive, param)
+					}
+				}
+				lines = append(lines, strings.Join(append(directive, "proxy_protocol"), " ")+";")
+				if !cfg.hasDirective(plan.statements, "real_ip_header") {
+					lines = append(lines, "set_real_ip_from 127.0.0.1;", "real_ip_header proxy_protocol;")
+				}
+			}
+			result.edits[listen.statement.File] = append(result.edits[listen.statement.File], cfg.replaceStatement(listen.statement, lines))
+		}
+		if !ipv6 {
+			for _, listen := range plan.listens {
+				if !listen.ipv6() || movedStatement[listen.statement.Start] {
+					continue
+				}
+				lines := []string{"# x-ui disabled, no IPv6 on this host: " + cfg.statementText(listen.statement)}
+				port := strconv.Itoa(nginxListenPort(listen.address))
+				if !slices.ContainsFunc(plan.listens, func(other nginxListen) bool {
+					return !other.ipv6() && strconv.Itoa(nginxListenPort(other.address)) == port
+				}) {
+					params := slices.DeleteFunc(slices.Clone(listen.params), func(param string) bool { return strings.HasPrefix(param, "ipv6only") })
+					lines = append(lines, strings.Join(append([]string{"listen", port}, params...), " ")+";")
+				}
+				result.edits[listen.statement.File] = append(result.edits[listen.statement.File], cfg.replaceStatement(listen.statement, lines))
+			}
+		}
+		if len(plan.moved) == 0 && !plan.adopted {
+			continue
+		}
+		for _, statement := range plan.statements {
+			if statement.Words[0] != "server_name" {
+				continue
+			}
+			for _, name := range statement.Words[1:] {
+				name = strings.ToLower(name)
+				if name == "" || name == "_" || name == "localhost" || strings.ContainsAny(name, "~$") || net.ParseIP(strings.Trim(name, "[]")) != nil ||
+					slices.Contains(ours, name) || slices.Contains(result.siteNames, name) {
+					continue
+				}
+				result.siteNames = append(result.siteNames, name)
+			}
+		}
 	}
 	return result, nil
 }
 
-func isManagedNginxFile(file string) bool {
-	return file == nginxStreamConfPath || (strings.HasPrefix(filepath.Base(file), "x-ui") && filepath.Dir(file) == filepath.Dir(nginxSiteConfPath))
-}
-
-func stripNginxComments(body string) string {
-	lines := strings.Split(body, "\n")
-	for i, line := range lines {
-		if before, _, found := strings.Cut(line, "#"); found {
-			lines[i] = before
+// movedSitesPort finds the port of sites an earlier install moved off :443, for a panel whose
+// database was reset since; 0 when there are none.
+func movedSitesPort(cfg *nginxConfig) int {
+	for path, content := range cfg.Files {
+		if isManagedNginxFile(path) {
+			continue
+		}
+		if match := nginxMovedListenRe.FindSubmatch(content); match != nil {
+			if port, err := strconv.Atoi(string(match[1])); err == nil {
+				return port
+			}
 		}
 	}
-	return strings.Join(lines, "\n")
+	return 0
+}
+
+// nginxRouterRange is the byte range of x-ui's marked stream block in nginx.conf, or (0, 0).
+func nginxRouterRange(main []byte) (int, int) {
+	text := string(main)
+	begin := strings.Index(text, nginxRouterBegin)
+	if begin < 0 {
+		return 0, 0
+	}
+	end := strings.Index(text[begin:], nginxRouterEnd)
+	if end < 0 {
+		return begin, len(text)
+	}
+	return begin, begin + end + len(nginxRouterEnd)
+}
+
+// foreignNginxFiles applies the inspection's edits to the current file contents.
+func (inspection nginxInspection) foreignNginxFiles() (map[string][]byte, error) {
+	files := map[string][]byte{}
+	for path, edits := range inspection.edits {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		files[path] = applyNginxEdits(content, edits)
+	}
+	return files, nil
+}
+
+// backupNginxFiles keeps the first original of every foreign file x-ui edits, outside nginx's includes.
+func backupNginxFiles(paths []string) error {
+	for _, path := range paths {
+		backup := filepath.Join(nginxBackupDir, strings.ReplaceAll(strings.TrimPrefix(path, "/"), "/", "__"))
+		if _, err := os.Stat(backup); err == nil {
+			continue
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(nginxBackupDir, 0o700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(backup, content, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isManagedNginxFile(file string) bool {
+	return file == nginxStreamConfPath || (strings.HasPrefix(filepath.Base(file), "x-ui") && filepath.Dir(file) == filepath.Dir(nginxSiteConfPath))
 }
 
 // nginxListenPort reads the port of a listen directive's address; nginx defaults to 80.
@@ -355,7 +541,11 @@ func (s *SettingService) nginxRouterPorts(panelPort, subPort int) (int, int, err
 	if err := database.GetDB().Model(&model.Inbound{}).Where("node_id IS NULL OR node_id = 0").Pluck("port", &inboundPorts).Error; err != nil {
 		return 0, 0, err
 	}
-	taken := map[int]bool{panelPort: true, subPort: true}
+	sitesPort, err := s.getInt("nginxSitesPort")
+	if err != nil {
+		return 0, 0, err
+	}
+	taken := map[int]bool{panelPort: true, subPort: true, sitesPort: true}
 	for _, port := range inboundPorts {
 		taken[port] = true
 	}
@@ -370,6 +560,19 @@ func (s *SettingService) nginxRouterPorts(panelPort, subPort int) (int, int, err
 	}
 	tlsPort, err = allocateLoopbackPort(taken)
 	return tlsPort, frontPort, err
+}
+
+// allocateSitesPort picks the loopback port the foreign sites moved off :443 listen on.
+func allocateSitesPort(used ...int) (int, error) {
+	var inboundPorts []int
+	if err := database.GetDB().Model(&model.Inbound{}).Where("node_id IS NULL OR node_id = 0").Pluck("port", &inboundPorts).Error; err != nil {
+		return 0, err
+	}
+	taken := map[int]bool{}
+	for _, port := range append(inboundPorts, used...) {
+		taken[port] = true
+	}
+	return allocateLoopbackPort(taken)
 }
 
 func allocateLoopbackPort(taken map[int]bool) (int, error) {

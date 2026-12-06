@@ -69,6 +69,7 @@ var defaultValueMap = map[string]string{
 	"nginxEnabled":            "false",
 	"nginxFrontPort":          "0",
 	"nginxTlsPort":            "0",
+	"nginxSitesPort":          "0",
 	"setupTokenHash":          "",
 	"setupCompleted":          "true",
 	"acmeEmail":               "",

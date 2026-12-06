@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -145,15 +146,47 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		}
 	}
 	if options.Nginx {
-		inspection, err := inspectNginx(ctx)
+		if site.tlsPort, site.frontPort, err = s.nginxRouterPorts(panelPort, subPort); err != nil {
+			return err
+		}
+	}
+	if webroot {
+		sitesPort, err := s.getInt("nginxSitesPort")
+		if err != nil {
+			return err
+		}
+		inspection, err := inspectNginx(ctx, options.Nginx, sitesPort, site.ipv6, site.domains(), func() (int, error) {
+			return allocateSitesPort(panelPort, subPort, site.tlsPort, site.frontPort)
+		})
 		if err != nil {
 			return err
 		}
 		routerIncludedElsewhere = inspection.includesRouter
-		if err := requireNginxPort(443, "the SNI router"); err != nil {
-			return err
+		site.sitesPort, site.siteNames = inspection.sitesPort, inspection.siteNames
+		if len(inspection.edits) > 0 {
+			if site.foreignFiles, err = inspection.foreignNginxFiles(); err != nil {
+				return err
+			}
+			paths := make([]string, 0, len(site.foreignFiles))
+			for path := range site.foreignFiles {
+				paths = append(paths, path)
+			}
+			originals, err := readNginxFiles(paths)
+			if err != nil {
+				return err
+			}
+			for path, content := range originals {
+				if _, ok := previous[path]; !ok {
+					previous[path] = content
+				}
+			}
+			if err := backupNginxFiles(paths); err != nil {
+				return err
+			}
 		}
-		if site.tlsPort, site.frontPort, err = s.nginxRouterPorts(panelPort, subPort); err != nil {
+	}
+	if options.Nginx {
+		if err := requireNginxPort(443, "the SNI router"); err != nil {
 			return err
 		}
 	}
@@ -194,6 +227,7 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		values["subClashURI"] = "https://" + options.SubscriptionDomain + site.subPaths[2]
 		values["nginxFrontPort"] = strconv.Itoa(site.frontPort)
 		values["nginxTlsPort"] = strconv.Itoa(site.tlsPort)
+		values["nginxSitesPort"] = strconv.Itoa(site.sitesPort)
 	} else {
 		if webroot {
 			values["webListen"], values["subListen"] = "", ""
@@ -225,6 +259,11 @@ func (s *SettingService) GetNginxFrontPort() (int, error) {
 	return s.getInt("nginxFrontPort")
 }
 
+const (
+	nginxStopHook  = "systemctl stop nginx || nginx -s stop"
+	nginxStartHook = "systemctl start nginx || nginx"
+)
+
 func deploymentCertificatePaths(domain string) (string, string) {
 	root := filepath.Join("/etc/letsencrypt/live", domain)
 	return filepath.Join(root, "fullchain.pem"), filepath.Join(root, "privkey.pem")
@@ -243,18 +282,28 @@ func issueDeploymentCertificate(ctx context.Context, domain string, webroot bool
 	} else {
 		args = append(args, "--email", email)
 	}
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Minute)
+	defer cancel()
+	var output []byte
+	var err error
 	if webroot {
 		if err := os.MkdirAll(deploymentWebroot, 0o755); err != nil {
 			return "", "", err
 		}
-		args = append(args, "--webroot", "--webroot-path", deploymentWebroot)
+		output, err = exec.CommandContext(ctx, "certbot", append(slices.Clone(args), "--webroot", "--webroot-path", deploymentWebroot)...).CombinedOutput()
+		if err != nil {
+			// Another site may answer for the name on :80; nginx steps aside while certbot binds it.
+			standalone := append(slices.Clone(args), "--standalone", "--pre-hook", nginxStopHook, "--post-hook", nginxStartHook)
+			retryOutput, retryErr := exec.CommandContext(ctx, "certbot", standalone...).CombinedOutput()
+			if retryErr == nil {
+				err = nil
+			} else {
+				output = append(append(output, "\nwith nginx stopped: "...), retryOutput...)
+			}
+		}
 	} else {
-		args = append(args, "--standalone")
+		output, err = exec.CommandContext(ctx, "certbot", append(args, "--standalone")...).CombinedOutput()
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
-	command := exec.CommandContext(ctx, "certbot", args...)
-	output, err := command.CombinedOutput()
 	if err != nil {
 		return "", "", fmt.Errorf("ACME for %s failed: %s (%w)", domain, string(output), err)
 	}

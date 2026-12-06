@@ -1899,7 +1899,7 @@ func (s *ServerService) GetMigration() ([]byte, string, error) {
 var hostBoundSettingKeys = []string{
 	"webListen", "webDomain", "webPort", "webCertFile", "webKeyFile", "webBasePath",
 	"subListen", "subDomain", "subPort", "subCertFile", "subKeyFile", "subURI", "subJsonURI",
-	"secret", "panelGuid", "nginxFrontPort", "nginxTlsPort",
+	"secret", "panelGuid", "nginxFrontPort", "nginxTlsPort", "nginxSitesPort",
 	"networkTrafficMode", "networkTrafficInterface",
 	"nodeMtlsCaCertPem", "nodeMtlsCaKeyPem", "nodeMtlsClientCertPem",
 	"nodeMtlsClientKeyPem", "nodeMtlsClientCertSha256", "nodeMtlsClientCAPem",
