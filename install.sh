@@ -1263,6 +1263,22 @@ setup_existing_with_domain() {
 
 # install_as_node skips every question: random port, path and login, a long-lived self-signed
 # certificate and a node-admin token, then prints what the master's "Add node" needs.
+# print_node_summary shows what the master's Nodes → Add node form needs.
+print_node_summary() {
+    local address="$1" token="$2" fp="$3" port="$4"
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}     Node Installation Complete!           ${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "In the master panel: Nodes → Add node, paste these two values:"
+    echo -e "${green}Address:${plain}  ${blue}${address}${plain}"
+    echo -e "${green}Token:${plain}    ${blue}${token}${plain}"
+    echo -e "${green}Certificate SHA-256:${plain} ${fp}"
+    echo -e "${yellow}The master pins this self-signed certificate when it checks the node; compare the SHA-256 it shows.${plain}"
+    echo -e "${yellow}Port ${port}/tcp must be reachable from the master.${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+}
+
 install_as_node() {
     local server_ip="$1" port="" attempt base user pass cert_dir cert key fp token
     if [[ -n "${XUI_PANEL_PORT:-}" ]]; then
@@ -1309,17 +1325,7 @@ install_as_node() {
     local address="https://${server_ip:-SERVER_IP}:${port}/${base}/"
     SSL_SCHEME=https
     SSL_HOST="${server_ip}"
-    echo ""
-    echo -e "${green}═══════════════════════════════════════════${plain}"
-    echo -e "${green}     Node Installation Complete!           ${plain}"
-    echo -e "${green}═══════════════════════════════════════════${plain}"
-    echo -e "In the master panel: Nodes → Add node, paste these two values:"
-    echo -e "${green}Address:${plain}  ${blue}${address}${plain}"
-    echo -e "${green}Token:${plain}    ${blue}${token}${plain}"
-    echo -e "${green}Certificate SHA-256:${plain} ${fp}"
-    echo -e "${yellow}The master pins this self-signed certificate when it checks the node; compare the SHA-256 it shows.${plain}"
-    echo -e "${yellow}Port ${port}/tcp must be reachable from the master.${plain}"
-    echo -e "${green}═══════════════════════════════════════════${plain}"
+    final_note=(print_node_summary "$address" "$token" "$fp" "$port")
     write_install_result "$user" "$pass" "$port" "$base" https "${server_ip}" "$token" sqlite
     {
         printf 'XUI_ROLE=node\n'
@@ -1394,6 +1400,7 @@ config_after_install() {
                 domain_answer=$(ask_panel_domain "$server_ip")
             fi
             if [[ "${XUI_ROLE:-}" == node || "$domain_answer" == node ]]; then
+                quick_install=true
                 install_as_node "$server_ip" || exit 1
                 return 0
             fi
