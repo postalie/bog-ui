@@ -139,15 +139,16 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 	"/server/clientIps":            {http.MethodGet: {}, http.MethodPost: {}},
 	"/clients/clientIpsByGuid":     {http.MethodPost: {}},
 	"/hosts/list":                  {http.MethodGet: {}},
+	// A node inbound's certificate is issued on the node, like the cert paths it already reads.
+	"/server/certificates":        {http.MethodPost: {}},
+	"/server/deployment/jobs/:id": {http.MethodGet: {}},
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{
-	"/setting/restartPanel":       {http.MethodPost: {}},
-	"/server/panelReleases":       {http.MethodGet: {}},
-	"/server/updatePanel":         {http.MethodPost: {}},
-	"/server/panelUpdateStatus":   {http.MethodGet: {}},
-	"/server/certificates":        {http.MethodPost: {}},
-	"/server/deployment/jobs/:id": {http.MethodGet: {}},
+	"/setting/restartPanel":     {http.MethodPost: {}},
+	"/server/panelReleases":     {http.MethodGet: {}},
+	"/server/updatePanel":       {http.MethodPost: {}},
+	"/server/panelUpdateStatus": {http.MethodGet: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {

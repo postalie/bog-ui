@@ -939,7 +939,7 @@ func (r *Remote) IssueCertificate(ctx context.Context, domain string) (string, s
 	env, err := r.do(ctx, http.MethodPost, "panel/api/server/certificates", map[string]string{"domain": domain})
 	if err != nil {
 		if errors.Is(unsupportedOnNode(err), ErrPanelUpdateUnsupported) {
-			return "", "", fmt.Errorf("node %s cannot issue certificates for the master: upgrade its panel and give the master a node-admin token", r.node.Name)
+			return "", "", fmt.Errorf("node %s cannot issue certificates for the master yet: update its panel (Nodes → update)", r.node.Name)
 		}
 		return "", "", err
 	}

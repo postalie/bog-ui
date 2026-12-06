@@ -57,6 +57,11 @@ also present an explicit `node-admin` bearer token. Update older nodes before
 using `node-admin` for panel restart. The master-side node actions retain the
 normal Nodes API permissions.
 
+Issuing a certificate for a node's inbound (the **Issue a TLS certificate** button
+in the inbound form) runs on the node itself and accepts the same `node-sync`,
+`node-admin` and `admin` tokens, mTLS without a token included. Update older nodes
+first; they answer this request with 403.
+
 ### Mutual TLS (mTLS) between master and node
 
 For the strongest trust, use `tlsVerifyMode = mtls` (requires `https`):
