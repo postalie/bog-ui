@@ -200,6 +200,42 @@ install_domain_packages() {
     systemctl enable nginx > /dev/null 2>&1 || true
 }
 
+# diag walks the path a client takes on this server (nginx :443, the SNI map, each inbound's
+# certificate as a client would check it, Xray, this server's own internet) and prints every verdict.
+diag() {
+    local ok="${green}OK${plain}" bad="${red}FAIL${plain}" map=/etc/nginx/x-ui-stream.conf name result
+    echo -e "${blue}== panel and Xray${plain}"
+    systemctl is-active --quiet x-ui && echo -e "x-ui service: $ok" || echo -e "x-ui service: $bad"
+    pgrep -f "bin/xray-linux" > /dev/null && echo -e "Xray process: $ok" || echo -e "Xray process: $bad (not running: x-ui log shows why)"
+    echo -e "${blue}== nginx router${plain}"
+    if [[ ! -f "$map" ]]; then
+        echo -e "SNI map: $bad (no router; set it up with x-ui domain <name> or x-ui node-domain <name>)"
+    else
+        systemctl is-active --quiet nginx && echo -e "nginx service: $ok" || echo -e "nginx service: $bad"
+        ss -ltnp 'sport = :443' 2> /dev/null | grep -q nginx && echo -e "nginx on :443: $ok" || echo -e "nginx on :443: $bad"
+        sed -n '/^map /,/^}/p' "$map"
+        echo -e "${blue}== certificates as a client sees them (via 127.0.0.1:443)${plain}"
+        for name in $(sed -n '/^map /,/^}/p' "$map" | awk 'NF == 2 && $1 != "hostnames;" && $1 != "default" {print $1}'); do
+            result=$(echo | timeout 6 openssl s_client -servername "$name" -verify_hostname "$name" -connect 127.0.0.1:443 2>&1)
+            if grep -q "^subject=" <<< "$result" && grep -q "Verify return code: 0 (ok)" <<< "$result"; then
+                echo -e "$name: $ok ($(openssl x509 -noout -enddate 2> /dev/null <<< "$result" | sed 's/notAfter=/valid until /'))"
+            else
+                if grep -q "^subject=" <<< "$result"; then
+                    echo -e "$name: $bad (clients reject the certificate: $(grep -m1 "Verify return code" <<< "$result" | sed 's/^ *//'))"
+                else
+                    echo -e "$name: $bad (no TLS answer behind nginx: the inbound is down or not listening)"
+                fi
+            fi
+        done
+    fi
+    echo -e "${blue}== this server's own internet${plain}"
+    result=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 8 https://www.gstatic.com/generate_204 2>&1)
+    [[ "$result" == 204 ]] && echo -e "outbound HTTPS: $ok" || echo -e "outbound HTTPS: $bad ($result)"
+    getent ahostsv4 www.google.com > /dev/null && echo -e "DNS: $ok" || echo -e "DNS: $bad"
+    echo -e "${blue}== recent errors (30 min)${plain}"
+    journalctl -u x-ui --since "30 min ago" --no-pager 2> /dev/null | grep -iE "error|fail|refused|rejected" | tail -25
+}
+
 # setup_link restarts the first-run web setup and prints its one-time link.
 setup_link() {
     local token settings base domain
@@ -4038,6 +4074,7 @@ show_usage() {
 │  ${blue}x-ui setup${plain}                 - New link for the web setup       │
 │  ${blue}x-ui domain [name]${plain}         - Put the panel on a domain        │
 │  ${blue}x-ui node-domain [name]${plain}    - nginx on 443 for a node          │
+│  ${blue}x-ui diag${plain}                  - Check the client path on 443     │
 │  ${blue}x-ui enable${plain}                - Enable Autostart on OS Startup   │
 │  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
 │  ${blue}x-ui log${plain}                   - Check logs                       │
@@ -4223,6 +4260,9 @@ if [[ $# -gt 0 ]]; then
             ;;
         "node-domain")
             check_install 0 && node_domain_setup "$2"
+            ;;
+        "diag")
+            check_install 0 && diag
             ;;
         "pg-install")
             pg_install_cli
