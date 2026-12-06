@@ -3,7 +3,9 @@
 
 Run it on the phone or computer that has the problem (Android: Termux, `pkg install python`):
 
-    python bog_netdiag.py "https://sub.example.com/path/subid"
+    python bog_netdiag.py
+
+With no arguments it takes the link from SUBSCRIPTION below, else from the clipboard, else asks.
 
 It reads the subscription (JSON or links), then for every location checks DNS, TCP, TLS and real
 traffic through Xray, compares with direct control downloads, and writes a report file to share.
@@ -30,7 +32,10 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-VERSION = "1.0"
+# Paste the subscription link here once and the script needs no arguments or input at all.
+SUBSCRIPTION = ""
+
+VERSION = "1.1"
 UA = "bog-netdiag/" + VERSION
 
 # Direct control targets: a Russian site (should always work), a foreign hosting provider (what
@@ -694,6 +699,9 @@ def summary(net, ctrl, reports):
         warn("Сеть сама замораживает соединения с зарубежными хостингами (Hetzner завис, российский файл скачался).")
         info("Это фильтрация оператора (ТСПУ), не ошибка серверов. Помогает вход через российский сервер (мост)")
         info("или транспорт, дробящий трафик на короткие соединения (XHTTP), иногда — фрагментация TLS в клиенте.")
+    elif not reports:
+        bad_ctrl = [label for label, r in ctrl.items() if not r.ok]
+        (warn if bad_ctrl else ok)("без VPN не прошло: " + ", ".join(bad_ctrl) if bad_ctrl else "сеть без VPN работает нормально")
     for rep in reports:
         st = rep["stages"]
         traffic = rep.get("traffic", [])
@@ -726,7 +734,7 @@ def summary(net, ctrl, reports):
 
 def main():
     ap = argparse.ArgumentParser(description="Пошаговая диагностика VPN-подключения (bog netdiag)")
-    ap.add_argument("subscription", help="ссылка на подписку (JSON или обычную), ссылка vless://… или путь к файлу")
+    ap.add_argument("subscription", nargs="?", default="", help="ссылка на подписку (JSON или обычную), ссылка vless://… или путь к файлу")
     ap.add_argument("--xray", help="путь к готовому бинарнику Xray (иначе скачается с GitHub)")
     ap.add_argument("--quick", action="store_true", help="только маленькие запросы через VPN, без больших загрузок")
     ap.add_argument("--only", help="проверять только локации, в названии которых есть этот текст")
@@ -737,10 +745,13 @@ def main():
 
     say(f"bog netdiag {VERSION} — диагностика подключения по шагам")
     net = network_info()
-    source = args.subscription
     section("Подписка")
+    source = pick_subscription(args.subscription)
+    content = None
     try:
-        if os.path.exists(source):
+        if not source:
+            warn("ссылка не указана — проверяю только саму сеть, без локаций")
+        elif os.path.exists(source):
             content = open(source, encoding="utf-8").read()
         elif "://" in source and source.split("://", 1)[0] in ("http", "https"):
             req = urllib.request.Request(source, headers={"User-Agent": "v2rayNG/1.9 " + UA})
@@ -758,7 +769,10 @@ def main():
     configs = parse_subscription(content) if content else []
     if args.only:
         configs = [c for c in configs if args.only.lower() in c[0].lower()]
-    ok(f"локаций в подписке: {len(configs)}") if configs else bad("в подписке не найдено ни одной локации")
+    if configs:
+        ok(f"локаций в подписке: {len(configs)}")
+    elif source:
+        bad("в подписке не найдено ни одной локации")
 
     ctrl = controls()
     xray = find_xray(args.xray) if configs else None
@@ -766,13 +780,57 @@ def main():
     summary(net, ctrl, reports)
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = args.report or os.path.join(os.path.dirname(os.path.abspath(__file__)), f"bog-netdiag-{stamp}.txt")
+    name = f"bog-netdiag-{stamp}.txt"
+    places = [args.report] if args.report else [
+        "/sdcard/Download", os.path.expanduser("~/storage/downloads"),
+        os.path.dirname(os.path.abspath(__file__)), os.getcwd()]
+    for place in places:
+        path = place if args.report else os.path.join(place, name)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("\n".join(OUT) + "\n")
+        except OSError:
+            continue
+        say(f"\nОтчёт сохранён: {path} — перешлите этот файл (ID клиентов и IP в нём скрыты)")
+        break
+    else:
+        say("\nОтчёт сохранить не удалось; скопируйте текст выше")
+
+
+def looks_like_subscription(text):
+    text = (text or "").strip()
+    return text.startswith(("http://", "https://", "vless://", "vmess://", "trojan://", "ss://")) and " " not in text
+
+
+def pick_subscription(given):
+    """The link from the command line, the SUBSCRIPTION constant, the clipboard, or typed in."""
+    for candidate, origin in ((given, "из командной строки"), (SUBSCRIPTION, "из начала скрипта")):
+        if candidate.strip():
+            info(f"ссылка {origin}")
+            return candidate.strip()
+    clip = ""
+    for cmd in (["termux-clipboard-get"], ["pbpaste"], ["wl-paste", "-n"], ["xclip", "-o", "-selection", "clipboard"],
+                ["powershell", "-NoProfile", "-Command", "Get-Clipboard"]):
+        if shutil.which(cmd[0]):
+            try:
+                clip = subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.strip()
+            except Exception:
+                clip = ""
+            if clip:
+                break
+    if looks_like_subscription(clip):
+        info("ссылка взята из буфера обмена")
+        return clip
+    say("  Вставьте ссылку на подписку и нажмите Enter (просто Enter — проверить только сеть):")
     try:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("\n".join(OUT) + "\n")
-        say(f"\nОтчёт сохранён: {path} — его можно переслать целиком (ID клиентов и IP в нём скрыты)")
-    except OSError as e:
-        say(f"\nОтчёт не сохранён ({e}); скопируйте текст выше")
+        return input("  > ").strip()
+    except EOFError:
+        try:
+            with open("/dev/tty", encoding="utf-8") as tty:
+                print("  > ", end="", flush=True)
+                return tty.readline().strip()
+        except OSError:
+            return ""
 
 
 if __name__ == "__main__":
