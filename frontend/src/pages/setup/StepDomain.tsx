@@ -17,6 +17,7 @@ interface StepDomainProps {
 type Mode = 'panel' | 'separate';
 
 const POLL_MS = 1500;
+const POLL_MISSES = 40;
 
 // Suggests sub.<parent of the panel domain>: panel.example.com -> sub.example.com.
 function suggestSubDomain(panelDomain: string): string {
@@ -39,10 +40,15 @@ export default function StepDomain({ token, state, onDone }: StepDomainProps) {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const poll = (jobId: string, domain: string) => {
+  // nginx stops for a few seconds while certbot answers on :80, so a failed poll is retried a while.
+  const poll = (jobId: string, domain: string, misses = 0) => {
     timer.current = window.setTimeout(async () => {
       const reply = await setupGet(token, `job/${encodeURIComponent(jobId)}`, SetupJobSchema);
       if (!reply.ok || !reply.data) {
+        if (misses < POLL_MISSES) {
+          poll(jobId, domain, misses + 1);
+          return;
+        }
         setRunning(false);
         setError(reply.msg || t('bog.setup.jobLost'));
         return;
@@ -78,17 +84,6 @@ export default function StepDomain({ token, state, onDone }: StepDomainProps) {
     }
     poll(reply.data.id, target);
   };
-
-  if (!state.panelDomain) {
-    return (
-      <div className="setup-step">
-        <Alert type="info" showIcon title={t('bog.setup.noPanelDomain')} />
-        <Button type="primary" size="large" block onClick={() => onDone('')}>
-          {t('bog.setup.next')}
-        </Button>
-      </div>
-    );
-  }
 
   const ips = [state.publicIPv4, state.publicIPv6].filter(Boolean);
 

@@ -7342,6 +7342,63 @@
         "security": []
       }
     },
+    "/setup/api/panelDomain": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "First-run setup (X-Setup-Token). Put the panel on `domain` behind the nginx SNI router when the installer could not (certificate, nginx, existing :443 sites moved behind the router). The panel restarts once the job is done and answers at https://domain.",
+        "operationId": "post_setup_api_panelDomain",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "domain": "panel.example.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DeploymentJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "certFile": "",
+                    "createdAt": 0,
+                    "error": "",
+                    "id": "",
+                    "keyFile": "",
+                    "status": ""
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/setup/api/subDomain": {
       "post": {
         "tags": [
@@ -7404,7 +7461,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "First-run setup (X-Setup-Token). State of a deployment job started by /setup/api/subDomain.",
+        "summary": "First-run setup (X-Setup-Token). State of a job started by /setup/api/panelDomain, /setup/api/subDomain or /setup/api/database.",
         "operationId": "get_setup_api_job_id",
         "parameters": [
           {

@@ -3308,7 +3308,6 @@
       "domainFailed": "Không thể thiết lập tên miền đăng ký",
       "jobFailed": "Thao tác thất bại.",
       "jobLost": "Mất dấu thao tác; hãy thử lại.",
-      "noPanelDomain": "Bảng điều khiển chưa có tên miền nên đăng ký vẫn ở địa chỉ của nó. Đặt tên miền sau trong Cài đặt → Tên miền.",
       "credentialsLead": "Chọn thông tin đăng nhập bạn sẽ dùng từ giờ. Thông tin do trình cài đặt tạo sẽ hết hiệu lực.",
       "confirmPassword": "Nhập lại mật khẩu",
       "passwordHint": "Tối thiểu 8 ký tự",
@@ -3376,7 +3375,14 @@
       "dbFailed": "Không thể thiết lập cơ sở dữ liệu",
       "dbConnectFailed": "Không thể kết nối tới PostgreSQL",
       "dbSwitchFailed": "Bảng điều khiển vẫn dùng SQLite",
-      "errDsn": "Cần dạng postgres://user:password@host:5432/db"
+      "errDsn": "Cần dạng postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Tên miền",
+      "panelDomainLead": "Bảng điều khiển chưa có tên miền. Hãy nhập: chứng chỉ sẽ được cấp, nginx chiếm cổng 80/443 (các trang đang chạy trên 443 vẫn hoạt động phía sau nó) và việc thiết lập tiếp tục tại https://tên miền của bạn.",
+      "panelDomain": "Tên miền bảng điều khiển",
+      "panelDomainApply": "Thiết lập tên miền",
+      "panelDomainMoving": "Tên miền đã sẵn sàng. Đang chuyển tới {url}…",
+      "panelDomainStuck": "Bảng điều khiển chưa phản hồi tại tên miền. Hãy mở sau một phút:",
+      "panelDomainFailed": "Không thể thiết lập tên miền"
     }
   },
   "configCheck": {

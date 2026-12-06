@@ -3308,7 +3308,6 @@
       "domainFailed": "无法设置订阅域名",
       "jobFailed": "操作失败。",
       "jobLost": "已无法跟踪该操作，请重试。",
-      "noPanelDomain": "面板没有域名，订阅仍使用面板地址。之后可在 设置 → 域名 中配置。",
       "credentialsLead": "设置今后使用的登录账号。安装程序生成的账号将失效。",
       "confirmPassword": "确认密码",
       "passwordHint": "至少 8 个字符",
@@ -3376,7 +3375,14 @@
       "dbFailed": "无法设置数据库",
       "dbConnectFailed": "无法连接到 PostgreSQL",
       "dbSwitchFailed": "面板仍在使用 SQLite",
-      "errDsn": "格式应为 postgres://user:password@host:5432/db"
+      "errDsn": "格式应为 postgres://user:password@host:5432/db",
+      "stepPanelDomain": "域名",
+      "panelDomainLead": "面板还没有域名。请输入：将签发证书，nginx 接管 80/443 端口（已在 443 上运行的网站会在其后继续工作），然后在 https://您的域名 上继续设置。",
+      "panelDomain": "面板域名",
+      "panelDomainApply": "设置域名",
+      "panelDomainMoving": "域名已就绪，正在跳转到 {url}…",
+      "panelDomainStuck": "面板尚未在其域名上响应，请稍后一分钟再打开：",
+      "panelDomainFailed": "无法设置域名"
     }
   },
   "configCheck": {

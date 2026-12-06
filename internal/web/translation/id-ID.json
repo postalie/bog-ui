@@ -3308,7 +3308,6 @@
       "domainFailed": "Domain langganan tidak dapat disiapkan",
       "jobFailed": "Operasi gagal.",
       "jobLost": "Operasi tidak dapat dilacak; coba lagi.",
-      "noPanelDomain": "Panel tidak punya domain, jadi langganan tetap di alamat panel. Atur domain nanti di Pengaturan → Domain.",
       "credentialsLead": "Pilih login yang akan Anda pakai mulai sekarang. Login buatan installer tidak berlaku lagi.",
       "confirmPassword": "Ulangi kata sandi",
       "passwordHint": "Minimal 8 karakter",
@@ -3376,7 +3375,14 @@
       "dbFailed": "Basis data gagal diatur",
       "dbConnectFailed": "Tidak dapat terhubung ke PostgreSQL",
       "dbSwitchFailed": "Panel tetap memakai SQLite",
-      "errDsn": "Diharapkan postgres://user:password@host:5432/db"
+      "errDsn": "Diharapkan postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Domain",
+      "panelDomainLead": "Panel belum punya domain. Masukkan domainnya: sertifikat diterbitkan, nginx mengambil port 80/443 (situs yang sudah memakai 443 tetap berjalan di belakangnya), dan pengaturan berlanjut di https://domain Anda.",
+      "panelDomain": "Domain panel",
+      "panelDomainApply": "Atur domain",
+      "panelDomainMoving": "Domain siap. Pindah ke {url}…",
+      "panelDomainStuck": "Panel belum merespons di domainnya. Buka dalam satu menit:",
+      "panelDomainFailed": "Domain gagal diatur"
     }
   },
   "configCheck": {

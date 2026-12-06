@@ -233,6 +233,15 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/setup/api/panelDomain',
+        summary:
+          'First-run setup (X-Setup-Token). Put the panel on `domain` behind the nginx SNI router when the installer could not (certificate, nginx, existing :443 sites moved behind the router). The panel restarts once the job is done and answers at https://domain.',
+        body: '{\n  "domain": "panel.example.com"\n}',
+        responseSchema: 'DeploymentJob',
+        security: [],
+      },
+      {
+        method: 'POST',
         path: '/setup/api/subDomain',
         summary:
           'First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at the panel domain when it is empty, through the same deployment job as /panel/api/server/deployment.',
@@ -244,7 +253,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/setup/api/job/:id',
         summary:
-          'First-run setup (X-Setup-Token). State of a deployment job started by /setup/api/subDomain.',
+          'First-run setup (X-Setup-Token). State of a job started by /setup/api/panelDomain, /setup/api/subDomain or /setup/api/database.',
         responseSchema: 'DeploymentJob',
         security: [],
       },

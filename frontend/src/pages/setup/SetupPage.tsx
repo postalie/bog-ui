@@ -19,6 +19,7 @@ import StepDomain from './StepDomain';
 import StepCredentials from './StepCredentials';
 import StepFront from './StepFront';
 import StepWelcome from './StepWelcome';
+import StepPanelDomain from './StepPanelDomain';
 import StepDatabase, { type DatabaseChoice } from './StepDatabase';
 import '../login/LoginPage.css';
 import './SetupPage.css';
@@ -141,7 +142,10 @@ export default function SetupPage() {
   };
 
   const steps = [
-    { key: 'domain', title: t('bog.setup.stepDomain') },
+    {
+      key: 'domain',
+      title: state?.panelDomain ? t('bog.setup.stepDomain') : t('bog.setup.stepPanelDomain'),
+    },
     { key: 'credentials', title: t('bog.setup.stepCredentials') },
     { key: 'database', title: t('bog.setup.stepDatabase') },
     { key: 'front', title: t('bog.setup.stepFront') },
@@ -214,7 +218,7 @@ export default function SetupPage() {
           items={steps.map((s) => ({ key: s.key, title: s.title }))}
         />
         <div className="setup-panel" key={step}>
-          {step === 0 && (
+          {step === 0 && state.panelDomain !== '' && (
             <StepDomain
               token={token}
               state={state}
@@ -222,6 +226,14 @@ export default function SetupPage() {
                 setState({ ...state, subDomain });
                 setStep(1);
               }}
+            />
+          )}
+          {step === 0 && state.panelDomain === '' && (
+            <StepPanelDomain
+              token={token}
+              state={state}
+              basePath={basePath}
+              onSkip={() => setStep(1)}
             />
           )}
           {step === 1 && (

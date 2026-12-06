@@ -3308,7 +3308,6 @@
       "domainFailed": "تعذّر إعداد نطاق الاشتراكات",
       "jobFailed": "فشلت العملية.",
       "jobLost": "فُقد تتبّع العملية؛ أعد المحاولة.",
-      "noPanelDomain": "ليس للوحة نطاق، لذا تبقى الاشتراكات على عنوانها. اضبط النطاقات لاحقًا في الإعدادات ← النطاقات.",
       "credentialsLead": "اختر بيانات الدخول التي ستستخدمها من الآن. البيانات التي أنشأها المثبّت ستتوقف عن العمل.",
       "confirmPassword": "كرّر كلمة المرور",
       "passwordHint": "8 أحرف على الأقل",
@@ -3376,7 +3375,14 @@
       "dbFailed": "تعذّر إعداد قاعدة البيانات",
       "dbConnectFailed": "تعذّر الاتصال بـ PostgreSQL",
       "dbSwitchFailed": "بقيت اللوحة على SQLite",
-      "errDsn": "الصيغة المتوقعة:\npostgres://user:password@host:5432/db"
+      "errDsn": "الصيغة المتوقعة:\npostgres://user:password@host:5432/db",
+      "stepPanelDomain": "النطاق",
+      "panelDomainLead": "لا تملك اللوحة نطاقًا بعد. أدخله: يُصدر الشهادة، ويأخذ nginx المنفذين 80/443 (تستمر المواقع العاملة على 443 خلفه)، ويكمل الإعداد على https://نطاقك.",
+      "panelDomain": "نطاق اللوحة",
+      "panelDomainApply": "إعداد النطاق",
+      "panelDomainMoving": "النطاق جاهز. جارٍ الانتقال إلى\n{url}…",
+      "panelDomainStuck": "لم تستجب اللوحة على نطاقها بعد. افتحه بعد دقيقة:",
+      "panelDomainFailed": "تعذّر إعداد النطاق"
     }
   },
   "configCheck": {

@@ -51,6 +51,7 @@ func NewSetupController(g *gin.RouterGroup) *SetupController {
 	g.GET("/setup", a.page)
 	api := g.Group("/setup/api", middleware.MaxBodyBytes(64<<10), a.requireToken)
 	api.POST("/status", a.status)
+	api.POST("/panelDomain", a.panelDomain)
 	api.POST("/subDomain", a.subDomain)
 	api.GET("/job/:id", a.job)
 	api.POST("/credentials", a.credentials)
@@ -71,6 +72,8 @@ func (a *SetupController) page(c *gin.Context) {
 		return
 	}
 	c.Header("Cache-Control", "no-store")
+	// The panel-domain step polls https://<new domain> to see the restarted panel come up there.
+	c.Header("Content-Security-Policy", middleware.ContentSecurityPolicy(c.GetString("csp_nonce"), "'self' https:"))
 	serveDistPage(c, "setup.html")
 }
 
@@ -116,6 +119,24 @@ func (a *SetupController) subDomain(c *gin.Context) {
 		return
 	}
 	job, err := a.setupService.StartSubDomain(req.Domain)
+	jsonObj(c, job, err)
+}
+
+// panelDomain sets the panel's own domain when the installer could not; once applied the panel
+// restarts behind nginx and the browser carries on at https://domain.
+func (a *SetupController) panelDomain(c *gin.Context) {
+	var req struct {
+		Domain string `json:"domain"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonObj(c, nil, err)
+		return
+	}
+	job, err := a.setupService.StartPanelDomain(req.Domain, func() {
+		if err := a.panelService.RestartPanel(5 * time.Second); err != nil {
+			logger.Warning("setup: restart onto the panel domain:", err)
+		}
+	})
 	jsonObj(c, job, err)
 }
 

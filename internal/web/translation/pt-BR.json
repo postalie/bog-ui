@@ -3308,7 +3308,6 @@
       "domainFailed": "Não foi possível configurar o domínio das assinaturas",
       "jobFailed": "A operação falhou.",
       "jobLost": "O acompanhamento da operação foi perdido; tente de novo.",
-      "noPanelDomain": "O painel não tem domínio, então as assinaturas ficam no endereço dele. Configure domínios depois em Configurações → Domínios.",
       "credentialsLead": "Escolha o login que usará daqui em diante. O gerado pelo instalador deixa de funcionar.",
       "confirmPassword": "Repita a senha",
       "passwordHint": "Pelo menos 8 caracteres",
@@ -3376,7 +3375,14 @@
       "dbFailed": "Não foi possível configurar o banco de dados",
       "dbConnectFailed": "Não foi possível conectar ao PostgreSQL",
       "dbSwitchFailed": "O painel continuou no SQLite",
-      "errDsn": "Esperado postgres://user:password@host:5432/db"
+      "errDsn": "Esperado postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Domínio",
+      "panelDomainLead": "O painel ainda não tem domínio. Informe-o: o certificado é emitido, o nginx assume as portas 80/443 (sites que já usam a 443 continuam funcionando atrás dele) e a configuração continua em https://seu domínio.",
+      "panelDomain": "Domínio do painel",
+      "panelDomainApply": "Configurar o domínio",
+      "panelDomainMoving": "Domínio pronto. Indo para {url}…",
+      "panelDomainStuck": "O painel ainda não respondeu no domínio. Abra-o em um minuto:",
+      "panelDomainFailed": "Não foi possível configurar o domínio"
     }
   },
   "configCheck": {

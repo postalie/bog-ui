@@ -3308,7 +3308,6 @@
       "domainFailed": "No se pudo configurar el dominio de suscripciones",
       "jobFailed": "La operación falló.",
       "jobLost": "Se perdió el seguimiento de la operación; reintente.",
-      "noPanelDomain": "El panel no tiene dominio, así que las suscripciones siguen en su dirección. Configure dominios luego en Ajustes → Dominios.",
       "credentialsLead": "Elija el acceso que usará a partir de ahora. El generado por el instalador deja de funcionar.",
       "confirmPassword": "Repita la contraseña",
       "passwordHint": "Al menos 8 caracteres",
@@ -3376,7 +3375,14 @@
       "dbFailed": "No se pudo configurar la base de datos",
       "dbConnectFailed": "No se pudo conectar a PostgreSQL",
       "dbSwitchFailed": "El panel sigue en SQLite",
-      "errDsn": "Se espera postgres://user:password@host:5432/db"
+      "errDsn": "Se espera postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Dominio",
+      "panelDomainLead": "El panel aún no tiene dominio. Indícalo: se emite el certificado, nginx toma los puertos 80/443 (los sitios que ya usan el 443 siguen funcionando detrás) y la configuración continúa en https://tu dominio.",
+      "panelDomain": "Dominio del panel",
+      "panelDomainApply": "Configurar el dominio",
+      "panelDomainMoving": "Dominio listo. Pasando a {url}…",
+      "panelDomainStuck": "El panel aún no responde en su dominio. Ábrelo en un minuto:",
+      "panelDomainFailed": "No se pudo configurar el dominio"
     }
   },
   "configCheck": {

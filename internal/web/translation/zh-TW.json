@@ -3308,7 +3308,6 @@
       "domainFailed": "無法設定訂閱網域",
       "jobFailed": "操作失敗。",
       "jobLost": "已無法追蹤該操作，請重試。",
-      "noPanelDomain": "面板沒有網域，訂閱仍使用面板位址。之後可在 設定 → 網域 中設定。",
       "credentialsLead": "設定今後使用的登入帳號。安裝程式產生的帳號將失效。",
       "confirmPassword": "確認密碼",
       "passwordHint": "至少 8 個字元",
@@ -3376,7 +3375,14 @@
       "dbFailed": "無法設定資料庫",
       "dbConnectFailed": "無法連線到 PostgreSQL",
       "dbSwitchFailed": "面板仍在使用 SQLite",
-      "errDsn": "格式應為 postgres://user:password@host:5432/db"
+      "errDsn": "格式應為 postgres://user:password@host:5432/db",
+      "stepPanelDomain": "網域",
+      "panelDomainLead": "面板還沒有網域。請輸入：將簽發憑證，nginx 接管 80/443 連接埠（已在 443 上運作的網站會在其後繼續運作），然後在 https://您的網域 上繼續設定。",
+      "panelDomain": "面板網域",
+      "panelDomainApply": "設定網域",
+      "panelDomainMoving": "網域已就緒，正在前往 {url}…",
+      "panelDomainStuck": "面板尚未在其網域上回應，請一分鐘後再開啟：",
+      "panelDomainFailed": "無法設定網域"
     }
   },
   "configCheck": {

@@ -301,6 +301,27 @@ func (s *SetupService) StartSubDomain(domain string) (DeploymentJob, error) {
 	})
 }
 
+// StartPanelDomain puts the panel on domain behind the nginx router, for a server whose installer
+// could not; onReady runs once it is applied, to restart the panel onto it.
+func (s *SetupService) StartPanelDomain(domain string, onReady func()) (DeploymentJob, error) {
+	options, err := s.settings.GetDeploymentOptions()
+	if err != nil {
+		return DeploymentJob{}, err
+	}
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	options.PanelDomain, options.SubscriptionDomain, options.InboundDomain, options.Nginx = domain, domain, domain, true
+	if err := options.Validate(); err != nil {
+		return DeploymentJob{}, err
+	}
+	return StartDeploymentJob(func(ctx context.Context) (string, string, error) {
+		if err := s.settings.ConfigureDeployment(ctx, options); err != nil {
+			return "", "", err
+		}
+		onReady()
+		return "", "", nil
+	})
+}
+
 // setupFrontInbound finds the inbound already serving the 443 front, if any.
 func setupFrontInbound(frontPort int) (*model.Inbound, error) {
 	query := database.GetDB().Model(&model.Inbound{}).Where("node_id IS NULL AND protocol = ?", model.VLESS)

@@ -3308,7 +3308,6 @@
       "domainFailed": "The subscription domain could not be set up",
       "jobFailed": "The operation failed.",
       "jobLost": "Lost track of the operation; try again.",
-      "noPanelDomain": "The panel has no domain, so subscriptions stay on the panel's address. Set domains later under Settings → Domains.",
       "credentialsLead": "Choose the login you will use from now on. The generated one from the installer stops working.",
       "confirmPassword": "Repeat password",
       "passwordHint": "At least 8 characters",
@@ -3376,7 +3375,14 @@
       "dbFailed": "The database could not be set up",
       "dbConnectFailed": "Could not connect to PostgreSQL",
       "dbSwitchFailed": "The panel stayed on SQLite",
-      "errDsn": "Expected postgres://user:password@host:5432/db"
+      "errDsn": "Expected postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Domain",
+      "panelDomainLead": "The panel has no domain yet. Enter it: the certificate is issued, nginx takes ports 80/443 (sites already on 443 keep working behind it), and the setup continues at https://your domain.",
+      "panelDomain": "Panel domain",
+      "panelDomainApply": "Set up the domain",
+      "panelDomainMoving": "Domain is ready. Moving to {url}…",
+      "panelDomainStuck": "The panel did not answer at its domain yet. Open it in a minute:",
+      "panelDomainFailed": "The domain could not be set up"
     }
   },
   "configCheck": {

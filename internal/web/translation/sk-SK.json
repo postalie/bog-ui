@@ -3308,7 +3308,6 @@
       "domainFailed": "Doménu odberov sa nepodarilo nastaviť",
       "jobFailed": "Operácia zlyhala.",
       "jobLost": "Sledovanie operácie sa stratilo; skúste znova.",
-      "noPanelDomain": "Panel nemá doménu, takže odbery zostávajú na jeho adrese. Domény nastavíte neskôr v Nastavenia → Domény.",
       "credentialsLead": "Zvoľte prihlásenie, ktoré budete odteraz používať. Vygenerované inštalátorom prestane fungovať.",
       "confirmPassword": "Zopakujte heslo",
       "passwordHint": "Aspoň 8 znakov",
@@ -3376,7 +3375,14 @@
       "dbFailed": "Databázu sa nepodarilo nastaviť",
       "dbConnectFailed": "Nepodarilo sa pripojiť k PostgreSQL",
       "dbSwitchFailed": "Panel zostal na SQLite",
-      "errDsn": "Očakáva sa postgres://user:password@host:5432/db"
+      "errDsn": "Očakáva sa postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Doména",
+      "panelDomainLead": "Panel zatiaľ nemá doménu. Zadajte ju: vydá sa certifikát, nginx obsadí porty 80/443 (weby, ktoré už bežia na 443, budú fungovať za ním) a nastavenie pokračuje na https://vašej doméne.",
+      "panelDomain": "Doména panelu",
+      "panelDomainApply": "Nastaviť doménu",
+      "panelDomainMoving": "Doména je pripravená. Presúvam na {url}…",
+      "panelDomainStuck": "Panel zatiaľ neodpovedá na svojej doméne. Otvorte ju o minútu:",
+      "panelDomainFailed": "Doménu sa nepodarilo nastaviť"
     }
   },
   "configCheck": {

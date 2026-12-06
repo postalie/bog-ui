@@ -3308,7 +3308,6 @@
       "domainFailed": "Abonelik alan adı ayarlanamadı",
       "jobFailed": "İşlem başarısız oldu.",
       "jobLost": "İşlemin takibi kaybedildi; yeniden deneyin.",
-      "noPanelDomain": "Panelin alan adı yok, bu yüzden abonelikler panelin adresinde kalır. Alan adlarını sonra Ayarlar → Alan adları bölümünden belirleyin.",
       "credentialsLead": "Bundan sonra kullanacağınız girişi seçin. Yükleyicinin oluşturduğu giriş artık çalışmaz.",
       "confirmPassword": "Parolayı tekrarlayın",
       "passwordHint": "En az 8 karakter",
@@ -3376,7 +3375,14 @@
       "dbFailed": "Veritabanı ayarlanamadı",
       "dbConnectFailed": "PostgreSQL’e bağlanılamadı",
       "dbSwitchFailed": "Panel SQLite üzerinde kaldı",
-      "errDsn": "Beklenen: postgres://user:password@host:5432/db"
+      "errDsn": "Beklenen: postgres://user:password@host:5432/db",
+      "stepPanelDomain": "Alan adı",
+      "panelDomainLead": "Panelin henüz alan adı yok. Girin: sertifika alınır, nginx 80/443 portlarını devralır (443 üzerinde çalışan siteler arkasında çalışmaya devam eder) ve kurulum https://alan adınızda sürer.",
+      "panelDomain": "Panel alan adı",
+      "panelDomainApply": "Alan adını ayarla",
+      "panelDomainMoving": "Alan adı hazır. {url} adresine geçiliyor…",
+      "panelDomainStuck": "Panel alan adında henüz yanıt vermedi. Bir dakika sonra açın:",
+      "panelDomainFailed": "Alan adı ayarlanamadı"
     }
   },
   "configCheck": {

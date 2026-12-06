@@ -3308,7 +3308,6 @@
       "domainFailed": "サブスクリプションのドメインを設定できませんでした",
       "jobFailed": "処理に失敗しました。",
       "jobLost": "処理の追跡が途切れました。もう一度お試しください。",
-      "noPanelDomain": "パネルにドメインがないため、サブスクリプションはパネルのアドレスのままです。ドメインはあとで 設定 → ドメイン で設定できます。",
       "credentialsLead": "今後使うログインを決めてください。インストーラーが生成したものは使えなくなります。",
       "confirmPassword": "パスワード (確認)",
       "passwordHint": "8 文字以上",
@@ -3376,7 +3375,14 @@
       "dbFailed": "データベースを設定できませんでした",
       "dbConnectFailed": "PostgreSQL に接続できませんでした",
       "dbSwitchFailed": "パネルは SQLite のままです",
-      "errDsn": "postgres://user:password@host:5432/db の形式で入力してください"
+      "errDsn": "postgres://user:password@host:5432/db の形式で入力してください",
+      "stepPanelDomain": "ドメイン",
+      "panelDomainLead": "パネルにはまだドメインがありません。入力すると証明書が発行され、nginx がポート 80/443 を使用します（443 で動作中のサイトはその背後で動き続けます）。その後 https://あなたのドメイン で設定を続けます。",
+      "panelDomain": "パネルのドメイン",
+      "panelDomainApply": "ドメインを設定",
+      "panelDomainMoving": "ドメインの準備ができました。{url} に移動しています…",
+      "panelDomainStuck": "パネルはまだドメインで応答していません。1 分後に開いてください：",
+      "panelDomainFailed": "ドメインを設定できませんでした"
     }
   },
   "configCheck": {
