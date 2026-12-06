@@ -47,8 +47,9 @@ _openapi:
     - depth: 2
       title: First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at
         the panel domain when it is empty, through the same deployment job as
-        /panel/api/server/deployment.
-      url: '#first-run-setup-x-setup-token-point-subscriptions-at-domain-or-at-the-panel-domain-when-it-is-empty-through-the-same-deployment-job-as-panelapiserverdeployment'
+        /panel/api/server/deployment; the panel restarts once it is applied, so
+        the subscription server answers for the new domain.
+      url: '#first-run-setup-x-setup-token-point-subscriptions-at-domain-or-at-the-panel-domain-when-it-is-empty-through-the-same-deployment-job-as-panelapiserverdeployment-the-panel-restarts-once-it-is-applied-so-the-subscription-server-answers-for-the-new-domain'
     - depth: 2
       title: First-run setup (X-Setup-Token). State of a job started by
         /setup/api/panelDomain, /setup/api/subDomain, /setup/api/certificate or
@@ -80,10 +81,10 @@ _openapi:
     - depth: 2
       title: 'First-run setup (X-Setup-Token). End the setup for good (the token stops
         working) and sign in: the session token comes back in X-Sid-Rotate like
-        /login. obj.restarting is true when the panel restarts to apply a
-        changed domain or to move onto the chosen PostgreSQL; obj.databaseError
-        explains a switch that could not start.'
-      url: '#first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-the-panel-restarts-to-apply-a-changed-domain-or-to-move-onto-the-chosen-postgresql-objdatabaseerror-explains-a-switch-that-could-not-start'
+        /login. obj.restarting is true when the panel restarts to move onto the
+        chosen PostgreSQL; obj.databaseError explains a switch that could not
+        start.'
+      url: '#first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-the-panel-restarts-to-move-onto-the-chosen-postgresql-objdatabaseerror-explains-a-switch-that-could-not-start'
     - depth: 2
       title: Returns whether 2FA is enabled on the panel — used by the login page to
         decide whether to show the OTP field.
@@ -118,8 +119,9 @@ _openapi:
         id: first-run-setup-x-setup-token-put-the-panel-on-domain-behind-the-nginx-sni-router-when-the-installer-could-not-certificate-nginx-existing-443-sites-moved-behind-the-router-the-panel-restarts-once-the-job-is-done-and-answers-at-httpsdomain
       - content: First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at
           the panel domain when it is empty, through the same deployment job as
-          /panel/api/server/deployment.
-        id: first-run-setup-x-setup-token-point-subscriptions-at-domain-or-at-the-panel-domain-when-it-is-empty-through-the-same-deployment-job-as-panelapiserverdeployment
+          /panel/api/server/deployment; the panel restarts once it is applied,
+          so the subscription server answers for the new domain.
+        id: first-run-setup-x-setup-token-point-subscriptions-at-domain-or-at-the-panel-domain-when-it-is-empty-through-the-same-deployment-job-as-panelapiserverdeployment-the-panel-restarts-once-it-is-applied-so-the-subscription-server-answers-for-the-new-domain
       - content: First-run setup (X-Setup-Token). State of a job started by
           /setup/api/panelDomain, /setup/api/subDomain, /setup/api/certificate
           or /setup/api/database.
@@ -147,9 +149,9 @@ _openapi:
       - content: 'First-run setup (X-Setup-Token). End the setup for good (the token
           stops working) and sign in: the session token comes back in
           X-Sid-Rotate like /login. obj.restarting is true when the panel
-          restarts to apply a changed domain or to move onto the chosen
-          PostgreSQL; obj.databaseError explains a switch that could not start.'
-        id: first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-the-panel-restarts-to-apply-a-changed-domain-or-to-move-onto-the-chosen-postgresql-objdatabaseerror-explains-a-switch-that-could-not-start
+          restarts to move onto the chosen PostgreSQL; obj.databaseError
+          explains a switch that could not start.'
+        id: first-run-setup-x-setup-token-end-the-setup-for-good-the-token-stops-working-and-sign-in-the-session-token-comes-back-in-x-sid-rotate-like-login-objrestarting-is-true-when-the-panel-restarts-to-move-onto-the-chosen-postgresql-objdatabaseerror-explains-a-switch-that-could-not-start
       - content: Returns whether 2FA is enabled on the panel — used by the login page to
           decide whether to show the OTP field.
         id: returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-decide-whether-to-show-the-otp-field

@@ -18,6 +18,8 @@ type Mode = 'panel' | 'separate';
 
 const POLL_MS = 1500;
 const POLL_MISSES = 40;
+const RESTART_GRACE_TICKS = 10;
+const RESTART_MAX_TICKS = 90;
 
 // Suggests sub.<parent of the panel domain>: panel.example.com -> sub.example.com.
 function suggestSubDomain(panelDomain: string): string {
@@ -30,6 +32,7 @@ export default function StepDomain({ token, state, onDone }: StepDomainProps) {
   const separateNow = state.subDomain !== '' && state.subDomain !== state.panelDomain;
   const [mode, setMode] = useState<Mode>(separateNow ? 'separate' : 'panel');
   const [running, setRunning] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState('');
   const timer = useRef<number | undefined>(undefined);
   const methods = useForm<{ domain: string }>({
@@ -57,10 +60,30 @@ export default function StepDomain({ token, state, onDone }: StepDomainProps) {
         poll(jobId, domain);
         return;
       }
+      if (reply.data.status === 'done') {
+        setRestarting(true);
+        awaitRestart(domain, false, 0);
+        return;
+      }
       setRunning(false);
-      if (reply.data.status === 'done') onDone(domain);
-      else setError(reply.data.error || t('bog.setup.jobFailed'));
+      setError(reply.data.error || t('bog.setup.jobFailed'));
     }, POLL_MS);
+  };
+
+  // The panel restarts onto the new subscription domain a few seconds after the job; carry on
+  // once it went down and came back (or never went down within the grace period).
+  const awaitRestart = (domain: string, wentDown: boolean, ticks: number) => {
+    timer.current = window.setTimeout(async () => {
+      const reply = await setupPost(token, 'status', {});
+      const up = reply.ok;
+      if ((up && wentDown) || (up && ticks >= RESTART_GRACE_TICKS) || ticks >= RESTART_MAX_TICKS) {
+        setRunning(false);
+        setRestarting(false);
+        onDone(domain);
+        return;
+      }
+      awaitRestart(domain, wentDown || !up, ticks + 1);
+    }, 1000);
   };
 
   const apply = async (domain: string) => {
@@ -153,7 +176,7 @@ export default function StepDomain({ token, state, onDone }: StepDomainProps) {
         {running && (
           <div className="setup-progress" role="status">
             <Spin size="small" />
-            <span>{t('bog.setup.issuing')}</span>
+            <span>{restarting ? t('bog.setup.restarting') : t('bog.setup.issuing')}</span>
           </div>
         )}
         {error && (

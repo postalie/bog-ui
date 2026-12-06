@@ -244,7 +244,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/setup/api/subDomain',
         summary:
-          'First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at the panel domain when it is empty, through the same deployment job as /panel/api/server/deployment.',
+          'First-run setup (X-Setup-Token). Point subscriptions at `domain`, or at the panel domain when it is empty, through the same deployment job as /panel/api/server/deployment; the panel restarts once it is applied, so the subscription server answers for the new domain.',
         body: '{\n  "domain": "sub.example.com"\n}',
         responseSchema: 'DeploymentJob',
         security: [],
@@ -295,7 +295,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/setup/api/finish',
         summary:
-          'First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when the panel restarts to apply a changed domain or to move onto the chosen PostgreSQL; obj.databaseError explains a switch that could not start.',
+          'First-run setup (X-Setup-Token). End the setup for good (the token stops working) and sign in: the session token comes back in X-Sid-Rotate like /login. obj.restarting is true when the panel restarts to move onto the chosen PostgreSQL; obj.databaseError explains a switch that could not start.',
         response:
           '{\n  "success": true,\n  "obj": {\n    "username": "admin",\n    "restarting": false,\n    "databaseError": ""\n  }\n}',
         security: [],

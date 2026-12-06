@@ -39,8 +39,6 @@ type SetupController struct {
 	xrayService    service.XrayService
 	userService    panel.UserService
 	panelService   panel.PanelService
-	// ranDeployment: a domain change finished during the wizard; listeners read theirs at start.
-	ranDeployment bool
 	// postgresDSN is the database chosen in the wizard; finish moves the data there. Memory only,
 	// since it holds a password.
 	dbMu        sync.Mutex
@@ -121,7 +119,7 @@ func (a *SetupController) subDomain(c *gin.Context) {
 		jsonObj(c, nil, err)
 		return
 	}
-	job, err := a.setupService.StartSubDomain(req.Domain)
+	job, err := a.setupService.StartSubDomain(req.Domain, a.restartOntoNewListeners)
 	jsonObj(c, job, err)
 }
 
@@ -135,12 +133,16 @@ func (a *SetupController) panelDomain(c *gin.Context) {
 		jsonObj(c, nil, err)
 		return
 	}
-	job, err := a.setupService.StartPanelDomain(req.Domain, func() {
-		if err := a.panelService.RestartPanel(5 * time.Second); err != nil {
-			logger.Warning("setup: restart onto the panel domain:", err)
-		}
-	})
+	job, err := a.setupService.StartPanelDomain(req.Domain, a.restartOntoNewListeners)
 	jsonObj(c, job, err)
+}
+
+// restartOntoNewListeners restarts the panel after a domain job: the panel and subscription
+// listeners read their domain, address and certificate only when they start.
+func (a *SetupController) restartOntoNewListeners() {
+	if err := a.panelService.RestartPanel(3 * time.Second); err != nil {
+		logger.Warning("setup: restart onto the new domain:", err)
+	}
 }
 
 func (a *SetupController) job(c *gin.Context) {
@@ -148,9 +150,6 @@ func (a *SetupController) job(c *gin.Context) {
 	if !ok {
 		jsonObj(c, nil, errors.New("job not found"))
 		return
-	}
-	if job.Status == "done" {
-		a.ranDeployment = true
 	}
 	jsonObj(c, job, nil)
 }
@@ -301,15 +300,11 @@ func (a *SetupController) finish(c *gin.Context) {
 	a.dbMu.Unlock()
 	restarting, dbErr := false, ""
 	if dsn != "" {
-		// The switch restarts the panel itself, which also picks up a changed domain.
 		if err := a.setupService.SwitchToPostgres(dsn); err != nil {
 			dbErr = err.Error()
 		} else {
 			restarting = true
 		}
-	}
-	if !restarting && a.ranDeployment {
-		restarting = a.panelService.RestartPanel(3*time.Second) == nil
 	}
 	jsonObj(c, gin.H{"username": user.Username, "restarting": restarting, "databaseError": dbErr}, nil)
 }

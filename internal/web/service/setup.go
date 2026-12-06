@@ -279,9 +279,9 @@ func (s *SetupService) SwitchToPostgres(dsn string) error {
 	return nil
 }
 
-// StartSubDomain points subscriptions at domain (empty: the panel's own domain) through the
-// deployment job the Domains page uses.
-func (s *SetupService) StartSubDomain(domain string) (DeploymentJob, error) {
+// StartSubDomain points subscriptions at domain (empty: the panel's own domain); onReady runs once
+// it is applied, to restart the listeners onto it.
+func (s *SetupService) StartSubDomain(domain string, onReady func()) (DeploymentJob, error) {
 	options, err := s.settings.GetDeploymentOptions()
 	if err != nil {
 		return DeploymentJob{}, err
@@ -300,7 +300,11 @@ func (s *SetupService) StartSubDomain(domain string) (DeploymentJob, error) {
 		return DeploymentJob{}, err
 	}
 	return StartDeploymentJob(func(ctx context.Context) (string, string, error) {
-		return "", "", s.settings.ConfigureDeployment(ctx, options)
+		if err := s.settings.ConfigureDeployment(ctx, options); err != nil {
+			return "", "", err
+		}
+		onReady()
+		return "", "", nil
 	})
 }
 
