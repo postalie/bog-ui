@@ -13,7 +13,7 @@ import type { AllSetting } from '@/models/setting';
 import SquadSection from './SquadSection';
 import SquadTemplatesPanel from './SquadTemplatesPanel';
 import SquadPreviewDrawer from './SquadPreviewDrawer';
-import { inboundTitle } from './SquadFormDrawer';
+import { squadKeyLabeler } from './squadKeyConfig';
 import { squadSlots, withSquadRefs } from '@/lib/xray/squadSlots';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 
@@ -138,11 +138,9 @@ function SquadSettingsBody({
   const dirty =
     JSON.stringify(settings) !== JSON.stringify(squad.settings) ||
     JSON.stringify(items) !== JSON.stringify(baseItems);
-  const slots = squadSlots(items, (id) =>
-    inboundTitle(
-      inboundOptions.find((option) => option.id === id),
-      id,
-    ),
+  const slots = squadSlots(
+    items,
+    squadKeyLabeler(t, items, (id) => inboundOptions.find((option) => option.id === id)),
   );
   useEffect(() => {
     dirtyRef.current = dirty;

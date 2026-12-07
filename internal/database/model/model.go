@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -97,6 +98,8 @@ type Inbound struct {
 	SquadRouteNames map[int]string `json:"-" gorm:"-"`
 	// SquadHidesOwn drops the key's own config, keeping its routes, on one subscription request.
 	SquadHidesOwn bool `json:"-" gorm:"-"`
+	// SquadSlot is the SlotRef of the squad key this request's copy renders; "" outside a squad.
+	SquadSlot string `json:"-" gorm:"-"`
 
 	// OriginNodeGuid is the panelGuid of the node that physically hosts this
 	// inbound, propagated up across hops (#4983). Empty for an inbound that
@@ -1695,25 +1698,17 @@ type SquadItem struct {
 	Template string `json:"template,omitempty"`
 	// Ref names a balancer for SlotRef, since its position changes when the lineup is reordered.
 	Ref string `json:"ref,omitempty"`
-	// Configs tune a key's configs: route 0 is its own config, others its UUID routes; unlisted ones show as they are.
-	Configs []SquadKeyConfig `json:"configs,omitempty"`
+	// Route picks the config a key hands out: 0 is the inbound's own config, else one of its UUID routes.
+	Route int `json:"route,omitempty" example:"0"`
 }
-
-// SquadKeyConfig hides or renames one config of a squad key for the squad's members.
-type SquadKeyConfig struct {
-	Route int  `json:"route" example:"0"`
-	Off   bool `json:"off,omitempty" example:"false"`
-	// Name stands in for the inbound's name in this config's remark; empty keeps the default.
-	Name string `json:"name,omitempty" example:"Finland"`
-}
-
-// SquadKeyOwnConfig is the SquadKeyConfig route of a key's own config, the one without a UUID route.
-const SquadKeyOwnConfig = 0
 
 // SlotRef names the subscription config an item yields: keys by id, balancers by Ref; "" for routes.
 func (item SquadItem) SlotRef() string {
 	switch item.Type {
 	case SquadItemInbound, SquadItemExternal:
+		if item.Route != 0 {
+			return fmt.Sprintf("key:%d:%d", item.InboundId, item.Route)
+		}
 		return fmt.Sprintf("key:%d", item.InboundId)
 	case SquadItemBalancer:
 		return "bal:" + item.Ref
@@ -1743,11 +1738,11 @@ func (s *Squad) DropSlotRef(ref string) {
 	s.Items = items
 }
 
-// KeyIds is the squad's keys in subscription order.
+// KeyIds is the inbounds of the squad's keys in subscription order, each once.
 func (s *Squad) KeyIds() []int {
 	ids := make([]int, 0, len(s.Items))
 	for _, item := range s.Items {
-		if item.Type == SquadItemInbound {
+		if item.Type == SquadItemInbound && !slices.Contains(ids, item.InboundId) {
 			ids = append(ids, item.InboundId)
 		}
 	}

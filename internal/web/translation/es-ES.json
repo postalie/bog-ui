@@ -2638,14 +2638,11 @@
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
       "errJsonTemplate": "Client JSON must be a JSON object.",
-      "configs": "Configuraciones: {shown} de {total}",
-      "configsRenamed": "renombradas: {count}",
       "configOwn": "Configuración propia",
-      "configShow": "Mostrar {name}",
-      "configName": "Nombre de {name}",
-      "configsHelp": "Las configuraciones ocultas no entran en las suscripciones de los miembros. Un nombre propio sustituye el nombre de la entrada en el título; vacío deja el predeterminado en gris.",
-      "configsAllOff": "Todas las configuraciones están ocultas: los miembros no recibirán esta clave.",
-      "errConfigName": "El nombre de una configuración tiene como máximo 64 caracteres."
+      "configName": "Nombre de la configuración",
+      "errConfigName": "El nombre de una configuración tiene como máximo 64 caracteres.",
+      "config": "Configuración",
+      "configMissing": "Esta ruta UUID ya no existe en la entrada: elija otra configuración o elimine la clave."
     }
   },
   "tgbot": {

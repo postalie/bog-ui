@@ -2638,14 +2638,11 @@
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
       "errJsonTemplate": "Client JSON must be a JSON object.",
-      "configs": "Configs: {shown} of {total}",
-      "configsRenamed": "renamed: {count}",
       "configOwn": "Own config",
-      "configShow": "Show {name}",
-      "configName": "Name of {name}",
-      "configsHelp": "Hidden configs stay out of members' subscriptions. A name of your own replaces the inbound's name in the config's title; empty keeps the default shown in grey.",
-      "configsAllOff": "Every config is hidden: members will not get this key.",
-      "errConfigName": "A config name is at most 64 characters."
+      "configName": "Config name",
+      "errConfigName": "A config name is at most 64 characters.",
+      "config": "Config",
+      "configMissing": "This UUID route was removed from the inbound: pick another config or delete the key."
     }
   },
   "tgbot": {

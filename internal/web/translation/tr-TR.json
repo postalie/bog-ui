@@ -2638,14 +2638,11 @@
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
       "errJsonTemplate": "Client JSON must be a JSON object.",
-      "configs": "Yapılandırmalar: {shown} / {total}",
-      "configsRenamed": "yeniden adlandırılan: {count}",
       "configOwn": "Kendi yapılandırması",
-      "configShow": "{name} göster",
-      "configName": "{name} adı",
-      "configsHelp": "Gizlenen yapılandırmalar üyelerin aboneliklerine girmez. Kendi adınız, yapılandırma başlığında gelenin adının yerini alır; boş bırakılırsa gri görünen varsayılan kalır.",
-      "configsAllOff": "Tüm yapılandırmalar gizli: üyeler bu anahtarı almayacak.",
-      "errConfigName": "Yapılandırma adı en fazla 64 karakter olabilir."
+      "configName": "Yapılandırma adı",
+      "errConfigName": "Yapılandırma adı en fazla 64 karakter olabilir.",
+      "config": "Yapılandırma",
+      "configMissing": "Bu UUID rotası gelenden kaldırıldı: başka bir yapılandırma seçin veya anahtarı silin."
     }
   },
   "tgbot": {

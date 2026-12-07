@@ -2638,14 +2638,11 @@
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
       "errJsonTemplate": "Клієнтський JSON має бути JSON-об'єктом.",
-      "configs": "Конфіги: {shown} з {total}",
-      "configsRenamed": "перейменовано: {count}",
       "configOwn": "Основний конфіг",
-      "configShow": "Показувати {name}",
-      "configName": "Назва для {name}",
-      "configsHelp": "Вимкнені конфіги не потраплять у підписку учасників. Своя назва замінює ім'я вхідного в назві конфігу; порожнє поле — назва за замовчуванням (сірим).",
-      "configsAllOff": "Усі конфіги вимкнені — учасники не отримають цей ключ.",
-      "errConfigName": "Назва конфігу — не довша за 64 символи."
+      "configName": "Назва конфігу",
+      "errConfigName": "Назва конфігу — не довша за 64 символи.",
+      "config": "Конфіг",
+      "configMissing": "Цього маршруту більше немає у вхідному: виберіть інший конфіг або видаліть ключ."
     }
   },
   "tgbot": {

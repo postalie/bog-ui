@@ -6883,13 +6883,6 @@ export const SCHEMAS: Record<string, unknown> = {
   "SquadItem": {
     "description": "SquadItem is one slot of a squad's subscription order: a key, or a balancer over keys.",
     "properties": {
-      "configs": {
-        "description": "Configs tune a key's configs: route 0 is its own config, others its UUID routes; unlisted ones show as they are.",
-        "items": {
-          "$ref": "#/components/schemas/SquadKeyConfig"
-        },
-        "type": "array"
-      },
       "costs": {
         "additionalProperties": {
           "type": "number"
@@ -6937,6 +6930,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "Auto",
         "type": "string"
       },
+      "route": {
+        "description": "Route picks the config a key hands out: 0 is the inbound's own config, else one of its UUID routes.",
+        "example": 0,
+        "type": "integer"
+      },
       "scope": {
         "description": "Scope of a route: the SlotRefs of the configs it applies to; empty means every config.",
         "items": {
@@ -6962,28 +6960,6 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "type"
-    ],
-    "type": "object"
-  },
-  "SquadKeyConfig": {
-    "description": "SquadKeyConfig hides or renames one config of a squad key for the squad's members.",
-    "properties": {
-      "name": {
-        "description": "Name stands in for the inbound's name in this config's remark; empty keeps the default.",
-        "example": "Finland",
-        "type": "string"
-      },
-      "off": {
-        "example": false,
-        "type": "boolean"
-      },
-      "route": {
-        "example": 0,
-        "type": "integer"
-      }
-    },
-    "required": [
-      "route"
     ],
     "type": "object"
   },

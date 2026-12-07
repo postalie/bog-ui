@@ -10,6 +10,7 @@ export interface SquadSlot {
 }
 
 export function squadSlotRef(item: SquadItem): string | null {
+  if (item.type === 'inbound' && item.route) return `key:${item.inboundId}:${item.route}`;
   if (item.type === 'inbound' || item.type === 'external') return `key:${item.inboundId}`;
   if (item.type === 'balancer') return `bal:${item.ref}`;
   return null;
@@ -17,7 +18,7 @@ export function squadSlotRef(item: SquadItem): string | null {
 
 export function squadSlots(
   items: SquadItem[],
-  keyLabel: (inboundId: number) => string,
+  keyLabel: (inboundId: number, route: number) => string,
 ): SquadSlot[] {
   return items.flatMap((item, index): SquadSlot[] => {
     const ref = squadSlotRef(item);
@@ -26,7 +27,8 @@ export function squadSlots(
     if (item.type === 'external') {
       return [{ ref, label: item.remark || item.outboundTag, kind: 'external', index }];
     }
-    return [{ ref, label: keyLabel(item.inboundId), kind: 'key', index }];
+    if (item.type !== 'inbound') return [];
+    return [{ ref, label: keyLabel(item.inboundId, item.route), kind: 'key', index }];
   });
 }
 

@@ -17,7 +17,8 @@ import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import { useHandoutOutbounds } from '@/api/queries/useOutboundTags';
 import { useSquadMutations, useSquadsQuery } from '@/api/queries/useSquads';
 import type { Squad } from '@/schemas/squad';
-import SquadFormDrawer, { inboundMeta, inboundTitle } from './SquadFormDrawer';
+import SquadFormDrawer, { inboundMeta } from './SquadFormDrawer';
+import { keyConfigChoice, keyTitle } from './squadKeyConfig';
 import SquadSettingsDrawer from './SquadSettingsDrawer';
 import './SquadsPage.css';
 
@@ -154,13 +155,29 @@ export default function SquadsPage() {
                     <ol className="squad-card-lineup">
                       {squad.items.map((item, index) =>
                         item.type === 'inbound' ? (
-                          <li key={`k${item.inboundId}`} className="squad-chip is-key">
+                          <li
+                            key={`k${item.inboundId}:${item.route}`}
+                            className="squad-chip is-key"
+                          >
                             <span className="squad-chip-pos bog-num">{index + 1}</span>
                             <span className="squad-chip-title">
-                              {inboundTitle(optionById.get(item.inboundId), item.inboundId)}
+                              {keyTitle(
+                                t,
+                                optionById.get(item.inboundId),
+                                item.inboundId,
+                                item.route,
+                                item.remark,
+                              )}
                             </span>
                             <span className="squad-chip-meta">
-                              {inboundMeta(optionById.get(item.inboundId))}
+                              {item.route
+                                ? keyConfigChoice(
+                                    t,
+                                    optionById.get(item.inboundId),
+                                    item.inboundId,
+                                    item.route,
+                                  ).label
+                                : inboundMeta(optionById.get(item.inboundId))}
                             </span>
                           </li>
                         ) : item.type === 'route' ? (

@@ -98,7 +98,9 @@ func (s *SquadService) validate(squad *model.Squad) error {
 	if err := validateSquadSettings(&squad.Settings, squad.SubFormat); err != nil {
 		return err
 	}
+	// keys are what balancers and key routes can name: externals and inbounds with their own config.
 	keys := make(map[int]struct{})
+	picked := make(map[string]struct{})
 	var outbounds map[string]map[string]any
 	for i := range squad.Items {
 		item := &squad.Items[i]
@@ -123,13 +125,14 @@ func (s *SquadService) validate(squad *model.Squad) error {
 			item.Remark = strings.TrimSpace(item.Remark)
 			*item = model.SquadItem{Type: model.SquadItemExternal, InboundId: item.InboundId, OutboundTag: item.OutboundTag, Remark: item.Remark, Template: item.Template}
 			keys[item.InboundId] = struct{}{}
+			picked[item.SlotRef()] = struct{}{}
 			continue
 		}
 		if item.Type != model.SquadItemInbound {
 			continue
 		}
-		if _, dup := keys[item.InboundId]; dup {
-			return common.NewErrorf("inbound %d is listed twice", item.InboundId)
+		if _, dup := picked[item.SlotRef()]; dup {
+			return common.NewErrorf("inbound %d: the same config is listed twice", item.InboundId)
 		}
 		var inbound model.Inbound
 		if err := database.GetDB().Select("id", "protocol", "route_variants").First(&inbound, item.InboundId).Error; err != nil {
@@ -138,14 +141,20 @@ func (s *SquadService) validate(squad *model.Squad) error {
 		if _, ok := squadKeyProtocols[inbound.Protocol]; !ok {
 			return common.NewErrorf("inbound %d (%s) has no clients to hand out", item.InboundId, inbound.Protocol)
 		}
-		configs, err := squadKeyConfigs(item.Configs, &inbound)
+		if item.Route != 0 && !slices.ContainsFunc(inbound.RouteVariantList(), func(v model.RouteVariant) bool { return v.Route == item.Route }) {
+			return common.NewErrorf("inbound %d has no UUID route %04x", item.InboundId, item.Route)
+		}
+		remark, err := squadConfigName(item.Remark)
 		if err != nil {
 			return err
 		}
-		keys[item.InboundId] = struct{}{}
-		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId, Template: item.Template, Configs: configs}
+		if item.Route == 0 {
+			keys[item.InboundId] = struct{}{}
+		}
+		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId, Route: item.Route, Remark: remark, Template: item.Template}
+		picked[item.SlotRef()] = struct{}{}
 	}
-	if len(keys) == 0 {
+	if len(picked) == 0 {
 		return common.NewError("a squad needs at least one key")
 	}
 	slots, err := assignSquadSlots(squad)
@@ -208,35 +217,16 @@ func (s *SquadService) validate(squad *model.Squad) error {
 
 var squadHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
-// squadKeyConfigs keeps the entries that change something, one per config the key really has.
-func squadKeyConfigs(configs []model.SquadKeyConfig, inbound *model.Inbound) ([]model.SquadKeyConfig, error) {
-	routes := map[int]bool{model.SquadKeyOwnConfig: true}
-	for _, variant := range inbound.RouteVariantList() {
-		routes[variant.Route] = true
+// squadConfigName is a key's own name for its config: one line of at most a route name's length.
+func squadConfigName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if len([]rune(name)) > model.MaxRouteVariantNameLen {
+		return "", common.NewErrorf("config name too long (max %d)", model.MaxRouteVariantNameLen)
 	}
-	seen := make(map[int]bool, len(configs))
-	kept := make([]model.SquadKeyConfig, 0, len(configs))
-	for _, config := range configs {
-		config.Name = strings.TrimSpace(config.Name)
-		if len([]rune(config.Name)) > model.MaxRouteVariantNameLen {
-			return nil, common.NewErrorf("config name too long (max %d)", model.MaxRouteVariantNameLen)
-		}
-		if strings.ContainsAny(config.Name, "\r\n") {
-			return nil, common.NewError("config name must be one line")
-		}
-		if seen[config.Route] {
-			return nil, common.NewErrorf("inbound %d: route %x is set twice", inbound.Id, config.Route)
-		}
-		seen[config.Route] = true
-		if !routes[config.Route] || (!config.Off && config.Name == "") {
-			continue
-		}
-		kept = append(kept, config)
+	if strings.ContainsAny(name, "\r\n") {
+		return "", common.NewError("config name must be one line")
 	}
-	if len(kept) == 0 {
-		return nil, nil
-	}
-	return kept, nil
+	return name, nil
 }
 
 // validateSquadSettings normalises a squad's overrides and rejects values no client could use.

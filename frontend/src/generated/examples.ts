@@ -1791,13 +1791,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": 1,
     "items": [
       {
-        "configs": [
-          {
-            "name": "Finland",
-            "off": false,
-            "route": 0
-          }
-        ],
         "costs": {},
         "domains": [
           ""
@@ -1813,6 +1806,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "outboundTag": "ext-remote",
         "ref": "",
         "remark": "Auto",
+        "route": 0,
         "scope": [
           ""
         ],
@@ -1855,13 +1849,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "value": "family"
   },
   "SquadItem": {
-    "configs": [
-      {
-        "name": "Finland",
-        "off": false,
-        "route": 0
-      }
-    ],
     "costs": {},
     "domains": [
       ""
@@ -1877,6 +1864,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "outboundTag": "ext-remote",
     "ref": "",
     "remark": "Auto",
+    "route": 0,
     "scope": [
       ""
     ],
@@ -1884,11 +1872,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "target": "",
     "template": "",
     "type": "inbound"
-  },
-  "SquadKeyConfig": {
-    "name": "Finland",
-    "off": false,
-    "route": 0
   },
   "SquadPreview": {
     "configs": [

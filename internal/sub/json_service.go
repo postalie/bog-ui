@@ -249,7 +249,10 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 			}
 			hiddenMember = true
 		}
-		slot := fmt.Sprintf("key:%d", inbound.Id)
+		slot := inbound.SquadSlot
+		if slot == "" {
+			slot = fmt.Sprintf("key:%d", inbound.Id)
+		}
 		renderConfigs := func(inbound *model.Inbound, client model.Client) jsonConfigs {
 			if hiddenMember {
 				return s.hiddenMemberConfig(subReq, inbound, client, host)

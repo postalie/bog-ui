@@ -751,6 +751,90 @@ func seedInboundRouteOnlySniffing() error {
 	})
 }
 
+// configsSquadItem is a squad item saved when one key handed out its own config and every UUID route.
+type configsSquadItem struct {
+	model.SquadItem
+	Configs []struct {
+		Route int    `json:"route"`
+		Off   bool   `json:"off"`
+		Name  string `json:"name"`
+	} `json:"configs"`
+}
+
+// seedSquadKeyPerConfig splits each squad key into one key per config it handed out, its own and
+// one per UUID route, now that a key picks a single config; members' subscriptions stay the same.
+func seedSquadKeyPerConfig() error {
+	const seederName = "SquadKeyPerConfig"
+	return db.Transaction(func(tx *gorm.DB) error {
+		var rows []struct {
+			Id    int
+			Items string
+		}
+		if err := tx.Table("squads").Select("id", "items").Scan(&rows).Error; err != nil {
+			return err
+		}
+		for _, row := range rows {
+			var items []configsSquadItem
+			if json.Unmarshal([]byte(row.Items), &items) != nil {
+				continue
+			}
+			squad := model.Squad{Id: row.Id}
+			widened := make(map[string][]string)
+			var hidden []string
+			changed := false
+			for _, item := range items {
+				var inbound model.Inbound
+				if item.Type != model.SquadItemInbound || item.Route != 0 ||
+					tx.Select("id", "protocol", "route_variants").First(&inbound, item.InboundId).Error != nil {
+					squad.Items = append(squad.Items, item.SquadItem)
+					continue
+				}
+				names := make(map[int]string)
+				off := make(map[int]bool)
+				for _, config := range item.Configs {
+					names[config.Route], off[config.Route] = strings.TrimSpace(config.Name), config.Off
+					changed = true
+				}
+				own := item.SquadItem
+				own.Remark = names[0]
+				if off[0] {
+					hidden = append(hidden, own.SlotRef())
+				} else {
+					squad.Items = append(squad.Items, own)
+				}
+				for _, variant := range inbound.RouteVariantList() {
+					if off[variant.Route] {
+						continue
+					}
+					key := model.SquadItem{Type: model.SquadItemInbound, InboundId: own.InboundId, Route: variant.Route, Remark: names[variant.Route], Template: own.Template}
+					squad.Items = append(squad.Items, key)
+					widened[own.SlotRef()] = append(widened[own.SlotRef()], key.SlotRef())
+					changed = true
+				}
+			}
+			if !changed {
+				continue
+			}
+			// A route scoped to a key covered its routes too; it now names each of them.
+			for i, item := range squad.Items {
+				if item.Type != model.SquadItemRoute {
+					continue
+				}
+				for _, ref := range item.Scope {
+					squad.Items[i].Scope = append(squad.Items[i].Scope, widened[ref]...)
+				}
+			}
+			for _, ref := range hidden {
+				squad.DropSlotRef(ref)
+			}
+			if err := tx.Model(&model.Squad{Id: row.Id}).Select("Items").Updates(&squad).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: seederName}).Error
+	})
+}
+
 func seedMtprotoCustomShareAddrToHosts() error {
 	const seederName = "MtprotoCustomShareAddrToHosts"
 	var count int64
@@ -2072,6 +2156,12 @@ func runSeeders(isUsersEmpty bool) error {
 
 	if err := seedInboundRouteOnlySniffing(); err != nil {
 		return err
+	}
+
+	if !slices.Contains(seedersHistory, "SquadKeyPerConfig") {
+		if err := seedSquadKeyPerConfig(); err != nil {
+			return err
+		}
 	}
 
 	if err := resetIpLimitsWithoutFail2ban(); err != nil {

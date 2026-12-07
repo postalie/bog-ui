@@ -42,7 +42,7 @@ import {
 } from '@/schemas/squad';
 import type { InboundOption } from '@/schemas/client';
 import RouteRuleFocus from './RouteRuleFocus';
-import SquadKeyConfigs from './SquadKeyConfigs';
+import { keyConfigChoice, keyConfigChoices, squadKeyLabeler } from './squadKeyConfig';
 import {
   dropSquadSlot,
   newSquadRef,
@@ -146,18 +146,33 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     () => new Map(inboundOptions.map((option) => [option.id, option])),
     [inboundOptions],
   );
-  const slots = squadSlots(items, (id) => inboundTitle(optionById.get(id), id));
+  const slots = squadSlots(
+    items,
+    squadKeyLabeler(t, items, (id) => optionById.get(id)),
+  );
   const keyIds = items.flatMap((item) =>
     item.type === 'inbound' || item.type === 'external' ? [item.inboundId] : [],
   );
+  // Balancers and key routes use a key's own config, so only keys with it can join them.
+  const memberIds = items.flatMap((item) =>
+    (item.type === 'inbound' && item.route === 0) || item.type === 'external'
+      ? [item.inboundId]
+      : [],
+  );
+  const taken = new Set(
+    items.flatMap((item) => (item.type === 'inbound' ? [`${item.inboundId}:${item.route}`] : [])),
+  );
   const addableKeys = inboundOptions
     .filter((option) => SQUAD_KEY_PROTOCOLS.has(option.protocol ?? ''))
-    .filter((option) => !keyIds.includes(option.id))
-    .map((option) => ({
-      value: option.id,
-      label: `${inboundTitle(option, option.id)} — ${inboundMeta(option)}`,
-    }));
-  const memberOptions = keyIds.map((id) => ({
+    .flatMap((option) =>
+      keyConfigChoices(t, option, option.id)
+        .filter((choice) => !taken.has(`${option.id}:${choice.route}`))
+        .map((choice) => ({
+          value: `${option.id}:${choice.route}`,
+          label: `${inboundTitle(option, option.id)} — ${choice.label} — ${inboundMeta(option)}`,
+        })),
+    );
+  const memberOptions = memberIds.map((id) => ({
     value: id,
     label:
       id < 0
@@ -187,7 +202,9 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     if (!removedRef) return;
     let next = getValues('items');
     const droppedRefs = [removedRef];
-    if (removed.type === 'inbound' || removed.type === 'external') {
+    const wasMember =
+      (removed.type === 'inbound' && removed.route === 0) || removed.type === 'external';
+    if (wasMember) {
       const pruned: SquadItem[] = [];
       for (const item of next) {
         if (item.type === 'route' && item.target === 'key' && item.inboundId === removed.inboundId)
@@ -228,7 +245,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
       template: '',
       remark: t('pages.squads.balancerDefaultName'),
       strategy: 'leastPing',
-      inboundIds: keyIds,
+      inboundIds: memberIds,
       costs: undefined,
     });
   }
@@ -414,11 +431,12 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                   );
                   if (item.type === 'inbound') {
                     const option = optionById.get(item.inboundId);
+                    const choice = keyConfigChoice(t, option, item.inboundId, item.route);
                     return (
                       <div
                         key={field.id}
                         data-row-key={index}
-                        className={`squad-row is-key${dragClass}`}
+                        className={`squad-row is-key is-config${dragClass}`}
                       >
                         {handle}
                         <span className="squad-row-pos bog-num">{index + 1}</span>
@@ -431,18 +449,42 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                             {option ? inboundMeta(option) : t('pages.squads.missingInbound')}
                           </span>
                           {option && (
-                            <Controller
-                              control={control}
-                              name={`items.${index}.configs`}
-                              render={({ field: configsField }) => (
-                                <SquadKeyConfigs
-                                  option={option}
-                                  title={inboundTitle(option, item.inboundId)}
-                                  value={configsField.value ?? []}
-                                  onChange={configsField.onChange}
+                            <div className="squad-key-config">
+                              <Select<number>
+                                size="small"
+                                aria-label={t('pages.squads.config')}
+                                value={item.route}
+                                status={choice.missing ? 'error' : undefined}
+                                options={[
+                                  ...keyConfigChoices(t, option, item.inboundId).map((c) => ({
+                                    value: c.route,
+                                    label: c.label,
+                                    disabled:
+                                      c.route !== item.route &&
+                                      taken.has(`${item.inboundId}:${c.route}`),
+                                  })),
+                                  ...(choice.missing
+                                    ? [{ value: item.route, label: choice.label, disabled: true }]
+                                    : []),
+                                ]}
+                                onChange={(route) =>
+                                  setValue(`items.${index}.route`, route, { shouldDirty: true })
+                                }
+                              />
+                              <FormField name={`items.${index}.remark`} control={control}>
+                                <Input
+                                  aria-label={t('pages.squads.configName')}
+                                  size="small"
+                                  maxLength={64}
+                                  placeholder={choice.defaultName}
                                 />
-                              )}
-                            />
+                              </FormField>
+                            </div>
+                          )}
+                          {choice.missing && option && (
+                            <Text type="danger" className="squad-row-meta">
+                              {t('pages.squads.configMissing')}
+                            </Text>
                           )}
                         </div>
                         {removeButton}
@@ -619,7 +661,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
               </div>
 
               <div className="squad-add-bar">
-                <Select<number>
+                <Select<string>
                   className="squad-add-key"
                   aria-label={t('pages.squads.addKey')}
                   value={null}
@@ -628,6 +670,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                       <PlusOutlined aria-hidden /> {t('pages.squads.addKey')}
                     </span>
                   }
+                  popupMatchSelectWidth={false}
                   options={addableKeys}
                   showSearch={{
                     filterOption: (input, option) =>
@@ -635,9 +678,10 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                         .toLowerCase()
                         .includes(input.toLowerCase()),
                   }}
-                  onChange={(id) =>
-                    append({ type: 'inbound', inboundId: id, template: '', configs: [] })
-                  }
+                  onChange={(value) => {
+                    const [id, route] = value.split(':').map(Number);
+                    append({ type: 'inbound', inboundId: id, route, remark: '', template: '' });
+                  }}
                   notFoundContent={t('pages.squads.noMoreKeys')}
                 />
                 {subFormat === 'json' && (

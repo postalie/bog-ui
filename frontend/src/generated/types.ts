@@ -1550,7 +1550,6 @@ export interface SquadHeader {
 }
 
 export interface SquadItem {
-  configs?: SquadKeyConfig[];
   costs?: Record<number, number>;
   domains?: string[];
   inboundId?: number;
@@ -1559,17 +1558,12 @@ export interface SquadItem {
   outboundTag?: string;
   ref?: string;
   remark?: string;
+  route?: number;
   scope?: string[];
   strategy?: string;
   target?: string;
   template?: string;
   type: string;
-}
-
-export interface SquadKeyConfig {
-  name?: string;
-  off?: boolean;
-  route: number;
 }
 
 export interface SquadPreview {

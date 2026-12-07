@@ -10,7 +10,7 @@ import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import type { Squad } from '@/schemas/squad';
 import { squadSlots } from '@/lib/xray/squadSlots';
 import SquadSection from './SquadSection';
-import { inboundTitle } from './SquadFormDrawer';
+import { squadKeyLabeler } from './squadKeyConfig';
 import { previewFacts } from './squadPreview';
 
 interface SquadPreviewDrawerProps {
@@ -48,11 +48,9 @@ export default function SquadPreviewDrawer({ squad, open, onClose }: SquadPrevie
     staleTime: 0,
   });
 
-  const slots = squadSlots(squad.items, (id) =>
-    inboundTitle(
-      inboundOptions.find((option) => option.id === id),
-      id,
-    ),
+  const slots = squadSlots(
+    squad.items,
+    squadKeyLabeler(t, squad.items, (id) => inboundOptions.find((option) => option.id === id)),
   );
   const templateName = (slot: string) => {
     const index = slots.find((s) => s.ref === slot)?.index;

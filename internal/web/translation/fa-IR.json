@@ -2638,14 +2638,11 @@
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
       "errJsonTemplate": "Client JSON must be a JSON object.",
-      "configs": "کانفیگ‌ها: {shown} از {total}",
-      "configsRenamed": "تغییرنام‌یافته: {count}",
       "configOwn": "کانفیگ اصلی",
-      "configShow": "نمایش {name}",
-      "configName": "نام برای {name}",
-      "configsHelp": "کانفیگ‌های پنهان در اشتراک اعضا نمی‌آیند. نام دلخواه جای نام ورودی را در عنوان کانفیگ می‌گیرد؛ خالی بماند نام پیش‌فرض (خاکستری) می‌ماند.",
-      "configsAllOff": "همه کانفیگ‌ها پنهان‌اند: اعضا این کلید را نمی‌گیرند.",
-      "errConfigName": "نام کانفیگ حداکثر ۶۴ نویسه است."
+      "configName": "نام کانفیگ",
+      "errConfigName": "نام کانفیگ حداکثر ۶۴ نویسه است.",
+      "config": "کانفیگ",
+      "configMissing": "این مسیر UUID از ورودی حذف شده است: کانفیگ دیگری انتخاب کنید یا کلید را حذف کنید."
     }
   },
   "tgbot": {

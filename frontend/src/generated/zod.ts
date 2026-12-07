@@ -1659,7 +1659,6 @@ export const SquadHeaderSchema = z.object({
 export type SquadHeader = z.infer<typeof SquadHeaderSchema>;
 
 export const SquadItemSchema = z.object({
-  configs: z.array(z.lazy(() => SquadKeyConfigSchema)).optional(),
   costs: z.record(z.number().int(), z.number()).optional(),
   domains: z.array(z.string()).optional(),
   inboundId: z.number().int().optional(),
@@ -1668,6 +1667,7 @@ export const SquadItemSchema = z.object({
   outboundTag: z.string().optional(),
   ref: z.string().optional(),
   remark: z.string().optional(),
+  route: z.number().int().optional(),
   scope: z.array(z.string()).optional(),
   strategy: z.string().optional(),
   target: z.string().optional(),
@@ -1675,13 +1675,6 @@ export const SquadItemSchema = z.object({
   type: z.string(),
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
-
-export const SquadKeyConfigSchema = z.object({
-  name: z.string().optional(),
-  off: z.boolean().optional(),
-  route: z.number().int(),
-});
-export type SquadKeyConfig = z.infer<typeof SquadKeyConfigSchema>;
 
 export const SquadPreviewSchema = z.object({
   configs: z.array(z.lazy(() => SquadPreviewConfigSchema)),

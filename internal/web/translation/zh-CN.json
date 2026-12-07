@@ -2638,14 +2638,11 @@
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
       "errJsonTemplate": "Client JSON must be a JSON object.",
-      "configs": "配置：{shown}/{total}",
-      "configsRenamed": "已重命名：{count}",
       "configOwn": "自身配置",
-      "configShow": "显示 {name}",
-      "configName": "{name} 的名称",
-      "configsHelp": "隐藏的配置不会出现在成员的订阅中。自定义名称会替换配置标题中的入站名称；留空则使用灰色显示的默认名称。",
-      "configsAllOff": "所有配置都已隐藏：成员将不会获得此密钥。",
-      "errConfigName": "配置名称最多 64 个字符。"
+      "configName": "配置名称",
+      "errConfigName": "配置名称最多 64 个字符。",
+      "config": "配置",
+      "configMissing": "该 UUID 路由已从入站中删除：请选择其他配置或删除此密钥。"
     }
   },
   "tgbot": {

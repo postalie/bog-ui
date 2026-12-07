@@ -838,8 +838,8 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 	return s.applySquad(subId, inbounds), nil
 }
 
-// applySquad puts a squad member's keys in the squad's order and applies the squad's choice of
-// each key's configs. Only this request's copies change, so every format renders the squad's view.
+// applySquad turns a squad member's inbounds into the squad's lineup: one copy per key, rendering
+// only the config the key picked under its name, in the squad's order. Only this request's copies change.
 func (s *SubService) applySquad(subId string, inbounds []*model.Inbound) []*model.Inbound {
 	var squadId int
 	if err := database.GetDB().Model(&model.ClientRecord{}).Where("sub_id = ?", subId).
@@ -851,71 +851,61 @@ func (s *SubService) applySquad(subId string, inbounds []*model.Inbound) []*mode
 		return inbounds
 	}
 	s.squad = &squad
-	position := make(map[int]int, len(squad.Items))
-	configs := make(map[int][]model.SquadKeyConfig)
-	for i, item := range squad.Items {
-		if item.Type == model.SquadItemInbound {
-			position[item.InboundId] = i + 1
-			configs[item.InboundId] = item.Configs
-		}
-	}
-	shown := inbounds[:0]
+	byID := make(map[int]*model.Inbound, len(inbounds))
 	for _, inbound := range inbounds {
-		if pos, ok := position[inbound.Id]; ok {
-			inbound.SubSortIndex = pos
-		} else {
-			inbound.SubSortIndex = len(squad.Items) + 1
-		}
-		if applySquadKeyConfigs(inbound, configs[inbound.Id]) {
-			shown = append(shown, inbound)
-		}
+		byID[inbound.Id] = inbound
 	}
-	sort.SliceStable(shown, func(i, j int) bool { return shown[i].SubSortIndex < shown[j].SubSortIndex })
-	return shown
-}
-
-// applySquadKeyConfigs hides and renames a key's configs as its squad entry says; false when
-// every config of the key is hidden.
-func applySquadKeyConfigs(inbound *model.Inbound, configs []model.SquadKeyConfig) bool {
-	if len(configs) == 0 {
-		return true
-	}
-	byRoute := make(map[int]model.SquadKeyConfig, len(configs))
-	for _, config := range configs {
-		byRoute[config.Route] = config
-	}
-	own := byRoute[model.SquadKeyOwnConfig]
-	if own.Name != "" {
-		inbound.Remark = own.Name
-	}
-	variants := inbound.RouteVariantList()
-	kept := make([]model.RouteVariant, 0, len(variants))
-	for _, variant := range variants {
-		config := byRoute[variant.Route]
-		if config.Off {
+	lineup := make([]*model.Inbound, 0, len(inbounds))
+	keyed := make(map[int]bool, len(inbounds))
+	for i, item := range squad.Items {
+		inbound, ok := byID[item.InboundId]
+		if item.Type != model.SquadItemInbound || !ok {
 			continue
 		}
-		if config.Name != "" {
-			if inbound.SquadRouteNames == nil {
-				inbound.SquadRouteNames = make(map[int]string)
-			}
-			inbound.SquadRouteNames[variant.Route] = config.Name
-		}
-		kept = append(kept, variant)
-	}
-	if len(kept) != len(variants) {
-		inbound.RouteVariants = ""
-		if raw, err := json.Marshal(kept); err == nil && len(kept) > 0 {
-			inbound.RouteVariants = string(raw)
+		keyed[item.InboundId] = true
+		if config := squadKeyConfig(inbound, item); config != nil {
+			config.SubSortIndex = i + 1
+			lineup = append(lineup, config)
 		}
 	}
-	if own.Off {
-		if len(kept) == 0 {
-			return false
+	for _, inbound := range inbounds {
+		if !keyed[inbound.Id] {
+			inbound.SubSortIndex = len(squad.Items) + 1
+			lineup = append(lineup, inbound)
 		}
-		inbound.SquadHidesOwn = true
 	}
-	return true
+	sort.SliceStable(lineup, func(i, j int) bool { return lineup[i].SubSortIndex < lineup[j].SubSortIndex })
+	return lineup
+}
+
+// squadKeyConfig is a copy of inbound that renders only the config a squad key picked, under the
+// key's name; nil when the picked UUID route no longer exists.
+func squadKeyConfig(inbound *model.Inbound, item model.SquadItem) *model.Inbound {
+	config := *inbound
+	config.SquadSlot = item.SlotRef()
+	if item.Route == 0 {
+		config.RouteVariants = ""
+		if item.Remark != "" {
+			config.Remark = item.Remark
+		}
+		return &config
+	}
+	for _, variant := range inbound.RouteVariantList() {
+		if variant.Route != item.Route {
+			continue
+		}
+		raw, err := json.Marshal([]model.RouteVariant{variant})
+		if err != nil {
+			return nil
+		}
+		config.RouteVariants = string(raw)
+		config.SquadHidesOwn = true
+		if item.Remark != "" {
+			config.SquadRouteNames = map[int]string{variant.Route: item.Remark}
+		}
+		return &config
+	}
+	return nil
 }
 
 // squadSubFormat is what a squad member's subscription link returns; "" outside a squad.

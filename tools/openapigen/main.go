@@ -50,7 +50,6 @@ func run(root, outDir string) error {
 				"SquadHeader",
 				"SquadTemplate",
 				"SquadItem",
-				"SquadKeyConfig",
 				"ClientTrafficWindow",
 				"ClientChangeLog",
 			),
