@@ -3,6 +3,7 @@ import { Alert, Button, Card, Col, Empty, Input, Row, Select, Space, Typography 
 import { DeleteOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useController, useFormContext, useWatch } from 'react-hook-form';
 
+import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useOutboundTagGroups } from '@/api/queries/useOutboundTags';
 import type { DBInbound } from '@/models/dbinbound';
 import type { InboundFormValues } from '@/schemas/forms/inbound-form';
@@ -43,6 +44,7 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
   const nodeId = (useWatch({ control, name: 'nodeId' }) ?? null) as number | null;
   const selfTag = (useWatch({ control, name: 'tag' }) ?? '') as string;
   const { data: groups } = useOutboundTagGroups();
+  const { nodes } = useNodesQuery();
   const variants = parseRouteVariants(field.value);
   const onNode = nodeId != null;
 
@@ -61,6 +63,14 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
     )
     .map((ib) => ({ value: ib.tag, label: ib.remark ? `${ib.remark} (${ib.tag})` : ib.tag }));
 
+  // The server's name and address tell the admin where a bridged variant will exit.
+  const serverLabel = (id: number | null) => {
+    if (id == null) return t('bog.routeVariants.bridgePanel');
+    const node = nodes.find((n) => n.id === id);
+    const name = node?.name || t('bog.routeVariants.bridgeNode', { id });
+    return node?.address ? `${name} · ${node.address}` : name;
+  };
+
   const bridgeOptions = dbInbounds
     .filter(
       (ib) =>
@@ -71,11 +81,7 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
     )
     .map((ib) => ({
       value: String(ib.id),
-      label: `${ib.remark || ib.tag} (${ib.tag}) · ${
-        ib.nodeId == null
-          ? t('bog.routeVariants.bridgePanel')
-          : t('bog.routeVariants.bridgeNode', { id: ib.nodeId })
-      }`,
+      label: `${ib.remark || ib.tag} (${ib.tag}) · ${serverLabel(ib.nodeId ?? null)}`,
     }));
 
   const tagOptions = (kind: RouteTargetKind, current: string) => {
@@ -214,6 +220,14 @@ export default function RouteVariantsTab({ dbInbounds, selfId }: RouteVariantsTa
                     )}
                   </Col>
                 </Row>
+                {kind === 'inbound' && (
+                  <Typography.Paragraph
+                    type="secondary"
+                    style={{ fontSize: 12, margin: '6px 0 0' }}
+                  >
+                    {t('bog.routeVariants.inboundNote')}
+                  </Typography.Paragraph>
+                )}
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t('bog.routeVariants.group', { group })}
                 </Typography.Text>
