@@ -458,6 +458,16 @@ export interface AttachSelectionResult {
   skipped: number;
 }
 
+export interface Binding {
+  address: string;
+  appliedAt: number;
+  certificate: PublicCertificate;
+  mode: string;
+  port: number;
+  sni: string;
+  status: string;
+}
+
 export interface Blocker {
   code: BlockerCode;
   detail?: string;
@@ -705,7 +715,9 @@ export interface DeploymentJob {
   error?: string;
   id: string;
   keyFile?: string;
+  phase?: string;
   status: string;
+  tlsPinning?: PinningState | null;
 }
 
 export interface DeploymentOptions {
@@ -1267,6 +1279,69 @@ export interface PeerActivity {
   up: number;
 }
 
+export interface PinningDraftRequest {
+  clientStats: ClientTraffic[];
+  disableFlow: boolean;
+  down: number;
+  enable: boolean;
+  excludeFromSub: boolean;
+  expiryTime: number;
+  fallbackParent?: FallbackParentInfo | null;
+  id: number;
+  lastTrafficResetTime: number;
+  listen: string;
+  nodeId?: number | null;
+  originNodeGuid?: string;
+  port: number;
+  preserveClientTraffic?: boolean | null;
+  protocol: Protocol;
+  remark: string;
+  request: PinningRequest;
+  routeVariants: string;
+  settings: unknown;
+  shareAddr: string;
+  shareAddrStrategy: string;
+  sniffing: unknown;
+  sourceAccessPolicy?: string | null;
+  streamSettings: unknown;
+  subFinalMask: string;
+  subMux: string;
+  subSockopt: string;
+  subSortIndex: number;
+  tag: string;
+  total: number;
+  trafficReset: string;
+  trafficResetDay: number;
+  up: number;
+}
+
+export interface PinningRequest {
+  address: string;
+  days: number;
+  mode: string;
+  name: string;
+  port: number;
+  renew: boolean;
+  revision: string;
+  sni: string;
+}
+
+export interface PinningState {
+  address: string;
+  certificate?: PublicCertificate | null;
+  conflicts: string[];
+  days: number;
+  inboundId: number;
+  mode: string;
+  name: string;
+  nodeId: number;
+  port: number;
+  revision: string;
+  sni: string;
+  status: string;
+  tag: string;
+}
+
 export interface ProbeResultUI {
   cpuPct: number;
   error: string;
@@ -1279,6 +1354,18 @@ export interface ProbeResultUI {
   xrayError: string;
   xrayState: string;
   xrayVersion: string;
+}
+
+export interface PublicCertificate {
+  certFile: string;
+  id: string;
+  keyFile: string;
+  name: string;
+  notAfter: number;
+  notBefore: number;
+  sha256: string;
+  type: string;
+  version: number;
 }
 
 export interface Readiness {

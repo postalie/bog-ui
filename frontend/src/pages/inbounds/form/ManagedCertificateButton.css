@@ -1,0 +1,33 @@
+.inbound-managed-certificate-button.ant-btn {
+  max-inline-size: 100%;
+  min-block-size: var(--ant-control-height, 32px);
+  block-size: auto;
+  padding-block: 6px;
+  white-space: normal;
+}
+
+.inbound-managed-certificate-button.ant-btn > span:not(.ant-btn-icon) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.inbound-certificate-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.inbound-certificate-actions > .ant-btn {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--ant-control-height, 32px);
+  block-size: auto;
+  padding-block: 6px;
+  white-space: normal;
+}
+
+.inbound-certificate-actions > .ant-btn > span:not(.ant-btn-icon) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

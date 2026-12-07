@@ -72,14 +72,18 @@ func subCheckDoc(raw json.RawMessage, index int) (string, string) {
 	if remark == "" {
 		remark = fmt.Sprintf("config %d", index+1)
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", "127.0.0.1:0")
 	if err != nil {
 		return remark, "FAIL " + err.Error()
 	}
 	port := listener.Addr().(*net.TCPAddr).Port
 	listener.Close()
-	cfg["inbounds"] = []any{map[string]any{"listen": "127.0.0.1", "port": port, "protocol": "socks", "settings": map[string]any{"udp": true}, "tag": "mixed",
-		"sniffing": map[string]any{"enabled": true, "destOverride": []string{"http", "tls"}}}}
+	cfg["inbounds"] = []any{map[string]any{
+		"listen": "127.0.0.1", "port": port, "protocol": "socks", "settings": map[string]any{"udp": true}, "tag": "mixed",
+		"sniffing": map[string]any{"enabled": true, "destOverride": []string{"http", "tls"}},
+	}}
 	cfg["log"] = map[string]any{"loglevel": "info"}
 	file, err := os.CreateTemp("", "x-ui-subcheck-*.json")
 	if err != nil {
@@ -93,8 +97,6 @@ func subCheckDoc(raw json.RawMessage, index int) (string, string) {
 	file.Close()
 
 	var output bytes.Buffer
-	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, xray.GetBinaryPath(), "run", "-c", file.Name())
 	cmd.Stdout, cmd.Stderr = &output, &output
 	if err := cmd.Start(); err != nil {
@@ -102,7 +104,7 @@ func subCheckDoc(raw json.RawMessage, index int) (string, string) {
 	}
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 	for start := time.Now(); time.Since(start) < 5*time.Second; time.Sleep(100 * time.Millisecond) {
-		if conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 200*time.Millisecond); err == nil {
+		if conn, err := (&net.Dialer{Timeout: 200 * time.Millisecond}).DialContext(ctx, "tcp", fmt.Sprintf("127.0.0.1:%d", port)); err == nil {
 			conn.Close()
 			break
 		}
@@ -113,7 +115,11 @@ func subCheckDoc(raw json.RawMessage, index int) (string, string) {
 	ok := true
 	for _, target := range subCheckTargets {
 		started := time.Now()
-		resp, err := client.Get(target)
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+		if err != nil {
+			return remark, "FAIL " + err.Error()
+		}
+		resp, err := client.Do(request)
 		if err != nil {
 			ok = false
 			results = append(results, fmt.Sprintf("%s: %v", target, err))

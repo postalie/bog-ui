@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -109,6 +109,7 @@ export default function HostFormModal({
   save,
   onOpenChange,
 }: HostFormModalProps) {
+  const uid = useId();
   const { t } = useTranslation();
   const { isMobile } = useMediaQuery();
   const methods = useForm<FormShape>({ defaultValues: defaultsFor(host) });
@@ -123,6 +124,10 @@ export default function HostFormModal({
   );
 
   const hostSni = watchedSnis?.[0] ?? '';
+  const pins = useWatch({ control: methods.control, name: 'pinnedPeerCertSha256' }) ?? [];
+  const [pinSource, setPinSource] = useState(
+    host?.pinnedPeerCertSha256?.length ? 'manual' : 'inherit',
+  );
   const hostEchConfig = useWatch({ control: methods.control, name: 'echConfigList' }) ?? '';
   const showTls = security === 'tls' || security === 'reality' || security === 'same';
   const showTlsExtras = security === 'tls' || security === 'same';
@@ -138,6 +143,7 @@ export default function HostFormModal({
     setSyncedHost(openHost);
     if (open) {
       methods.reset(defaultsFor(host));
+      setPinSource(host?.pinnedPeerCertSha256?.length ? 'manual' : 'inherit');
       setLoading(false);
     }
   }
@@ -443,8 +449,28 @@ export default function HostFormModal({
                             placeholder={t('pages.inbounds.form.autoOption')}
                           />
                         </FormField>
+                        <Form.Item
+                          htmlFor={`${uid}-pin-source`}
+                          label={t('bog.tlsPinning.pinSource')}
+                          extra={t('bog.tlsPinning.inheritHint')}
+                        >
+                          <Select
+                            id={`${uid}-pin-source`}
+                            value={pins.length > 0 ? 'manual' : pinSource}
+                            onChange={(value) => {
+                              setPinSource(value);
+                              if (value === 'inherit')
+                                methods.setValue('pinnedPeerCertSha256', [], { shouldDirty: true });
+                            }}
+                            options={['inherit', 'manual'].map((value) => ({
+                              value,
+                              label: t(`bog.tlsPinning.${value}`),
+                            }))}
+                          />
+                        </Form.Item>
                         <FormField name="pinnedPeerCertSha256" label={t('pages.hosts.fields.pins')}>
                           <Select
+                            disabled={pinSource === 'inherit' && pins.length === 0}
                             mode="tags"
                             tagRender={selectTagRender}
                             allowClear

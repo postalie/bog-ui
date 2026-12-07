@@ -107,6 +107,7 @@ import ManagedCertificateButton from './ManagedCertificateButton';
 import BehindRouterField from './BehindRouterField';
 import SourceAccessTab from './SourceAccessTab';
 import RouteVariantsTab from './RouteVariantsTab';
+import TlsPinningWizard from './TlsPinningWizard';
 
 import type { DBInbound } from '@/models/dbinbound';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
@@ -287,6 +288,7 @@ export default function InboundFormModal({
   const [activeTab, setActiveTab] = useState('basic');
   const {
     fallbacks,
+    dirty: fallbacksDirty,
     hasStoredFallbacks,
     fallbacksLoaded,
     fallbackChildOptions,
@@ -617,8 +619,9 @@ export default function InboundFormModal({
 
   useEffect(() => {
     if (!open) return;
-    if (wTag === lastWrittenTagRef.current) return;
-    autoTagRef.current = isAutoInboundTag(wTag, currentTagInput());
+    const currentTag = (getV('tag') ?? '') as string;
+    if (wTag !== currentTag || currentTag === lastWrittenTagRef.current) return;
+    autoTagRef.current = isAutoInboundTag(currentTag, currentTagInput());
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [open, wTag]);
 
@@ -1279,6 +1282,33 @@ export default function InboundFormModal({
         </Radio.Group>
       </Form.Item>
 
+      {security === 'tls' && (
+        <TlsPinningWizard
+          defaultAddress={routerAddress}
+          inboundId={mode === 'edit' ? (dbInbound?.id ?? null) : savedInboundId.current}
+          dirty={methods.formState.isDirty || subscriptionDomain.dirty || fallbacksDirty}
+          saving={saving}
+          getDraft={
+            mode === 'add'
+              ? () => {
+                  if (subscriptionDomain.dirty || fallbacks.length > 0)
+                    throw new Error(t('bog.tlsPinning.otherDraft'));
+                  return formValuesToWirePayload(methods.getValues(), { omitClients: true });
+                }
+              : undefined
+          }
+          onApplied={async (state) => {
+            savedInboundId.current = state.inboundId;
+            const response = await HttpUtil.get<DBInbound>(
+              `/panel/api/inbounds/get/${state.inboundId}`,
+            );
+            if (!response.success || !response.obj)
+              throw new Error(response.msg || t('somethingWentWrong'));
+            methods.reset(withoutClients(rawInboundToFormValues(response.obj)));
+            onSaved();
+          }}
+        />
+      )}
       {security === 'tls' && (
         <TlsForm
           saving={saving}

@@ -10,15 +10,47 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/tlspin"
 )
 
 type DeploymentJob struct {
-	ID        string `json:"id"`
-	Status    string `json:"status"`
-	Error     string `json:"error,omitempty"`
-	CertFile  string `json:"certFile,omitempty"`
-	KeyFile   string `json:"keyFile,omitempty"`
-	CreatedAt int64  `json:"createdAt"`
+	ID         string               `json:"id"`
+	Status     string               `json:"status"`
+	Phase      string               `json:"phase,omitempty"`
+	TLSPinning *tlspin.PinningState `json:"tlsPinning,omitempty"`
+	Error      string               `json:"error,omitempty"`
+	CertFile   string               `json:"certFile,omitempty"`
+	KeyFile    string               `json:"keyFile,omitempty"`
+	CreatedAt  int64                `json:"createdAt"`
+}
+
+type deploymentJobContextKey struct{}
+
+func ReportDeploymentPinningResult(ctx context.Context, state tlspin.PinningState) {
+	id, _ := ctx.Value(deploymentJobContextKey{}).(string)
+	if id == "" {
+		return
+	}
+	deploymentJobs.Lock()
+	defer deploymentJobs.Unlock()
+	if job, ok := deploymentJobs.items[id]; ok && job.Status == "running" {
+		job.TLSPinning = &state
+		deploymentJobs.items[id] = job
+	}
+}
+
+func ReportDeploymentPhase(ctx context.Context, phase string) {
+	id, _ := ctx.Value(deploymentJobContextKey{}).(string)
+	if id == "" {
+		return
+	}
+	deploymentJobs.Lock()
+	defer deploymentJobs.Unlock()
+	if job, ok := deploymentJobs.items[id]; ok && job.Status == "running" {
+		job.Phase = phase
+		deploymentJobs.items[id] = job
+	}
 }
 
 var deploymentJobs = struct {
@@ -44,6 +76,7 @@ func StartDeploymentJob(run func(context.Context) (string, string, error)) (Depl
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
 		defer cancel()
+		ctx = context.WithValue(ctx, deploymentJobContextKey{}, job.ID)
 		cert, key, err := run(ctx)
 		deploymentJobs.Lock()
 		defer deploymentJobs.Unlock()

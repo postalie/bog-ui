@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { UTLS_FINGERPRINT_VALUES } from '@/schemas/primitives/options';
 import { SockoptStreamSettingsSchema } from '@/schemas/protocols/stream/sockopt';
+import { BindingSchema } from '@/generated/zod';
 
 export const TlsVersionSchema = z.enum(['1.0', '1.1', '1.2', '1.3']);
 export type TlsVersion = z.infer<typeof TlsVersionSchema>;
@@ -67,6 +68,7 @@ export function tlsCertUsesFiles(cert: {
 }
 
 export const TlsClientSettingsSchema = z.object({
+  managedTlsPinning: BindingSchema.optional(),
   // '' = None. Hysteria rejects uTLS fingerprints, and a chrome default
   // silently flipped the form's None back to chrome on every save.
   fingerprint: TlsFingerprintSchema.default(''),

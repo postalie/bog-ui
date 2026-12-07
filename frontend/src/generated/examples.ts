@@ -467,6 +467,25 @@ export const EXAMPLES: Record<string, unknown> = {
     "errors": 0,
     "skipped": 0
   },
+  "Binding": {
+    "address": "",
+    "appliedAt": 0,
+    "certificate": {
+      "certFile": "",
+      "id": "",
+      "keyFile": "",
+      "name": "",
+      "notAfter": 0,
+      "notBefore": 0,
+      "sha256": "",
+      "type": "",
+      "version": 0
+    },
+    "mode": "",
+    "port": 0,
+    "sni": "",
+    "status": ""
+  },
   "Blocker": {
     "code": "tools",
     "detail": "awg"
@@ -804,7 +823,9 @@ export const EXAMPLES: Record<string, unknown> = {
     "error": "",
     "id": "",
     "keyFile": "",
-    "status": ""
+    "phase": "",
+    "status": "",
+    "tlsPinning": null
   },
   "DeploymentOptions": {
     "email": "",
@@ -1443,6 +1464,97 @@ export const EXAMPLES: Record<string, unknown> = {
     "tag": "inbound-51820",
     "up": 1048576
   },
+  "PinningDraftRequest": {
+    "clientStats": [
+      {
+        "down": 2097152,
+        "email": "user1",
+        "enable": true,
+        "expiryTime": 1735689600000,
+        "id": 14825,
+        "inboundId": 1,
+        "lastOnline": 1735680000000,
+        "lastSubFetch": 1735680000000,
+        "reset": 0,
+        "resetCount": 0,
+        "resetDay": 0,
+        "resetMax": 0,
+        "resetWeekday": 0,
+        "subId": "i7tvdpeffi0hvvf1",
+        "total": 10737418240,
+        "up": 1048576,
+        "uuid": "e18c9a96-71bf-48d4-933f-8b9a46d4290c"
+      }
+    ],
+    "disableFlow": false,
+    "down": 0,
+    "enable": true,
+    "excludeFromSub": false,
+    "expiryTime": 0,
+    "fallbackParent": null,
+    "id": 1,
+    "lastTrafficResetTime": 0,
+    "listen": "",
+    "nodeId": null,
+    "originNodeGuid": "",
+    "port": 443,
+    "preserveClientTraffic": null,
+    "protocol": "vless",
+    "remark": "VLESS-443",
+    "request": {
+      "address": "",
+      "days": 0,
+      "mode": "",
+      "name": "",
+      "port": 0,
+      "renew": false,
+      "revision": "",
+      "sni": ""
+    },
+    "routeVariants": "",
+    "settings": null,
+    "shareAddr": "",
+    "shareAddrStrategy": "node",
+    "sniffing": null,
+    "sourceAccessPolicy": null,
+    "streamSettings": null,
+    "subFinalMask": "",
+    "subMux": "",
+    "subSockopt": "",
+    "subSortIndex": 1,
+    "tag": "in-443-tcp",
+    "total": 0,
+    "trafficReset": "never",
+    "trafficResetDay": 1,
+    "up": 0
+  },
+  "PinningRequest": {
+    "address": "",
+    "days": 0,
+    "mode": "",
+    "name": "",
+    "port": 0,
+    "renew": false,
+    "revision": "",
+    "sni": ""
+  },
+  "PinningState": {
+    "address": "",
+    "certificate": null,
+    "conflicts": [
+      ""
+    ],
+    "days": 0,
+    "inboundId": 0,
+    "mode": "",
+    "name": "",
+    "nodeId": 0,
+    "port": 0,
+    "revision": "",
+    "sni": "",
+    "status": "",
+    "tag": ""
+  },
   "ProbeResultUI": {
     "cpuPct": 12.5,
     "error": "",
@@ -1457,6 +1569,17 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayError": "",
     "xrayState": "",
     "xrayVersion": "25.10.31"
+  },
+  "PublicCertificate": {
+    "certFile": "",
+    "id": "",
+    "keyFile": "",
+    "name": "",
+    "notAfter": 0,
+    "notBefore": 0,
+    "sha256": "",
+    "type": "",
+    "version": 0
   },
   "Readiness": {
     "blockers": [

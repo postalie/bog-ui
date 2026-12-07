@@ -2,7 +2,11 @@ import { HttpUtil } from '@/utils';
 import { DeploymentJobSchema } from '@/generated/zod';
 import type { DeploymentJob } from '@/generated/types';
 
-export async function runDeploymentJob(path: string, payload: unknown): Promise<DeploymentJob> {
+export async function runDeploymentJob(
+  path: string,
+  payload: unknown,
+  onProgress?: (job: DeploymentJob) => void,
+): Promise<DeploymentJob> {
   // The deployment handlers bind JSON; HttpUtil sends a form unless told otherwise.
   const started = await HttpUtil.post(path, payload, {
     silent: true,
@@ -10,6 +14,7 @@ export async function runDeploymentJob(path: string, payload: unknown): Promise<
   });
   if (!started.success) throw new Error(started.msg || 'Request failed');
   let job = DeploymentJobSchema.parse(started.obj);
+  onProgress?.(job);
   const deadline = Date.now() + 13 * 60 * 1000;
   while (job.status === 'running') {
     if (Date.now() > deadline)
@@ -21,6 +26,7 @@ export async function runDeploymentJob(path: string, payload: unknown): Promise<
     );
     if (!response.success) throw new Error(response.msg || 'Unable to read operation status');
     job = DeploymentJobSchema.parse(response.obj);
+    onProgress?.(job);
   }
   if (job.status !== 'done') throw new Error(job.error || 'Operation failed');
   return job;

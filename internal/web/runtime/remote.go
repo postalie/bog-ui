@@ -935,6 +935,7 @@ func (r *Remote) PanelUpdateStatus(ctx context.Context, runId string) (*PanelUpd
 
 // nodeCertificateJob is the node's certificate job as its /server/deployment/jobs/:id reports it.
 type nodeCertificateJob struct {
+	Phase    string `json:"phase"`
 	ID       string `json:"id"`
 	Status   string `json:"status"`
 	Error    string `json:"error"`

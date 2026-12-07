@@ -1906,6 +1906,42 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Binding": {
+    "properties": {
+      "address": {
+        "type": "string"
+      },
+      "appliedAt": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "certificate": {
+        "$ref": "#/components/schemas/PublicCertificate"
+      },
+      "mode": {
+        "type": "string"
+      },
+      "port": {
+        "type": "integer"
+      },
+      "sni": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "address",
+      "appliedAt",
+      "certificate",
+      "mode",
+      "port",
+      "sni",
+      "status"
+    ],
+    "type": "object"
+  },
   "Blocker": {
     "description": "Blocker is one unmet requirement.",
     "properties": {
@@ -3052,8 +3088,19 @@ export const SCHEMAS: Record<string, unknown> = {
       "keyFile": {
         "type": "string"
       },
+      "phase": {
+        "type": "string"
+      },
       "status": {
         "type": "string"
+      },
+      "tlsPinning": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PinningState"
+          }
+        ],
+        "nullable": true
       }
     },
     "required": [
@@ -5614,6 +5661,316 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "PinningDraftRequest": {
+    "properties": {
+      "clientStats": {
+        "description": "Client traffic statistics",
+        "items": {
+          "$ref": "#/components/schemas/ClientTraffic"
+        },
+        "type": "array"
+      },
+      "disableFlow": {
+        "example": false,
+        "type": "boolean"
+      },
+      "down": {
+        "description": "Download traffic in bytes",
+        "format": "int64",
+        "type": "integer"
+      },
+      "enable": {
+        "description": "Whether the inbound is enabled",
+        "example": true,
+        "type": "boolean"
+      },
+      "excludeFromSub": {
+        "description": "Whether to omit this inbound from subscription output while keeping it operational",
+        "example": false,
+        "type": "boolean"
+      },
+      "expiryTime": {
+        "description": "Expiration timestamp",
+        "format": "int64",
+        "type": "integer"
+      },
+      "fallbackParent": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FallbackParentInfo"
+          }
+        ],
+        "description": "FallbackParent is populated by the API layer when this inbound is\nattached as a fallback child of a VLESS/Trojan TCP-TLS master.\nThe frontend uses it to rewrite client-share links so they advertise\nthe master's externally reachable endpoint instead of the child's\nloopback listen. Not persisted.",
+        "nullable": true
+      },
+      "id": {
+        "description": "Unique identifier",
+        "example": 1,
+        "type": "integer"
+      },
+      "lastTrafficResetTime": {
+        "description": "Last traffic reset timestamp",
+        "format": "int64",
+        "type": "integer"
+      },
+      "listen": {
+        "description": "Xray configuration fields",
+        "type": "string"
+      },
+      "nodeId": {
+        "nullable": true,
+        "type": "integer"
+      },
+      "originNodeGuid": {
+        "description": "OriginNodeGuid is the panelGuid of the node that physically hosts this\ninbound, propagated up across hops (#4983). Empty for an inbound that\nlives on this panel's own xray; set to the originating node's GUID when\nthe inbound was synced from a node (kept as-is across further hops). Lets\nthe master attribute a deeply nested inbound to the real node instead of\nthe intermediate one it was fetched through.",
+        "type": "string"
+      },
+      "port": {
+        "example": 443,
+        "maximum": 65535,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "preserveClientTraffic": {
+        "description": "Older snapshots omit this field.\nKeep client usage during scheduled inbound resets",
+        "nullable": true,
+        "type": "boolean"
+      },
+      "protocol": {
+        "enum": [
+          "vmess",
+          "vless",
+          "trojan",
+          "shadowsocks",
+          "wireguard",
+          "hysteria",
+          "http",
+          "mixed",
+          "tunnel",
+          "tun",
+          "mtproto",
+          "amneziawg",
+          "tuic",
+          "masque"
+        ],
+        "example": "vless",
+        "type": "string"
+      },
+      "remark": {
+        "description": "Human-readable remark",
+        "example": "VLESS-443",
+        "type": "string"
+      },
+      "request": {
+        "$ref": "#/components/schemas/PinningRequest"
+      },
+      "routeVariants": {
+        "description": "JSON array of RouteVariant ('' = none): panel data turned into routing rules, never inbound settings.",
+        "type": "string"
+      },
+      "settings": {},
+      "shareAddr": {
+        "type": "string"
+      },
+      "shareAddrStrategy": {
+        "enum": [
+          "node",
+          "listen",
+          "custom"
+        ],
+        "type": "string"
+      },
+      "sniffing": {},
+      "sourceAccessPolicy": {
+        "nullable": true,
+        "type": "string"
+      },
+      "streamSettings": {},
+      "subFinalMask": {
+        "type": "string"
+      },
+      "subMux": {
+        "description": "Client-side extras rendered only into JSON subscription configs, never into the server's Xray config.\nEach is a JSON object string ('' = inherit): outbound mux, streamSettings.sockopt, streamSettings.finalmask.",
+        "type": "string"
+      },
+      "subSockopt": {
+        "type": "string"
+      },
+      "subSortIndex": {
+        "description": "Sort order of this inbound's links in subscription output only (lower first; negatives allowed; 0/omitted → 1; ties by id)",
+        "example": 1,
+        "type": "integer"
+      },
+      "tag": {
+        "example": "in-443-tcp",
+        "type": "string"
+      },
+      "total": {
+        "description": "Total traffic limit in bytes",
+        "format": "int64",
+        "type": "integer"
+      },
+      "trafficReset": {
+        "description": "Traffic reset schedule",
+        "enum": [
+          "never",
+          "hourly",
+          "daily",
+          "weekly",
+          "monthly"
+        ],
+        "type": "string"
+      },
+      "trafficResetDay": {
+        "description": "Day of month for monthly traffic resets",
+        "example": 1,
+        "maximum": 31,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "up": {
+        "description": "Upload traffic in bytes",
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "clientStats",
+      "disableFlow",
+      "down",
+      "enable",
+      "excludeFromSub",
+      "expiryTime",
+      "id",
+      "lastTrafficResetTime",
+      "listen",
+      "port",
+      "protocol",
+      "remark",
+      "request",
+      "routeVariants",
+      "settings",
+      "shareAddr",
+      "shareAddrStrategy",
+      "sniffing",
+      "streamSettings",
+      "subFinalMask",
+      "subMux",
+      "subSockopt",
+      "subSortIndex",
+      "tag",
+      "total",
+      "trafficReset",
+      "trafficResetDay",
+      "up"
+    ],
+    "type": "object"
+  },
+  "PinningRequest": {
+    "properties": {
+      "address": {
+        "type": "string"
+      },
+      "days": {
+        "type": "integer"
+      },
+      "mode": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "port": {
+        "type": "integer"
+      },
+      "renew": {
+        "type": "boolean"
+      },
+      "revision": {
+        "type": "string"
+      },
+      "sni": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "address",
+      "days",
+      "mode",
+      "name",
+      "port",
+      "renew",
+      "revision",
+      "sni"
+    ],
+    "type": "object"
+  },
+  "PinningState": {
+    "properties": {
+      "address": {
+        "type": "string"
+      },
+      "certificate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PublicCertificate"
+          }
+        ],
+        "nullable": true
+      },
+      "conflicts": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "days": {
+        "type": "integer"
+      },
+      "inboundId": {
+        "type": "integer"
+      },
+      "mode": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "nodeId": {
+        "type": "integer"
+      },
+      "port": {
+        "type": "integer"
+      },
+      "revision": {
+        "type": "string"
+      },
+      "sni": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "tag": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "address",
+      "conflicts",
+      "days",
+      "inboundId",
+      "mode",
+      "name",
+      "nodeId",
+      "port",
+      "revision",
+      "sni",
+      "status",
+      "tag"
+    ],
+    "type": "object"
+  },
   "ProbeResultUI": {
     "properties": {
       "cpuPct": {
@@ -5673,6 +6030,51 @@ export const SCHEMAS: Record<string, unknown> = {
       "xrayError",
       "xrayState",
       "xrayVersion"
+    ],
+    "type": "object"
+  },
+  "PublicCertificate": {
+    "properties": {
+      "certFile": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "keyFile": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "notAfter": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "notBefore": {
+        "format": "int64",
+        "type": "integer"
+      },
+      "sha256": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "version": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "certFile",
+      "id",
+      "keyFile",
+      "name",
+      "notAfter",
+      "notBefore",
+      "sha256",
+      "type",
+      "version"
     ],
     "type": "object"
   },

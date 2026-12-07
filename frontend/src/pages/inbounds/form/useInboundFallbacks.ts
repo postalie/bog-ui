@@ -10,6 +10,9 @@ import { coerceInboundJsonField, type DBInbound } from '@/models/dbinbound';
 export function useInboundFallbacks(dbInbound: DBInbound | null, dbInbounds: DBInbound[]) {
   const fallbackKeyRef = useRef(0);
   const [fallbacks, setFallbacks] = useState<FallbackRow[]>([]);
+  const [initialFallbacks, setInitialFallbacks] = useState('[]');
+  const fallbackSnapshot = (rows: FallbackRow[]) =>
+    JSON.stringify(rows.map(({ rowKey: _rowKey, ...row }) => row));
   const [hasStoredFallbacks, setHasStoredFallbacks] = useState(false);
   const [fallbacksLoaded, setFallbacksLoaded] = useState(false);
 
@@ -26,6 +29,7 @@ export function useInboundFallbacks(dbInbound: DBInbound | null, dbInbounds: DBI
     if (!masterId) {
       setFallbacksLoaded(true);
       setFallbacks([]);
+      setInitialFallbacks('[]');
       return;
     }
     const msg = await HttpUtil.get(`/panel/api/inbounds/${masterId}/fallbacks`);
@@ -35,26 +39,26 @@ export function useInboundFallbacks(dbInbound: DBInbound | null, dbInbounds: DBI
     }
     setFallbacksLoaded(true);
     setHasStoredFallbacks(msg.obj.length > 0);
-    setFallbacks(
-      (
-        msg.obj as {
-          childId: number;
-          name?: string;
-          alpn?: string;
-          path?: string;
-          dest?: string;
-          xver?: number;
-        }[]
-      ).map((r) => ({
-        rowKey: `fb-${++fallbackKeyRef.current}`,
-        childId: r.childId && r.childId > 0 ? r.childId : null,
-        name: r.name || '',
-        alpn: r.alpn || '',
-        path: r.path || '',
-        dest: r.dest || '',
-        xver: r.xver || 0,
-      })),
-    );
+    const loaded = (
+      msg.obj as {
+        childId: number;
+        name?: string;
+        alpn?: string;
+        path?: string;
+        dest?: string;
+        xver?: number;
+      }[]
+    ).map((r) => ({
+      rowKey: `fb-${++fallbackKeyRef.current}`,
+      childId: r.childId && r.childId > 0 ? r.childId : null,
+      name: r.name || '',
+      alpn: r.alpn || '',
+      path: r.path || '',
+      dest: r.dest || '',
+      xver: r.xver || 0,
+    }));
+    setFallbacks(loaded);
+    setInitialFallbacks(fallbackSnapshot(loaded));
   };
 
   const saveFallbacks = async (masterId: number) => {
@@ -75,7 +79,10 @@ export function useInboundFallbacks(dbInbound: DBInbound | null, dbInbounds: DBI
     const msg = await HttpUtil.post(`/panel/api/inbounds/${masterId}/fallbacks`, payload, {
       headers: { 'Content-Type': 'application/json' },
     });
-    if (msg?.success) setHasStoredFallbacks(payload.fallbacks.length > 0);
+    if (msg?.success) {
+      setHasStoredFallbacks(payload.fallbacks.length > 0);
+      setInitialFallbacks(fallbackSnapshot(fallbacks));
+    }
     return !!msg?.success;
   };
 
@@ -189,6 +196,7 @@ export function useInboundFallbacks(dbInbound: DBInbound | null, dbInbounds: DBI
 
   return {
     fallbacks,
+    dirty: fallbackSnapshot(fallbacks) !== initialFallbacks,
     hasStoredFallbacks,
     fallbacksLoaded,
     fallbackChildOptions,

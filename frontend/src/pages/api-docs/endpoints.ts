@@ -383,6 +383,31 @@ export const sections: readonly Section[] = [
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Inbound ID.' }],
       },
       {
+        method: 'GET',
+        path: '/panel/api/inbounds/:id/tls-pinning',
+        summary:
+          'Inspect managed leaf certificate pinning on the inbound’s physical node. Does not create or renew certificates.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
+        responseSchema: 'PinningState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/tls-pinning',
+        summary:
+          'Create a new inbound with a node-local managed leaf certificate. Accepts no users and generates no client credentials. Returns a deployment job whose tlsPinning result identifies the created inbound. Enabled listeners are checked through the external TLS endpoint; authenticated transport remains unverified until an existing user is attached and the normal apply operation verifies it.',
+        requestSchema: { $ref: '#/components/schemas/PinningDraftRequest' },
+        responseSchema: 'DeploymentJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/inbounds/:id/tls-pinning',
+        summary:
+          'Start a managed leaf certificate apply or explicit renewal. Returns a deployment job; poll /server/deployment/jobs/:id, then read the inbound’s TLS pinning state. Requires an enabled saved inbound and an existing active client. Refuses Host/ECH/nginx conflicts and external TLS termination. Validates the actual external endpoint and authenticated transport; failed applies attempt rollback.',
+        params: [{ name: 'id', in: 'path', type: 'integer', desc: 'Inbound ID.' }],
+        requestSchema: { $ref: '#/components/schemas/PinningRequest' },
+        responseSchema: 'DeploymentJob',
+      },
+      {
         method: 'POST',
         path: '/panel/api/inbounds/add',
         summary:
