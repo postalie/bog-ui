@@ -958,6 +958,7 @@ export interface InboundOption {
   port: number;
   protocol: string;
   remark: string;
+  routeVariants?: InboundRouteOption[];
   security?: string;
   shareAddr?: string;
   shareAddrStrategy?: string;
@@ -968,6 +969,11 @@ export interface InboundOption {
   wgDns?: string;
   wgMtu?: number;
   wgPublicKey?: string;
+}
+
+export interface InboundRouteOption {
+  name: string;
+  route: number;
 }
 
 export interface InboundTrafficSummary {
@@ -1544,6 +1550,7 @@ export interface SquadHeader {
 }
 
 export interface SquadItem {
+  configs?: SquadKeyConfig[];
   costs?: Record<number, number>;
   domains?: string[];
   inboundId?: number;
@@ -1557,6 +1564,12 @@ export interface SquadItem {
   target?: string;
   template?: string;
   type: string;
+}
+
+export interface SquadKeyConfig {
+  name?: string;
+  off?: boolean;
+  route: number;
 }
 
 export interface SquadPreview {

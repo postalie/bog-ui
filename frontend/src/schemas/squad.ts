@@ -10,10 +10,22 @@ export type SquadFormat = z.infer<typeof SquadFormatSchema>;
 // A named template a key or balancer uses instead of the squad's main one; '' keeps the main.
 const SlotTemplateSchema = z.string().default('');
 
+// Hides or renames one config of a key: route 0 is the key's own config, others its UUID routes.
+export const SquadKeyConfigSchema = z.object({
+  route: z.number().int().min(0).max(0xffff),
+  off: z.boolean().default(false),
+  name: z.string().trim().max(64, 'pages.squads.errConfigName').default(''),
+});
+export type SquadKeyConfig = z.infer<typeof SquadKeyConfigSchema>;
+
 export const SquadKeyItemSchema = z.object({
   type: z.literal('inbound'),
   inboundId: z.number().int().positive(),
   template: SlotTemplateSchema,
+  configs: z
+    .array(SquadKeyConfigSchema)
+    .nullish()
+    .transform((v) => v ?? []),
 });
 
 export const SquadBalancerItemSchema = z.object({

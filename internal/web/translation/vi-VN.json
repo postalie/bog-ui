@@ -2637,7 +2637,15 @@
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
-      "errJsonTemplate": "Client JSON must be a JSON object."
+      "errJsonTemplate": "Client JSON must be a JSON object.",
+      "configs": "Cấu hình: {shown}/{total}",
+      "configsRenamed": "đã đổi tên: {count}",
+      "configOwn": "Cấu hình gốc",
+      "configShow": "Hiển thị {name}",
+      "configName": "Tên cho {name}",
+      "configsHelp": "Cấu hình bị ẩn sẽ không có trong gói đăng ký của thành viên. Tên riêng thay cho tên inbound trong tiêu đề cấu hình; để trống thì dùng tên mặc định (màu xám).",
+      "configsAllOff": "Mọi cấu hình đều bị ẩn: thành viên sẽ không nhận khóa này.",
+      "errConfigName": "Tên cấu hình tối đa 64 ký tự."
     }
   },
   "tgbot": {

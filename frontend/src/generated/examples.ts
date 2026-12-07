@@ -1111,6 +1111,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "port": 443,
     "protocol": "vless",
     "remark": "VLESS-443",
+    "routeVariants": [
+      {
+        "name": "Finland",
+        "route": 36937
+      }
+    ],
     "security": "",
     "shareAddr": "",
     "shareAddrStrategy": "",
@@ -1121,6 +1127,10 @@ export const EXAMPLES: Record<string, unknown> = {
     "wgDns": "",
     "wgMtu": 0,
     "wgPublicKey": ""
+  },
+  "InboundRouteOption": {
+    "name": "Finland",
+    "route": 36937
   },
   "InboundTrafficSummary": {
     "down": 2097152,
@@ -1781,6 +1791,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": 1,
     "items": [
       {
+        "configs": [
+          {
+            "name": "Finland",
+            "off": false,
+            "route": 0
+          }
+        ],
         "costs": {},
         "domains": [
           ""
@@ -1838,6 +1855,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "value": "family"
   },
   "SquadItem": {
+    "configs": [
+      {
+        "name": "Finland",
+        "off": false,
+        "route": 0
+      }
+    ],
     "costs": {},
     "domains": [
       ""
@@ -1860,6 +1884,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "target": "",
     "template": "",
     "type": "inbound"
+  },
+  "SquadKeyConfig": {
+    "name": "Finland",
+    "off": false,
+    "route": 0
   },
   "SquadPreview": {
     "configs": [

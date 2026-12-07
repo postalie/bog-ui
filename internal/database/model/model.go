@@ -93,6 +93,10 @@ type Inbound struct {
 
 	// JSON array of RouteVariant ('' = none): panel data turned into routing rules, never inbound settings.
 	RouteVariants string `json:"routeVariants" form:"routeVariants" gorm:"type:text;not null;default:'';column:route_variants" example:""`
+	// SquadRouteNames are a squad's own names for this key's routes on one subscription request.
+	SquadRouteNames map[int]string `json:"-" gorm:"-"`
+	// SquadHidesOwn drops the key's own config, keeping its routes, on one subscription request.
+	SquadHidesOwn bool `json:"-" gorm:"-"`
 
 	// OriginNodeGuid is the panelGuid of the node that physically hosts this
 	// inbound, propagated up across hops (#4983). Empty for an inbound that
@@ -1691,7 +1695,20 @@ type SquadItem struct {
 	Template string `json:"template,omitempty"`
 	// Ref names a balancer for SlotRef, since its position changes when the lineup is reordered.
 	Ref string `json:"ref,omitempty"`
+	// Configs tune a key's configs: route 0 is its own config, others its UUID routes; unlisted ones show as they are.
+	Configs []SquadKeyConfig `json:"configs,omitempty"`
 }
+
+// SquadKeyConfig hides or renames one config of a squad key for the squad's members.
+type SquadKeyConfig struct {
+	Route int  `json:"route" example:"0"`
+	Off   bool `json:"off,omitempty" example:"false"`
+	// Name stands in for the inbound's name in this config's remark; empty keeps the default.
+	Name string `json:"name,omitempty" example:"Finland"`
+}
+
+// SquadKeyOwnConfig is the SquadKeyConfig route of a key's own config, the one without a UUID route.
+const SquadKeyOwnConfig = 0
 
 // SlotRef names the subscription config an item yields: keys by id, balancers by Ref; "" for routes.
 func (item SquadItem) SlotRef() string {

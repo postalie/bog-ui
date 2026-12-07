@@ -132,14 +132,18 @@ func (s *SquadService) validate(squad *model.Squad) error {
 			return common.NewErrorf("inbound %d is listed twice", item.InboundId)
 		}
 		var inbound model.Inbound
-		if err := database.GetDB().Select("id", "protocol").First(&inbound, item.InboundId).Error; err != nil {
+		if err := database.GetDB().Select("id", "protocol", "route_variants").First(&inbound, item.InboundId).Error; err != nil {
 			return common.NewErrorf("inbound %d not found", item.InboundId)
 		}
 		if _, ok := squadKeyProtocols[inbound.Protocol]; !ok {
 			return common.NewErrorf("inbound %d (%s) has no clients to hand out", item.InboundId, inbound.Protocol)
 		}
+		configs, err := squadKeyConfigs(item.Configs, &inbound)
+		if err != nil {
+			return err
+		}
 		keys[item.InboundId] = struct{}{}
-		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId, Template: item.Template}
+		*item = model.SquadItem{Type: model.SquadItemInbound, InboundId: item.InboundId, Template: item.Template, Configs: configs}
 	}
 	if len(keys) == 0 {
 		return common.NewError("a squad needs at least one key")
@@ -203,6 +207,37 @@ func (s *SquadService) validate(squad *model.Squad) error {
 }
 
 var squadHeaderNameRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
+// squadKeyConfigs keeps the entries that change something, one per config the key really has.
+func squadKeyConfigs(configs []model.SquadKeyConfig, inbound *model.Inbound) ([]model.SquadKeyConfig, error) {
+	routes := map[int]bool{model.SquadKeyOwnConfig: true}
+	for _, variant := range inbound.RouteVariantList() {
+		routes[variant.Route] = true
+	}
+	seen := make(map[int]bool, len(configs))
+	kept := make([]model.SquadKeyConfig, 0, len(configs))
+	for _, config := range configs {
+		config.Name = strings.TrimSpace(config.Name)
+		if len([]rune(config.Name)) > model.MaxRouteVariantNameLen {
+			return nil, common.NewErrorf("config name too long (max %d)", model.MaxRouteVariantNameLen)
+		}
+		if strings.ContainsAny(config.Name, "\r\n") {
+			return nil, common.NewError("config name must be one line")
+		}
+		if seen[config.Route] {
+			return nil, common.NewErrorf("inbound %d: route %x is set twice", inbound.Id, config.Route)
+		}
+		seen[config.Route] = true
+		if !routes[config.Route] || (!config.Off && config.Name == "") {
+			continue
+		}
+		kept = append(kept, config)
+	}
+	if len(kept) == 0 {
+		return nil, nil
+	}
+	return kept, nil
+}
 
 // validateSquadSettings normalises a squad's overrides and rejects values no client could use.
 func validateSquadSettings(st *model.SquadSettings, format string) error {

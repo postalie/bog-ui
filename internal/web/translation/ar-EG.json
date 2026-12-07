@@ -2637,7 +2637,15 @@
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
-      "errJsonTemplate": "Client JSON must be a JSON object."
+      "errJsonTemplate": "Client JSON must be a JSON object.",
+      "configs": "الإعدادات: {shown} من {total}",
+      "configsRenamed": "أُعيدت تسميتها: {count}",
+      "configOwn": "الإعداد الأصلي",
+      "configShow": "إظهار {name}",
+      "configName": "اسم {name}",
+      "configsHelp": "الإعدادات المخفية لا تدخل في اشتراكات الأعضاء. الاسم المخصص يحل محل اسم الوارد في عنوان الإعداد؛ تركه فارغًا يبقي الاسم الافتراضي الظاهر بالرمادي.",
+      "configsAllOff": "كل الإعدادات مخفية: لن يحصل الأعضاء على هذا المفتاح.",
+      "errConfigName": "اسم الإعداد 64 حرفًا على الأكثر."
     }
   },
   "tgbot": {

@@ -4173,6 +4173,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "VLESS-443",
         "type": "string"
       },
+      "routeVariants": {
+        "description": "RouteVariants are the UUID routes a VLESS key hands out besides its own config.",
+        "items": {
+          "$ref": "#/components/schemas/InboundRouteOption"
+        },
+        "type": "array"
+      },
       "security": {
         "type": "string"
       },
@@ -4220,6 +4227,24 @@ export const SCHEMAS: Record<string, unknown> = {
       "ssMethod",
       "tag",
       "tlsFlowCapable"
+    ],
+    "type": "object"
+  },
+  "InboundRouteOption": {
+    "description": "InboundRouteOption is one UUID route of a key, as squads list it to pick and rename.",
+    "properties": {
+      "name": {
+        "example": "Finland",
+        "type": "string"
+      },
+      "route": {
+        "example": 36937,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "name",
+      "route"
     ],
     "type": "object"
   },
@@ -6858,6 +6883,13 @@ export const SCHEMAS: Record<string, unknown> = {
   "SquadItem": {
     "description": "SquadItem is one slot of a squad's subscription order: a key, or a balancer over keys.",
     "properties": {
+      "configs": {
+        "description": "Configs tune a key's configs: route 0 is its own config, others its UUID routes; unlisted ones show as they are.",
+        "items": {
+          "$ref": "#/components/schemas/SquadKeyConfig"
+        },
+        "type": "array"
+      },
       "costs": {
         "additionalProperties": {
           "type": "number"
@@ -6930,6 +6962,28 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "type"
+    ],
+    "type": "object"
+  },
+  "SquadKeyConfig": {
+    "description": "SquadKeyConfig hides or renames one config of a squad key for the squad's members.",
+    "properties": {
+      "name": {
+        "description": "Name stands in for the inbound's name in this config's remark; empty keeps the default.",
+        "example": "Finland",
+        "type": "string"
+      },
+      "off": {
+        "example": false,
+        "type": "boolean"
+      },
+      "route": {
+        "example": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "route"
     ],
     "type": "object"
   },

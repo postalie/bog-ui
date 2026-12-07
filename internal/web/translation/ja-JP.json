@@ -2637,7 +2637,15 @@
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
-      "errJsonTemplate": "Client JSON must be a JSON object."
+      "errJsonTemplate": "Client JSON must be a JSON object.",
+      "configs": "設定: {shown} / {total}",
+      "configsRenamed": "名前変更: {count}",
+      "configOwn": "本来の設定",
+      "configShow": "{name} を表示",
+      "configName": "{name} の名前",
+      "configsHelp": "非表示の設定はメンバーのサブスクリプションに含まれません。独自の名前は設定名のインバウンド名を置き換えます。空欄ならグレー表示の既定名になります。",
+      "configsAllOff": "すべての設定が非表示です。メンバーはこのキーを受け取りません。",
+      "errConfigName": "設定名は64文字以内です。"
     }
   },
   "tgbot": {

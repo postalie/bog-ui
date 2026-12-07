@@ -42,6 +42,7 @@ import {
 } from '@/schemas/squad';
 import type { InboundOption } from '@/schemas/client';
 import RouteRuleFocus from './RouteRuleFocus';
+import SquadKeyConfigs from './SquadKeyConfigs';
 import {
   dropSquadSlot,
   newSquadRef,
@@ -429,6 +430,20 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                           <span className="squad-row-meta">
                             {option ? inboundMeta(option) : t('pages.squads.missingInbound')}
                           </span>
+                          {option && (
+                            <Controller
+                              control={control}
+                              name={`items.${index}.configs`}
+                              render={({ field: configsField }) => (
+                                <SquadKeyConfigs
+                                  option={option}
+                                  title={inboundTitle(option, item.inboundId)}
+                                  value={configsField.value ?? []}
+                                  onChange={configsField.onChange}
+                                />
+                              )}
+                            />
+                          )}
                         </div>
                         {removeButton}
                       </div>
@@ -620,7 +635,9 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                         .toLowerCase()
                         .includes(input.toLowerCase()),
                   }}
-                  onChange={(id) => append({ type: 'inbound', inboundId: id, template: '' })}
+                  onChange={(id) =>
+                    append({ type: 'inbound', inboundId: id, template: '', configs: [] })
+                  }
                   notFoundContent={t('pages.squads.noMoreKeys')}
                 />
                 {subFormat === 'json' && (

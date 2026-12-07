@@ -427,6 +427,9 @@ func (s *SubService) renderHostRemark(inbound *model.Inbound, client model.Clien
 		return
 	}
 	tmpl, _ := ep["remark"].(string)
+	if name := squadRouteName(inbound, ep); name != "" {
+		inbound = renamedInbound(inbound, name)
+	}
 	ep["remark"] = s.genHostRemark(inbound, client, tmpl, transport)
 	ep["remarkFinal"] = true
 }
@@ -436,6 +439,9 @@ func (s *SubService) renderHostRemark(inbound *model.Inbound, client model.Clien
 // carries remarkFinal and is used verbatim; every other entry flows through the
 // standard genRemark composition unchanged.
 func (s *SubService) endpointRemark(inbound *model.Inbound, email string, ep map[string]any, transport string) string {
+	if name := squadRouteName(inbound, ep); name != "" {
+		return s.baseEndpointRemark(renamedInbound(inbound, name), email, ep, transport)
+	}
 	remark := s.baseEndpointRemark(inbound, email, ep, transport)
 	if name, ok := ep[routeVariantNameKey].(string); ok {
 		return routeVariantRemark(remark, name)

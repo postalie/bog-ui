@@ -2637,7 +2637,15 @@
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
-      "errJsonTemplate": "Client JSON must be a JSON object."
+      "errJsonTemplate": "Client JSON must be a JSON object.",
+      "configs": "Konfigurácie: {shown} z {total}",
+      "configsRenamed": "premenované: {count}",
+      "configOwn": "Vlastná konfigurácia",
+      "configShow": "Zobraziť {name}",
+      "configName": "Názov pre {name}",
+      "configsHelp": "Skryté konfigurácie sa nedostanú do predplatného členov. Vlastný názov nahradí názov vstupu v názve konfigurácie; prázdne ponechá predvolený (sivý).",
+      "configsAllOff": "Všetky konfigurácie sú skryté: členovia tento kľúč nedostanú.",
+      "errConfigName": "Názov konfigurácie má najviac 64 znakov."
     }
   },
   "tgbot": {

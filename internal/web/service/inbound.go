@@ -384,6 +384,14 @@ type InboundOption struct {
 	Listen            string `json:"listen,omitempty"`
 	ShareAddr         string `json:"shareAddr,omitempty"`
 	ShareAddrStrategy string `json:"shareAddrStrategy,omitempty"`
+	// RouteVariants are the UUID routes a VLESS key hands out besides its own config.
+	RouteVariants []InboundRouteOption `json:"routeVariants,omitempty"`
+}
+
+// InboundRouteOption is one UUID route of a key, as squads list it to pick and rename.
+type InboundRouteOption struct {
+	Route int    `json:"route" example:"36937"`
+	Name  string `json:"name" example:"Finland"`
 }
 
 func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) {
@@ -403,9 +411,10 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		NodeId            *int   `gorm:"column:node_id"`
 		OriginNodeGuid    string `gorm:"column:origin_node_guid"`
 		DisableFlow       bool   `gorm:"column:disable_flow"`
+		RouteVariants     string `gorm:"column:route_variants"`
 	}
 	err := db.Table("inbounds").
-		Select("id, remark, tag, protocol, port, enable, stream_settings, settings, listen, share_addr, share_addr_strategy, node_id, origin_node_guid, disable_flow").
+		Select("id, remark, tag, protocol, port, enable, stream_settings, settings, listen, share_addr, share_addr_strategy, node_id, origin_node_guid, disable_flow, route_variants").
 		Where("user_id = ?", userId).
 		Order("id ASC").
 		Scan(&rows).Error
@@ -448,9 +457,19 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 			Listen:            r.Listen,
 			ShareAddr:         r.ShareAddr,
 			ShareAddrStrategy: shareAddrStrategy,
+			RouteVariants:     inboundRouteOptions(r.Protocol, r.RouteVariants),
 		})
 	}
 	return out, nil
+}
+
+func inboundRouteOptions(protocol, raw string) []InboundRouteOption {
+	variants := (&model.Inbound{Protocol: model.Protocol(protocol), RouteVariants: raw}).RouteVariantList()
+	options := make([]InboundRouteOption, 0, len(variants))
+	for _, variant := range variants {
+		options = append(options, InboundRouteOption{Route: variant.Route, Name: variant.Name})
+	}
+	return options
 }
 
 func inboundStreamHints(protocol string, streamSettings string, settings string) (string, string) {

@@ -835,37 +835,87 @@ func (s *SubService) getInboundsBySubId(subId string) ([]*model.Inbound, error) 
 	if err := s.loadSubscriptionHosts(inbounds); err != nil {
 		return nil, err
 	}
-	s.applySquadOrder(subId, inbounds)
-	return inbounds, nil
+	return s.applySquad(subId, inbounds), nil
 }
 
-// applySquadOrder puts a squad member's keys in the squad's order. The sort index is
-// rewritten on this request's copies only, so every format sorts by the squad.
-func (s *SubService) applySquadOrder(subId string, inbounds []*model.Inbound) {
+// applySquad puts a squad member's keys in the squad's order and applies the squad's choice of
+// each key's configs. Only this request's copies change, so every format renders the squad's view.
+func (s *SubService) applySquad(subId string, inbounds []*model.Inbound) []*model.Inbound {
 	var squadId int
 	if err := database.GetDB().Model(&model.ClientRecord{}).Where("sub_id = ?", subId).
 		Limit(1).Pluck("squad_id", &squadId).Error; err != nil || squadId <= 0 {
-		return
+		return inbounds
 	}
 	var squad model.Squad
 	if err := database.GetDB().First(&squad, squadId).Error; err != nil {
-		return
+		return inbounds
 	}
 	s.squad = &squad
 	position := make(map[int]int, len(squad.Items))
+	configs := make(map[int][]model.SquadKeyConfig)
 	for i, item := range squad.Items {
 		if item.Type == model.SquadItemInbound {
 			position[item.InboundId] = i + 1
+			configs[item.InboundId] = item.Configs
 		}
 	}
+	shown := inbounds[:0]
 	for _, inbound := range inbounds {
 		if pos, ok := position[inbound.Id]; ok {
 			inbound.SubSortIndex = pos
 		} else {
 			inbound.SubSortIndex = len(squad.Items) + 1
 		}
+		if applySquadKeyConfigs(inbound, configs[inbound.Id]) {
+			shown = append(shown, inbound)
+		}
 	}
-	sort.SliceStable(inbounds, func(i, j int) bool { return inbounds[i].SubSortIndex < inbounds[j].SubSortIndex })
+	sort.SliceStable(shown, func(i, j int) bool { return shown[i].SubSortIndex < shown[j].SubSortIndex })
+	return shown
+}
+
+// applySquadKeyConfigs hides and renames a key's configs as its squad entry says; false when
+// every config of the key is hidden.
+func applySquadKeyConfigs(inbound *model.Inbound, configs []model.SquadKeyConfig) bool {
+	if len(configs) == 0 {
+		return true
+	}
+	byRoute := make(map[int]model.SquadKeyConfig, len(configs))
+	for _, config := range configs {
+		byRoute[config.Route] = config
+	}
+	own := byRoute[model.SquadKeyOwnConfig]
+	if own.Name != "" {
+		inbound.Remark = own.Name
+	}
+	variants := inbound.RouteVariantList()
+	kept := make([]model.RouteVariant, 0, len(variants))
+	for _, variant := range variants {
+		config := byRoute[variant.Route]
+		if config.Off {
+			continue
+		}
+		if config.Name != "" {
+			if inbound.SquadRouteNames == nil {
+				inbound.SquadRouteNames = make(map[int]string)
+			}
+			inbound.SquadRouteNames[variant.Route] = config.Name
+		}
+		kept = append(kept, variant)
+	}
+	if len(kept) != len(variants) {
+		inbound.RouteVariants = ""
+		if raw, err := json.Marshal(kept); err == nil && len(kept) > 0 {
+			inbound.RouteVariants = string(raw)
+		}
+	}
+	if own.Off {
+		if len(kept) == 0 {
+			return false
+		}
+		inbound.SquadHidesOwn = true
+	}
+	return true
 }
 
 // squadSubFormat is what a squad member's subscription link returns; "" outside a squad.
@@ -1544,12 +1594,19 @@ func (s *SubService) genVlessLink(inbound *model.Inbound, email string) string {
 		)
 	}
 
-	remark := s.genRemark(inbound, email, "", streamNetwork)
-	links := []string{buildLinkWithParams(fmt.Sprintf("vless://%s@%s", encodeLinkUserinfo(uuid), joinHostPort(address, port)), params, remark)}
+	var links []string
+	if !inbound.SquadHidesOwn {
+		remark := s.genRemark(inbound, email, "", streamNetwork)
+		links = append(links, buildLinkWithParams(fmt.Sprintf("vless://%s@%s", encodeLinkUserinfo(uuid), joinHostPort(address, port)), params, remark))
+	}
 	for _, variant := range inbound.RouteVariantList() {
 		routed := applyVlessRoute(uuid, strconv.Itoa(variant.Route))
 		link := fmt.Sprintf("vless://%s@%s", encodeLinkUserinfo(routed), joinHostPort(address, port))
-		links = append(links, buildLinkWithParams(link, params, routeVariantRemark(s.genRemark(inbound, email, "", streamNetwork), variant.Name)))
+		remark := routeVariantRemark(s.genRemark(inbound, email, "", streamNetwork), variant.Name)
+		if name := inbound.SquadRouteNames[variant.Route]; name != "" {
+			remark = s.genRemark(renamedInbound(inbound, name), email, "", streamNetwork)
+		}
+		links = append(links, buildLinkWithParams(link, params, remark))
 	}
 	return strings.Join(links, "\n")
 }

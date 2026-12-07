@@ -2637,7 +2637,15 @@
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
-      "errJsonTemplate": "Client JSON must be a JSON object."
+      "errJsonTemplate": "Client JSON must be a JSON object.",
+      "configs": "Konfigurasi: {shown} dari {total}",
+      "configsRenamed": "diganti nama: {count}",
+      "configOwn": "Konfigurasi sendiri",
+      "configShow": "Tampilkan {name}",
+      "configName": "Nama untuk {name}",
+      "configsHelp": "Konfigurasi yang disembunyikan tidak masuk ke langganan anggota. Nama sendiri menggantikan nama inbound pada judul konfigurasi; kosong memakai nama bawaan (abu-abu).",
+      "configsAllOff": "Semua konfigurasi disembunyikan: anggota tidak akan mendapat kunci ini.",
+      "errConfigName": "Nama konfigurasi paling panjang 64 karakter."
     }
   },
   "tgbot": {

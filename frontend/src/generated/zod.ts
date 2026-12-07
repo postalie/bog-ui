@@ -1020,6 +1020,7 @@ export const InboundOptionSchema = z.object({
   port: z.number().int(),
   protocol: z.string(),
   remark: z.string(),
+  routeVariants: z.array(z.lazy(() => InboundRouteOptionSchema)).optional(),
   security: z.string().optional(),
   shareAddr: z.string().optional(),
   shareAddrStrategy: z.string().optional(),
@@ -1032,6 +1033,12 @@ export const InboundOptionSchema = z.object({
   wgPublicKey: z.string().optional(),
 });
 export type InboundOption = z.infer<typeof InboundOptionSchema>;
+
+export const InboundRouteOptionSchema = z.object({
+  name: z.string(),
+  route: z.number().int(),
+});
+export type InboundRouteOption = z.infer<typeof InboundRouteOptionSchema>;
 
 export const InboundTrafficSummarySchema = z.object({
   down: z.number().int(),
@@ -1652,6 +1659,7 @@ export const SquadHeaderSchema = z.object({
 export type SquadHeader = z.infer<typeof SquadHeaderSchema>;
 
 export const SquadItemSchema = z.object({
+  configs: z.array(z.lazy(() => SquadKeyConfigSchema)).optional(),
   costs: z.record(z.number().int(), z.number()).optional(),
   domains: z.array(z.string()).optional(),
   inboundId: z.number().int().optional(),
@@ -1667,6 +1675,13 @@ export const SquadItemSchema = z.object({
   type: z.string(),
 });
 export type SquadItem = z.infer<typeof SquadItemSchema>;
+
+export const SquadKeyConfigSchema = z.object({
+  name: z.string().optional(),
+  off: z.boolean().optional(),
+  route: z.number().int(),
+});
+export type SquadKeyConfig = z.infer<typeof SquadKeyConfigSchema>;
 
 export const SquadPreviewSchema = z.object({
   configs: z.array(z.lazy(() => SquadPreviewConfigSchema)),

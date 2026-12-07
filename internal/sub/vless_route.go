@@ -48,6 +48,9 @@ func routeVariantEndpoints(inbound *model.Inbound, eps []any) []any {
 		return eps
 	}
 	out := slices.Clip(eps)
+	if inbound.SquadHidesOwn {
+		out = nil
+	}
 	for _, variant := range variants {
 		for _, raw := range eps {
 			ep, ok := raw.(map[string]any)
@@ -67,6 +70,25 @@ func routeVariantEndpoints(inbound *model.Inbound, eps []any) []any {
 func isRouteVariantEndpoint(ep map[string]any) bool {
 	_, ok := ep[routeVariantNameKey]
 	return ok
+}
+
+// squadRouteName is the squad's own name for a variant endpoint's route, "" when it has none.
+func squadRouteName(inbound *model.Inbound, ep map[string]any) string {
+	if !isRouteVariantEndpoint(ep) || len(inbound.SquadRouteNames) == 0 {
+		return ""
+	}
+	route, err := strconv.Atoi(hostVlessRoute(ep))
+	if err != nil {
+		return ""
+	}
+	return inbound.SquadRouteNames[route]
+}
+
+// renamedInbound is inbound under another name, so a remark template renders that name instead.
+func renamedInbound(inbound *model.Inbound, name string) *model.Inbound {
+	renamed := *inbound
+	renamed.Remark = name
+	return &renamed
 }
 
 // routeVariantRemark is the remark of a variant entry: its base remark and the variant name.

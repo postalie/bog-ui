@@ -2637,7 +2637,15 @@
       "outboundNeedsJson": "This protocol has no share link: switch the squad to JSON",
       "noOutbounds": "No outbounds to hand out: add them under Outbounds",
       "errOutbound": "Pick an outbound",
-      "errJsonTemplate": "Client JSON must be a JSON object."
+      "errJsonTemplate": "Client JSON must be a JSON object.",
+      "configs": "設定：{shown}/{total}",
+      "configsRenamed": "已重新命名：{count}",
+      "configOwn": "自身設定",
+      "configShow": "顯示 {name}",
+      "configName": "{name} 的名稱",
+      "configsHelp": "隱藏的設定不會出現在成員的訂閱中。自訂名稱會取代設定標題中的入站名稱；留空則使用灰色顯示的預設名稱。",
+      "configsAllOff": "所有設定都已隱藏：成員將不會取得此金鑰。",
+      "errConfigName": "設定名稱最多 64 個字元。"
     }
   },
   "tgbot": {

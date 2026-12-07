@@ -153,6 +153,11 @@ export const InboundOptionSchema = z
     listen: z.string().optional(),
     shareAddr: z.string().optional(),
     shareAddrStrategy: z.string().optional(),
+    // UUID routes a VLESS key hands out besides its own config.
+    routeVariants: z
+      .array(z.object({ route: z.number(), name: z.string() }))
+      .nullish()
+      .transform((v) => v ?? []),
   })
   .loose();
 
