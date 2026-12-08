@@ -251,7 +251,15 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 	values := map[string]string{"webDomain": options.PanelDomain, "subDomain": options.SubscriptionDomain, "inboundDomain": options.InboundDomain, "nginxEnabled": fmt.Sprint(options.Nginx), "acmeEmail": options.Email, "subEnable": "true", "subJsonEnable": "true"}
 	switch {
 	case options.RouterOnly():
-		values = map[string]string{"inboundDomain": options.InboundDomain, "nginxEnabled": "true", "acmeEmail": options.Email}
+		// A node has no panel or subscription domain: one left from an earlier panel install would
+		// make its API refuse the node domain with 403 and pass for a panel domain behind nginx.
+		values = map[string]string{"inboundDomain": options.InboundDomain, "nginxEnabled": "true", "acmeEmail": options.Email,
+			"webDomain": "", "subDomain": ""}
+		for _, key := range []string{"webListen", "subListen"} {
+			if listen, err := s.getString(key); err == nil && listen == "127.0.0.1" {
+				values[key] = ""
+			}
+		}
 		values["nginxFrontPort"] = strconv.Itoa(site.frontPort)
 		values["nginxTlsPort"] = strconv.Itoa(site.tlsPort)
 		values["nginxSitesPort"] = strconv.Itoa(site.sitesPort)
