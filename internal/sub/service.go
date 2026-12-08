@@ -989,13 +989,13 @@ func (s *SubService) squadBalancers() []subBalancer {
 		}
 		balancers = append(balancers, subBalancer{
 			// Only names the member tags and dedupes warnings; never stored.
-			id:         s.squad.Id*1000 + i + 1,
-			ref:        item.Ref,
-			remark:     item.Remark,
-			strategy:   item.Strategy,
-			members:    balancerMembers(item),
-			costs:      item.Costs,
-			sortOrder:  i + 1,
+			id:        s.squad.Id*1000 + i + 1,
+			ref:       item.Ref,
+			remark:    item.Remark,
+			strategy:  item.Strategy,
+			members:   balancerMembers(item),
+			costs:     item.Costs,
+			sortOrder: i + 1,
 		})
 	}
 	return balancers

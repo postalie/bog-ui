@@ -504,10 +504,10 @@ func (s *SubJsonService) getJson(subId string, host string, alwaysReturnArray bo
 
 // subBalancer is one client-side balancer of a squad, placed in the squad's slot.
 type subBalancer struct {
-	id         int
-	ref        string
-	remark     string
-	strategy   string
+	id       int
+	ref      string
+	remark   string
+	strategy string
 	// members are the SlotRefs of the keys it balances over.
 	members []string
 	// member SlotRef -> leastLoad cost; absent means 1.
