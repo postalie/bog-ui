@@ -42,10 +42,9 @@ export default function BehindRouterField({
 
   if (security !== 'tls' && security !== 'reality') return null;
 
+  // An empty list, not a dropped key: the server then removes the host it imported for the router.
   const setProxies = (next: ExternalProxyEntry[]) =>
-    setValue('streamSettings.externalProxy', next.length > 0 ? next : undefined, {
-      shouldDirty: true,
-    });
+    setValue('streamSettings.externalProxy', next, { shouldDirty: true });
 
   const toggle = (on: boolean) => {
     const sockopt = getValues('streamSettings.sockopt') ?? SockoptStreamSettingsSchema.parse({});
@@ -64,6 +63,8 @@ export default function BehindRouterField({
       return;
     }
     setValue('listen', '', { shouldDirty: true });
+    // Clients keep reaching it on 443, where the router fronts a public TLS inbound by itself.
+    setValue('port', ROUTER_PORT, { shouldDirty: true });
     setValue(
       'streamSettings.sockopt',
       { ...sockopt, acceptProxyProtocol: false },
