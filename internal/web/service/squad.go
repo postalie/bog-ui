@@ -205,7 +205,7 @@ func (s *SquadService) validate(squad *model.Squad) error {
 			if squad.SubFormat != model.SquadFormatJSON {
 				return common.NewError("balancers need the JSON subscription format")
 			}
-			if err := validateSquadBalancer(item, keys); err != nil {
+			if err := validateSquadBalancer(item, picked); err != nil {
 				return err
 			}
 		default:
@@ -388,7 +388,7 @@ func validateSquadTemplates(st *model.SquadSettings, format string) error {
 	return nil
 }
 
-func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {
+func validateSquadBalancer(item *model.SquadItem, keys map[string]struct{}) error {
 	item.InboundId = 0
 	item.Remark = strings.TrimSpace(item.Remark)
 	if item.Remark == "" {
@@ -403,13 +403,20 @@ func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {
 	if _, ok := squadBalancerStrategies[item.Strategy]; !ok {
 		return common.NewErrorf("invalid balancer strategy %q", item.Strategy)
 	}
-	item.InboundIds = uniqueInts(item.InboundIds)
-	if len(item.InboundIds) == 0 {
+	item.NormalizeBalancerMembers()
+	members := make([]string, 0, len(item.Members))
+	for _, ref := range item.Members {
+		if !slices.Contains(members, ref) {
+			members = append(members, ref)
+		}
+	}
+	item.Members = members
+	if len(item.Members) == 0 {
 		return common.NewErrorf("balancer %q needs at least one key", item.Remark)
 	}
-	for _, id := range item.InboundIds {
-		if _, ok := keys[id]; !ok {
-			return common.NewErrorf("balancer %q uses inbound %d, which is not a key of this squad", item.Remark, id)
+	for _, ref := range item.Members {
+		if _, ok := keys[ref]; !ok {
+			return common.NewErrorf("balancer %q uses %s, which is not a key of this squad", item.Remark, ref)
 		}
 	}
 	if item.Strategy != "leastLoad" {
@@ -417,7 +424,7 @@ func validateSquadBalancer(item *model.SquadItem, keys map[int]struct{}) error {
 		return nil
 	}
 	for id, cost := range item.Costs {
-		if !slices.Contains(item.InboundIds, id) {
+		if !slices.Contains(item.Members, id) {
 			delete(item.Costs, id)
 			continue
 		}
@@ -559,6 +566,10 @@ func dropInboundFromSquads(tx *gorm.DB, id int) error {
 	if err := tx.Find(&squads).Error; err != nil {
 		return err
 	}
+	keyOfInbound := func(ref string) bool {
+		inbound, ok := model.SlotInboundId(ref)
+		return ok && inbound == id
+	}
 	for i := range squads {
 		changed := false
 		var dropped []string
@@ -572,11 +583,15 @@ func dropInboundFromSquads(tx *gorm.DB, id int) error {
 				changed = true
 				dropped = append(dropped, item.SlotRef())
 				continue
-			case item.Type == model.SquadItemBalancer && slices.Contains(item.InboundIds, id):
+			case item.Type == model.SquadItemBalancer && slices.ContainsFunc(item.Members, keyOfInbound):
 				changed = true
-				item.InboundIds = slices.DeleteFunc(item.InboundIds, func(x int) bool { return x == id })
-				delete(item.Costs, id)
-				if len(item.InboundIds) == 0 {
+				for _, ref := range item.Members {
+					if keyOfInbound(ref) {
+						delete(item.Costs, ref)
+					}
+				}
+				item.Members = slices.DeleteFunc(item.Members, keyOfInbound)
+				if len(item.Members) == 0 {
 					dropped = append(dropped, item.SlotRef())
 					continue
 				}

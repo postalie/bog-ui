@@ -6887,7 +6887,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "additionalProperties": {
           "type": "number"
         },
-        "description": "inboundId -\u003e leastLoad cost: a higher cost is picked less often, absent means 1.",
+        "description": "member SlotRef -\u003e leastLoad cost: a higher cost is picked less often, absent means 1.",
         "type": "object"
       },
       "domains": {
@@ -6901,6 +6901,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "integer"
       },
       "inboundIds": {
+        "description": "InboundIds is the older way to name members, each by its own config; saving turns it into Members.",
         "example": [
           3,
           5
@@ -6912,6 +6913,17 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "ips": {
         "description": "IPs of a route: addresses, subnets or geoip:; a domain resolving into one also matches.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "members": {
+        "description": "Members of a balancer: the SlotRefs of its keys, so a key on a UUID route can join too.",
+        "example": [
+          "key:3",
+          "key:5:36937"
+        ],
         "items": {
           "type": "string"
         },

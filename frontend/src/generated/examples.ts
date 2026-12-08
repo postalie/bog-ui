@@ -1803,6 +1803,10 @@ export const EXAMPLES: Record<string, unknown> = {
         "ips": [
           ""
         ],
+        "members": [
+          "key:3",
+          "key:5:36937"
+        ],
         "outboundTag": "ext-remote",
         "ref": "",
         "remark": "Auto",
@@ -1860,6 +1864,10 @@ export const EXAMPLES: Record<string, unknown> = {
     ],
     "ips": [
       ""
+    ],
+    "members": [
+      "key:3",
+      "key:5:36937"
     ],
     "outboundTag": "ext-remote",
     "ref": "",

@@ -505,9 +505,10 @@ type subBalancer struct {
 	ref        string
 	remark     string
 	strategy   string
-	inboundIds []int
-	// inboundId -> leastLoad cost; absent means 1.
-	costs     map[int]float64
+	// members are the SlotRefs of the keys it balances over.
+	members []string
+	// member SlotRef -> leastLoad cost; absent means 1.
+	costs     map[string]float64
 	sortOrder int
 }
 
@@ -521,8 +522,8 @@ type subConfigEntry struct {
 	// slot is the squad SlotRef the configs came from; "" outside a squad.
 	slot    string
 	configs []json_util.RawMessage
-	// routeVariants follow configs in the output but never stand in for the key in a balancer
-	// or a key route: each one exits somewhere else.
+	// routeVariants follow configs in the output; only a squad key on that UUID route puts one in
+	// a balancer, and a key route never uses one: each exits somewhere else.
 	routeVariants []json_util.RawMessage
 }
 
@@ -635,8 +636,10 @@ func (s *SubJsonService) balancerObservatory(memberTags []string) map[string]any
 func balancerInboundIds(balancers []subBalancer) map[int]bool {
 	ids := make(map[int]bool)
 	for _, balancer := range balancers {
-		for _, id := range balancer.inboundIds {
-			ids[id] = true
+		for _, ref := range balancer.members {
+			if id, ok := model.SlotInboundId(ref); ok {
+				ids[id] = true
+			}
 		}
 	}
 	return ids
@@ -650,7 +653,8 @@ func (s *SubJsonService) hiddenMemberConfig(subReq *SubService, inbound *model.I
 	}
 	usageShown := maps.Clone(subReq.usageShown)
 	defer func() { subReq.usageShown = usageShown }()
-	return jsonConfigs{base: s.getConfig(subReq, inbound, client, host).base}
+	configs := s.getConfig(subReq, inbound, client, host)
+	return jsonConfigs{base: append(configs.base, configs.routeVariants...)}
 }
 
 // omittedBalancerWarned remembers which balancers already warned, so a subscription
@@ -674,9 +678,9 @@ func warnOmittedBalancer(balancer *subBalancer) {
 
 // selectsPresentBalancer is true when an inbound the balancer selects is among this
 // subscriber's entries: the only case where an empty member list signals a fault.
-func selectsPresentBalancer(inboundIds []int, sources []subConfigEntry) bool {
+func selectsPresentBalancer(members []string, sources []subConfigEntry) bool {
 	for _, entry := range sources {
-		if entry.kind == 0 && slices.Contains(inboundIds, entry.id) {
+		if entry.kind == 0 && slices.Contains(members, entry.slot) {
 			return true
 		}
 	}
@@ -697,7 +701,8 @@ func (s *SubJsonService) appendBalancerEntries(entries, hidden []subConfigEntry,
 		if entry.kind != 0 {
 			continue
 		}
-		for _, config := range entry.configs {
+		// A key on a UUID route renders its config as a route variant; it balances the same way.
+		for _, config := range append(slices.Clip(entry.configs), entry.routeVariants...) {
 			if proxy := extractProxyOutbound(config); proxy != nil {
 				entryProxies[i] = append(entryProxies[i], proxy)
 			}
@@ -709,7 +714,7 @@ func (s *SubJsonService) appendBalancerEntries(entries, hidden []subConfigEntry,
 		if config == nil {
 			// Keys that render no proxy (a JSON-incapable protocol) leave a balancer
 			// empty; that is only worth a warning while its keys are present.
-			if selectsPresentBalancer(balancers[i].inboundIds, sources) {
+			if selectsPresentBalancer(balancers[i].members, sources) {
 				warnOmittedBalancer(&balancers[i])
 			}
 			continue
@@ -753,10 +758,10 @@ func balancerMemberTag(n int, used map[string]bool) string {
 	}
 }
 
-// balMember is one retagged member outbound and the inbound it came from.
+// balMember is one retagged member outbound and the key it came from.
 type balMember struct {
-	tag       string
-	inboundId int
+	tag  string
+	slot string
 }
 
 // leastLoadCosts builds xray's static strategy costs: higher value = picked
@@ -769,7 +774,7 @@ func leastLoadCosts(balancer *subBalancer, members []balMember) []any {
 	configured := false
 	for _, m := range members {
 		value := 1.0
-		if weight, ok := balancer.costs[m.inboundId]; ok && weight > 0 {
+		if weight, ok := balancer.costs[m.slot]; ok && weight > 0 {
 			value = weight
 			configured = true
 		}
@@ -799,7 +804,7 @@ func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []su
 	// entryProxies is the pre-extracted proxy outbounds per entry; kind!=0 rows
 	// have none. Clone before retagging so the cached map stays reusable.
 	for i, entry := range entries {
-		if entry.kind != 0 || !slices.Contains(balancer.inboundIds, entry.id) {
+		if entry.kind != 0 || !slices.Contains(balancer.members, entry.slot) {
 			continue
 		}
 		for _, outbound := range entryProxies[i] {
@@ -808,7 +813,7 @@ func (s *SubJsonService) buildBalancerConfig(balancer *subBalancer, entries []su
 			member := maps.Clone(outbound)
 			member["tag"] = tag
 			if raw, err := json.MarshalIndent(member, "", "  "); err == nil {
-				members = append(members, balMember{tag: tag, inboundId: entry.id})
+				members = append(members, balMember{tag: tag, slot: entry.slot})
 				if firstTag == "" {
 					firstTag = tag
 				}

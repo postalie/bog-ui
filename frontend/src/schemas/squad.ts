@@ -31,15 +31,9 @@ export const SquadBalancerItemSchema = z.object({
     .min(1, 'pages.squads.errBalancerName')
     .max(256, 'pages.squads.errBalancerName'),
   strategy: SquadStrategySchema,
-  inboundIds: z
-    .array(
-      z
-        .number()
-        .int()
-        .refine((id) => id !== 0),
-    )
-    .min(1, 'pages.squads.errBalancerKeys'),
-  // inboundId (stringified, as JSON object keys are) -> leastLoad cost; absent means 1.
+  // Keys it balances over, by squadSlotRef: key:<id> (own config) or key:<id>:<route>.
+  members: z.array(z.string()).min(1, 'pages.squads.errBalancerKeys'),
+  // Member slot ref -> leastLoad cost; absent means 1.
   costs: z
     .record(z.string(), z.number().positive('pages.squads.errCost'))
     .nullish()

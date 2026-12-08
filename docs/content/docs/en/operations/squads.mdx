@@ -17,8 +17,11 @@ is re-synced — keys that left are detached, new ones are attached.
 2. Pick the **subscription format** — what a member's subscription link returns:
    - **Share links** — plain `vless://`, `vmess://`, … links any client app imports;
    - **JSON (Xray)** — ready Xray configs; only this format can carry balancers.
-3. **Add key** for every inbound the members should get.
-4. With JSON, **Add balancer** to build a client-side balancer from some of the keys:
+3. **Add key** for every config the members should get: the list offers each
+   inbound's own config and each of its UUID routes. Next to a key, change the
+   config or give it a name of your own (empty keeps the default).
+4. With JSON, **Add balancer** to build a client-side balancer from some of the keys,
+   UUID-route keys included:
    - `leastPing` — the member with the lowest probe latency;
    - `leastLoad` — the least loaded member, with an optional **cost** per key
      (a higher cost is picked less often, empty means 1);
@@ -49,9 +52,9 @@ curl -X POST https://panel.example.com/panel/api/squads \
     "subFormat": "json",
     "items": [
       { "type": "balancer", "remark": "Auto", "strategy": "leastLoad",
-        "inboundIds": [3, 5], "costs": { "5": 2 } },
+        "members": ["key:3", "key:5:36937"], "costs": { "key:5:36937": 2 } },
       { "type": "inbound", "inboundId": 3 },
-      { "type": "inbound", "inboundId": 5 }
+      { "type": "inbound", "inboundId": 5, "route": 36937, "remark": "Finland" }
     ]
   }'
 ```
@@ -93,7 +96,9 @@ are then managed by hand.
 ### Rules
 
 - `subFormat` is `links` (default) or `json`; balancers need `json`.
-- A squad needs at least one key; a key can appear once.
+- A squad needs at least one key; an inbound can appear once per config (its own or a UUID route).
+- Balancer `members` name keys: `key:<inboundId>` for an own config, `key:<inboundId>:<route>`
+  for a UUID route; the older `inboundIds` list is still accepted and saved as members.
 - Only inbounds that hand out clients can be keys (not `http`, `mixed`, `tunnel`).
 - A balancer may only use keys of its own squad.
 - A squad with members cannot be deleted — move them first.

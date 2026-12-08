@@ -943,6 +943,16 @@ func loadSquadBySubID(subId string) *model.Squad {
 }
 
 // squadBalancers renders the squad's balancers as sub balancers in the squad's slots.
+// balancerMembers is a balancer's member SlotRefs, read from InboundIds for one saved before members.
+func balancerMembers(item model.SquadItem) []string {
+	if len(item.InboundIds) == 0 {
+		return item.Members
+	}
+	item.Costs = nil
+	item.NormalizeBalancerMembers()
+	return item.Members
+}
+
 func (s *SubService) squadBalancers() []subBalancer {
 	if s.squad == nil || s.squad.SubFormat != model.SquadFormatJSON {
 		return nil
@@ -958,7 +968,7 @@ func (s *SubService) squadBalancers() []subBalancer {
 			ref:        item.Ref,
 			remark:     item.Remark,
 			strategy:   item.Strategy,
-			inboundIds: item.InboundIds,
+			members:    balancerMembers(item),
 			costs:      item.Costs,
 			sortOrder:  i + 1,
 		})

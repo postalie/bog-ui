@@ -1659,11 +1659,12 @@ export const SquadHeaderSchema = z.object({
 export type SquadHeader = z.infer<typeof SquadHeaderSchema>;
 
 export const SquadItemSchema = z.object({
-  costs: z.record(z.number().int(), z.number()).optional(),
+  costs: z.record(z.string(), z.number()).optional(),
   domains: z.array(z.string()).optional(),
   inboundId: z.number().int().optional(),
   inboundIds: z.array(z.number().int()).optional(),
   ips: z.array(z.string()).optional(),
+  members: z.array(z.string()).optional(),
   outboundTag: z.string().optional(),
   ref: z.string().optional(),
   remark: z.string().optional(),

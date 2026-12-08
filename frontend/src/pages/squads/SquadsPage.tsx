@@ -210,7 +210,7 @@ export default function SquadsPage() {
                               )}
                               {' · '}
                               {t('pages.squads.keys', {
-                                count: item.inboundIds.length,
+                                count: item.members.length,
                               })}
                             </span>
                           </li>

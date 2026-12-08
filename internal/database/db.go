@@ -835,6 +835,35 @@ func seedSquadKeyPerConfig() error {
 	})
 }
 
+// seedSquadBalancerMembers names each balancer's members by key instead of by inbound id, so a
+// key on a UUID route can join a balancer; the members it had stay the same configs.
+func seedSquadBalancerMembers() error {
+	const seederName = "SquadBalancerMembers"
+	return db.Transaction(func(tx *gorm.DB) error {
+		var squads []model.Squad
+		if err := tx.Find(&squads).Error; err != nil {
+			return err
+		}
+		for i := range squads {
+			changed := false
+			for j := range squads[i].Items {
+				item := &squads[i].Items[j]
+				if item.Type == model.SquadItemBalancer && len(item.InboundIds) > 0 {
+					item.NormalizeBalancerMembers()
+					changed = true
+				}
+			}
+			if !changed {
+				continue
+			}
+			if err := tx.Model(&model.Squad{Id: squads[i].Id}).Select("Items").Updates(&model.Squad{Items: squads[i].Items}).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: seederName}).Error
+	})
+}
+
 func seedMtprotoCustomShareAddrToHosts() error {
 	const seederName = "MtprotoCustomShareAddrToHosts"
 	var count int64
@@ -2160,6 +2189,13 @@ func runSeeders(isUsersEmpty bool) error {
 
 	if !slices.Contains(seedersHistory, "SquadKeyPerConfig") {
 		if err := seedSquadKeyPerConfig(); err != nil {
+			return err
+		}
+	}
+
+	// After SquadKeyPerConfig: balancer members name keys, and its split keys exist by now.
+	if !slices.Contains(seedersHistory, "SquadBalancerMembers") {
+		if err := seedSquadBalancerMembers(); err != nil {
 			return err
 		}
 	}

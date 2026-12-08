@@ -1687,9 +1687,12 @@ type SquadItem struct {
 	InboundId   int      `json:"inboundId,omitempty" example:"3"`
 	Remark      string   `json:"remark,omitempty" example:"Auto"`
 	Strategy    string   `json:"strategy,omitempty" example:"leastPing"`
-	InboundIds  []int    `json:"inboundIds,omitempty" example:"[3,5]"`
-	// inboundId -> leastLoad cost: a higher cost is picked less often, absent means 1.
-	Costs map[int]float64 `json:"costs,omitempty"`
+	// Members of a balancer: the SlotRefs of its keys, so a key on a UUID route can join too.
+	Members []string `json:"members,omitempty" example:"[\"key:3\",\"key:5:36937\"]"`
+	// InboundIds is the older way to name members, each by its own config; saving turns it into Members.
+	InboundIds []int `json:"inboundIds,omitempty" example:"[3,5]"`
+	// member SlotRef -> leastLoad cost: a higher cost is picked less often, absent means 1.
+	Costs map[string]float64 `json:"costs,omitempty"`
 	// IPs of a route: addresses, subnets or geoip:; a domain resolving into one also matches.
 	IPs []string `json:"ips,omitempty"`
 	// Scope of a route: the SlotRefs of the configs it applies to; empty means every config.
@@ -1714,6 +1717,35 @@ func (item SquadItem) SlotRef() string {
 		return "bal:" + item.Ref
 	}
 	return ""
+}
+
+// NormalizeBalancerMembers moves a balancer's InboundIds into Members and keys its costs by
+// member, as costs saved against an inbound id name that key's own config.
+func (item *SquadItem) NormalizeBalancerMembers() {
+	for _, id := range item.InboundIds {
+		ref := fmt.Sprintf("key:%d", id)
+		if !slices.Contains(item.Members, ref) {
+			item.Members = append(item.Members, ref)
+		}
+	}
+	item.InboundIds = nil
+	for key, cost := range item.Costs {
+		if id, err := strconv.Atoi(key); err == nil {
+			delete(item.Costs, key)
+			item.Costs[fmt.Sprintf("key:%d", id)] = cost
+		}
+	}
+}
+
+// SlotInboundId is the inbound id of a key's SlotRef ("key:3" or "key:3:36937").
+func SlotInboundId(ref string) (int, bool) {
+	rest, ok := strings.CutPrefix(ref, "key:")
+	if !ok {
+		return 0, false
+	}
+	id, _, _ := strings.Cut(rest, ":")
+	n, err := strconv.Atoi(id)
+	return n, err == nil
 }
 
 // DropSlotRef forgets a config that left the squad. A route that applied to it alone goes

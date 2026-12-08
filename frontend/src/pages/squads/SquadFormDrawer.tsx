@@ -153,7 +153,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   const keyIds = items.flatMap((item) =>
     item.type === 'inbound' || item.type === 'external' ? [item.inboundId] : [],
   );
-  // Balancers and key routes use a key's own config, so only keys with it can join them.
+  // A key route uses a key's own config, so only keys with it can be its target.
   const memberIds = items.flatMap((item) =>
     (item.type === 'inbound' && item.route === 0) || item.type === 'external'
       ? [item.inboundId]
@@ -172,6 +172,11 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
           label: `${inboundTitle(option, option.id)} — ${choice.label} — ${inboundMeta(option)}`,
         })),
     );
+  // Any key can join a balancer, a UUID route included: members are named by slot ref.
+  const balancerMemberOptions = slots
+    .filter((slot) => slot.kind !== 'balancer')
+    .map((slot) => ({ value: slot.ref, label: slot.label }));
+  const slotLabel = (ref: string) => slots.find((slot) => slot.ref === ref)?.label ?? ref;
   const memberOptions = memberIds.map((id) => ({
     value: id,
     label:
@@ -194,7 +199,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   });
 
   // A removed key leaves every balancer too; a balancer left with no key goes with it, and
-  // routes scoped to a config that is gone drop that config.
+  // routes scoped to a config that is gone drop that config, or the route if it targeted it.
   function removeItem(index: number) {
     const removed = getValues(`items.${index}`);
     remove(index);
@@ -202,25 +207,29 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     if (!removedRef) return;
     let next = getValues('items');
     const droppedRefs = [removedRef];
-    const wasMember =
-      (removed.type === 'inbound' && removed.route === 0) || removed.type === 'external';
-    if (wasMember) {
+    if (removed.type === 'inbound' || removed.type === 'external') {
+      const ownConfig = removed.type === 'external' || removed.route === 0;
       const pruned: SquadItem[] = [];
       for (const item of next) {
-        if (item.type === 'route' && item.target === 'key' && item.inboundId === removed.inboundId)
+        if (
+          ownConfig &&
+          item.type === 'route' &&
+          item.target === 'key' &&
+          item.inboundId === removed.inboundId
+        )
           continue;
         if (item.type !== 'balancer') {
           pruned.push(item);
           continue;
         }
-        const inboundIds = item.inboundIds.filter((id) => id !== removed.inboundId);
-        if (inboundIds.length === 0) {
+        const members = item.members.filter((ref) => ref !== removedRef);
+        if (members.length === 0) {
           droppedRefs.push(`bal:${item.ref}`);
           continue;
         }
         const costs = item.costs ? { ...item.costs } : undefined;
-        if (costs) delete costs[String(removed.inboundId)];
-        pruned.push({ ...item, inboundIds, costs });
+        if (costs) delete costs[removedRef];
+        pruned.push({ ...item, members, costs });
       }
       next = pruned;
     }
@@ -245,7 +254,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
       template: '',
       remark: t('pages.squads.balancerDefaultName'),
       strategy: 'leastPing',
-      inboundIds: memberIds,
+      members: balancerMemberOptions.map((option) => option.value),
       costs: undefined,
     });
   }
@@ -604,17 +613,17 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                           </FormField>
                         </div>
                         <FormField
-                          name={`items.${index}.inboundIds`}
+                          name={`items.${index}.members`}
                           control={control}
                           label={t('pages.squads.balancerKeys')}
                         >
                           <Select
                             mode="multiple"
                             tagRender={selectTagRender}
-                            options={memberOptions}
+                            options={balancerMemberOptions}
                           />
                         </FormField>
-                        {item.strategy === 'leastLoad' && item.inboundIds.length > 0 && (
+                        {item.strategy === 'leastLoad' && item.members.length > 0 && (
                           <Controller
                             control={control}
                             name={`items.${index}.costs`}
@@ -624,22 +633,22 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                                 extra={t('pages.squads.costsHelp')}
                               >
                                 <div className="squad-costs">
-                                  {item.inboundIds.map((id) => (
-                                    <label key={id} className="squad-cost">
-                                      <span>{inboundTitle(optionById.get(id), id)}</span>
+                                  {item.members.map((ref) => (
+                                    <label key={ref} className="squad-cost">
+                                      <span>{slotLabel(ref)}</span>
                                       <InputNumber
                                         min={0.01}
                                         step={0.5}
                                         placeholder="1"
-                                        value={costsField.value?.[String(id)] ?? null}
+                                        value={costsField.value?.[ref] ?? null}
                                         onChange={(value) => {
                                           const next = {
                                             ...(costsField.value ?? {}),
                                           };
                                           if (typeof value === 'number' && value > 0) {
-                                            next[String(id)] = value;
+                                            next[ref] = value;
                                           } else {
-                                            delete next[String(id)];
+                                            delete next[ref];
                                           }
                                           costsField.onChange(
                                             Object.keys(next).length > 0 ? next : undefined,

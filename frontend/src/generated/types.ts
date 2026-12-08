@@ -1550,11 +1550,12 @@ export interface SquadHeader {
 }
 
 export interface SquadItem {
-  costs?: Record<number, number>;
+  costs?: Record<string, number>;
   domains?: string[];
   inboundId?: number;
   inboundIds?: number[];
   ips?: string[];
+  members?: string[];
   outboundTag?: string;
   ref?: string;
   remark?: string;

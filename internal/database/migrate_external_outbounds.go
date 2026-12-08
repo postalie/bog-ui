@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"gorm.io/gorm"
 
@@ -133,7 +134,7 @@ func migrateExternalInboundsToOutbounds() error {
 				case item.Type == model.SquadItemBalancer:
 					next.InboundIds = slices.DeleteFunc(slices.Clone(next.InboundIds), func(id int) bool { return dropped[id] })
 					for id := range dropped {
-						delete(next.Costs, id)
+						delete(next.Costs, strconv.Itoa(id))
 					}
 					if len(next.InboundIds) == 0 {
 						continue
