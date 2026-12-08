@@ -262,11 +262,29 @@ setup_link() {
     base="/${base#/}"
     base="${base%/}/"
     echo -e "${green}Open this link once to finish the setup (the previous link stops working):${plain}"
+    echo -e "  ${blue}$(panel_address "$settings" "$domain")${base}setup#${token}${plain}"
+}
+
+# panel_address prints where the panel answers: its domain behind nginx, else its certificate's
+# domain or the server's public IP with the panel port.
+panel_address() {
+    local settings="$1" domain="$2" port cert host scheme=http
     if [[ -n "$domain" ]]; then
-        echo -e "  ${blue}https://${domain}${base}setup#${token}${plain}"
-    else
-        echo -e "  ${blue}<panel address>${base}setup#${token}${plain}"
+        printf 'https://%s' "$domain"
+        return
     fi
+    port=$(awk '/^port: / {print $2}' <<< "$settings")
+    cert=$("${xui_folder}/x-ui" setting -getCert 2> /dev/null | awk -F': ' '/^cert:/ {print $2}' | tr -d '[:space:]')
+    if [[ -n "$cert" ]]; then
+        scheme=https
+        host=$(basename "$(dirname "$cert")")
+    fi
+    if [[ -z "$host" || "$host" == "/" || "$host" == "." ]]; then
+        host=$(curl -s --max-time 3 https://api4.ipify.org 2> /dev/null || curl -s --max-time 3 https://ipv4.icanhazip.com 2> /dev/null)
+        host=$(tr -d '[:space:]' <<< "$host")
+        [[ "$host" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || host="SERVER_IP"
+    fi
+    printf '%s://%s:%s' "$scheme" "$host" "$port"
 }
 
 before_show_menu() {
@@ -656,7 +674,7 @@ check_config() {
 
     local existing_webBasePath=$(echo "$info" | grep -Eo 'webBasePath: .+' | awk '{print $2}')
     local existing_port=$(echo "$info" | grep -Eo 'port: .+' | awk '{print $2}')
-    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local existing_cert=$(${xui_folder}/x-ui setting -getCert | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local URL_lists=(
         "https://api4.ipify.org"
         "https://ipv4.icanhazip.com"
@@ -1729,7 +1747,7 @@ ssl_cert_issue_main() {
 
                     # If the panel currently serves this domain's cert, clear the stored paths
                     # so it stops loading the now-deleted files, then restart.
-                    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+                    local existing_cert=$(${xui_folder}/x-ui setting -getCert | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
                     if [[ "${existing_cert}" == "/root/cert/${domain}/"* ]]; then
                         ${xui_folder}/x-ui cert -reset
                         LOGI "Cleared panel certificate paths referencing ${domain}; restarting panel."
@@ -1778,7 +1796,7 @@ ssl_cert_issue_main() {
             fi
             # The panel's configured certificate may live outside /root/cert
             # (e.g. certbot under /etc/letsencrypt) — show it too (#5070).
-            local panel_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+            local panel_cert=$(${xui_folder}/x-ui setting -getCert | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
             if [[ -n "${panel_cert}" && "${panel_cert}" != /root/cert/* ]]; then
                 echo -e "Panel certificate (custom path): ${panel_cert}"
                 if [[ -f "${panel_cert}" ]] && command -v openssl > /dev/null 2>&1; then
@@ -3209,9 +3227,9 @@ SSH_port_forwarding() {
 
     local existing_webBasePath=$(${xui_folder}/x-ui setting -show | grep -Eo 'webBasePath: .+' | awk '{print $2}')
     local existing_port=$(${xui_folder}/x-ui setting -show | grep -Eo 'port: .+' | awk '{print $2}')
-    local existing_listenIP=$(${xui_folder}/x-ui setting -getListen true | grep -Eo 'listenIP: .+' | awk '{print $2}')
-    local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep -Eo 'cert: .+' | awk '{print $2}')
-    local existing_key=$(${xui_folder}/x-ui setting -getCert true | grep -Eo 'key: .+' | awk '{print $2}')
+    local existing_listenIP=$(${xui_folder}/x-ui setting -getListen | grep -Eo 'listenIP: .+' | awk '{print $2}')
+    local existing_cert=$(${xui_folder}/x-ui setting -getCert | grep -Eo 'cert: .+' | awk '{print $2}')
+    local existing_key=$(${xui_folder}/x-ui setting -getCert | grep -Eo 'key: .+' | awk '{print $2}')
 
     local config_listenIP=""
     local listen_choice=""
