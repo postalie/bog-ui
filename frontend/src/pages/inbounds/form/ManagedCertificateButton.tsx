@@ -72,8 +72,7 @@ export default function ManagedCertificateButton({
       setBusy(false);
     }
   }
-  return !canEnableTls({ protocol, streamSettings: { network } }) ||
-    ['hysteria', 'masque'].includes(protocol) ? null : (
+  return !canEnableTls({ protocol, streamSettings: { network } }) ? null : (
     <>
       {holder}
       <Tooltip title={domain ? domain : t('bog.deployment.needSni')}>
