@@ -474,6 +474,9 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 		configArray = append(info, configArray...)
 		docSlots = append(repeatSlot("status", len(info)), docSlots...)
 	}
+	for i := range configArray {
+		configArray[i] = orderJsonDoc(configArray[i])
+	}
 	return configArray, docSlots, header, nil
 }
 
