@@ -58,11 +58,11 @@ export function dropSquadSlot(items: SquadItem[], ref: string): SquadItem[] {
   });
 }
 
-// Mirrors model.Squad.OrderLineup: balancers, then client routes, then keys.
+// Mirrors model.Squad.OrderLineup: balancers, direct and block routes, key routes, keys.
 export function lineupGroup(item: SquadItem): number {
   if (item.type === 'balancer') return 0;
-  if (item.type === 'route') return 1;
-  return 2;
+  if (item.type === 'route') return item.target === 'key' ? 2 : 1;
+  return 3;
 }
 
 export function orderLineup(items: SquadItem[]): SquadItem[] {

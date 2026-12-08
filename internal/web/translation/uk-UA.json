@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Балансувальники й клієнтські правила завжди йдуть першими, за ними ключі. Перетягуйте рядки за ручку в межах своєї групи: у цьому порядку їх видає підписка.",
+      "lineupHelp": "Першими йдуть балансувальники, далі правила (спершу direct і block, потім правила на ключ), далі ключі. Перетягуйте рядки за ручку в межах своєї групи: у цьому порядку йдуть конфіги й правила маршрутизації.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

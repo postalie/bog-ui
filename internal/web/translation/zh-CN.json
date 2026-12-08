@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "负载均衡器和客户端路由始终排在最前，其后是密钥。在各自组内拖动手柄调整顺序：订阅按此顺序输出。",
+      "lineupHelp": "负载均衡器在最前，其后是客户端路由（direct 和 block 在指向密钥的路由之前），最后是密钥。在各自组内拖动手柄排序：订阅及其规则按此顺序输出。",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

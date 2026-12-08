@@ -379,7 +379,11 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
                 setValue(`items.${focusedIndex}.target`, target, { shouldDirty: true });
                 setValue(`items.${focusedIndex}.inboundId`, inboundId, { shouldDirty: true });
               }}
-              onBack={() => setFocused(null)}
+              onBack={() => {
+                setFocused(null);
+                // A route whose target changed moves to its group: direct and block before key routes.
+                setValue('items', orderLineup(getValues('items')));
+              }}
               onDelete={() => {
                 setFocused(null);
                 removeItem(focusedIndex);

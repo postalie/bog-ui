@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "الموازنات وقواعد توجيه العميل تأتي أولًا دائمًا، ثم المفاتيح. اسحب الصفوف من المقبض داخل مجموعتها: يتبع الاشتراك هذا الترتيب.",
+      "lineupHelp": "تأتي الموازنات أولًا، ثم قواعد العميل (direct و block قبل القواعد الموجهة إلى مفتاح)، ثم المفاتيح. اسحب الصفوف من المقبض داخل مجموعتها: يتبع الاشتراك وقواعده هذا الترتيب.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

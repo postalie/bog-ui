@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Balancery a klientske trasy sú vždy prvé, potom kľúče. Riadky presúvajte za úchyt v rámci ich skupiny: predplatné ide v tomto poradí.",
+      "lineupHelp": "Najprv balancery, potom klientske trasy (direct a block pred trasami na kľúč), potom kľúče. Riadky presúvajte za úchyt v rámci skupiny: predplatné a jeho pravidlá idú v tomto poradí.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

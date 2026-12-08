@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Bộ cân bằng và quy tắc định tuyến luôn đứng trước, sau đó là các khóa. Kéo hàng bằng tay cầm trong nhóm của nó: gói đăng ký theo thứ tự này.",
+      "lineupHelp": "Bộ cân bằng đứng đầu, sau đó là quy tắc định tuyến (direct và block trước quy tắc tới khóa), rồi đến các khóa. Kéo hàng bằng tay cầm trong nhóm: gói đăng ký và quy tắc theo thứ tự này.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

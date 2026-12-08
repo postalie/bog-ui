@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "بالانسرها و قوانین مسیریابی کلاینت همیشه اول می‌آیند، بعد کلیدها. ردیف‌ها را با دستگیره درون گروه خودشان جابه‌جا کنید: اشتراک همین ترتیب را دارد.",
+      "lineupHelp": "اول بالانسرها، بعد قوانین کلاینت (direct و block پیش از قوانینِ به‌سوی کلید)، بعد کلیدها. ردیف‌ها را با دستگیره درون گروه خودشان جابه‌جا کنید: اشتراک و قوانینش همین ترتیب را دارند.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

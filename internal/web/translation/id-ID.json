@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Penyeimbang dan rute klien selalu di depan, lalu kunci. Seret baris lewat pegangan di dalam grupnya: langganan mengikuti urutan ini.",
+      "lineupHelp": "Penyeimbang di depan, lalu rute klien (direct dan block sebelum rute ke kunci), lalu kunci. Seret baris lewat pegangan di dalam grupnya: langganan dan aturannya mengikuti urutan ini.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

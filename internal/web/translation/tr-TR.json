@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Dengeleyiciler ve istemci rotaları her zaman önce, ardından anahtarlar gelir. Satırları kendi grupları içinde tutamaçtan sürükleyin: abonelik bu sırayı izler.",
+      "lineupHelp": "Önce dengeleyiciler, sonra istemci rotaları (anahtara giden rotalardan önce direct ve block), sonra anahtarlar gelir. Satırları kendi grubunda tutamaçtan sürükleyin: abonelik ve kuralları bu sırayı izler.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

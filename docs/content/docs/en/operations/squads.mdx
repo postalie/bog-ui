@@ -27,8 +27,9 @@ is re-synced — keys that left are detached, new ones are attached.
    - `leastLoad` — the least loaded member, with an optional **cost** per key
      (a higher cost is picked less often, empty means 1);
    - `random`, `roundRobin`.
-5. Balancers and client routes always come first, then the keys. Drag rows by the
-   handle within their group: the subscription lists them in this order.
+5. Balancers always come first, then client routes (direct and block before routes to a
+   key), then the keys. Drag rows by the handle within their group: the subscription and
+   the routing rules follow this order.
 
 Then open a client and choose the squad in the **Squad** field. New clients start
 in the first squad.

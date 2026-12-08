@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Balancers and client routes always come first, then the keys. Drag rows by the handle to order them within their group: the subscription follows this order.",
+      "lineupHelp": "Balancers come first, then client routes (direct and block before routes to a key), then the keys. Drag rows by the handle within their group: the subscription and its routing rules follow this order.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

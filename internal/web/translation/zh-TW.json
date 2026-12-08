@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "負載平衡器和用戶端路由一律排在最前，其後是金鑰。在各自群組內拖曳把手調整順序：訂閱依此順序輸出。",
+      "lineupHelp": "負載平衡器在最前，其後是用戶端路由（direct 和 block 在指向金鑰的路由之前），最後是金鑰。在各自群組內拖曳把手排序：訂閱及其規則依此順序輸出。",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

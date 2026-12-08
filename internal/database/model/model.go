@@ -1764,19 +1764,21 @@ func ParseKeySlot(ref string) (id, route int, ok bool) {
 	return id, route, true
 }
 
-// lineupGroup orders a squad's lineup: balancers, then client routes, then the keys.
+// lineupGroup orders a squad's lineup: balancers, direct and block routes, key routes, keys.
 func lineupGroup(item SquadItem) int {
-	switch item.Type {
-	case SquadItemBalancer:
+	switch {
+	case item.Type == SquadItemBalancer:
 		return 0
-	case SquadItemRoute:
+	case item.Type == SquadItemRoute && item.Target != "key":
 		return 1
+	case item.Type == SquadItemRoute:
+		return 2
 	}
-	return 2
+	return 3
 }
 
-// OrderLineup puts balancers and client routes ahead of the keys, keeping each group's order,
-// so a member's subscription opens with its balancers.
+// OrderLineup puts balancers, then client routes (direct and block before key routes), ahead of
+// the keys, keeping each group's order: routes become Xray rules in this order.
 func (s *Squad) OrderLineup() {
 	slices.SortStableFunc(s.Items, func(a, b SquadItem) int { return lineupGroup(a) - lineupGroup(b) })
 }

@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "バランサーとクライアントルートが常に先頭、その後にキーが並びます。グループ内でハンドルをドラッグして並べ替えてください。サブスクリプションはこの順序になります。",
+      "lineupHelp": "バランサーが先頭、次にクライアントルート（キー宛てのルートより direct と block が先）、最後にキーです。グループ内でハンドルをドラッグして並べ替えてください。サブスクリプションとルールはこの順序になります。",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",

@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Los balanceadores y las rutas de cliente van siempre primero, luego las claves. Arrastre las filas por el asa dentro de su grupo: la suscripción sigue este orden.",
+      "lineupHelp": "Primero van los balanceadores, luego las rutas de cliente (direct y block antes que las rutas a una clave) y después las claves. Arrastre las filas por el asa dentro de su grupo: la suscripción y sus reglas siguen este orden.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
