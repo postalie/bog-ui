@@ -1169,12 +1169,24 @@ install_domain_packages() {
     esac
 }
 
+# run_deployment runs the CLI domain deployment. When the panel's core holds TCP 443 the panel stops
+# for it: nginx takes 443 and the core's TLS inbounds come back behind it on loopback ports.
+run_deployment() {
+    local stopped=0 status=0
+    if ss -Hltnp 'sport = :443' 2> /dev/null | grep -q xray && systemctl is-active --quiet x-ui; then
+        systemctl stop x-ui && stopped=1
+    fi
+    "${xui_folder}/x-ui" setting -deployment "$@" 2>&1 || status=$?
+    [[ "$stopped" == 1 ]] && systemctl start x-ui
+    return "$status"
+}
+
 # deploy_node_domain puts the nginx SNI router on a node for domain: :443 goes to its inbounds,
 # while the node's panel keeps its own port for the master.
 deploy_node_domain() {
     local domain="$1" output status=0
     install_domain_packages true || return 1
-    output=$("${xui_folder}/x-ui" setting -deployment -inboundDomain "$domain" -nginx=true \
+    output=$(run_deployment -inboundDomain "$domain" -nginx=true \
         -acmeEmail "${XUI_ACME_EMAIL:-}" 2>&1) || status=$?
     printf '%s\n' "$output"
     [[ "$status" == 0 ]] && grep -Fxq 'Deployment configured successfully' <<< "$output"
@@ -1208,7 +1220,7 @@ ask_node_domain() {
 deploy_panel_domain() {
     local output status=0
     install_domain_packages "$config_nginx" || return 1
-    output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$config_panel_domain" \
+    output=$(run_deployment -webDomain "$config_panel_domain" \
         -subDomain "$config_sub_domain" -inboundDomain "$config_inbound_domain" \
         -nginx="$config_nginx" -acmeEmail "${XUI_ACME_EMAIL:-}" 2>&1) || status=$?
     printf '%s\n' "$output"

@@ -22,8 +22,11 @@ name without decrypting it:
   `127.0.0.1:<nginxFrontPort>` with a PROXY protocol header — create your 443 front
   inbound on that address with *Accept PROXY protocol* enabled.
 
-Only x-ui's own names are claimed. If another nginx site, program or inbound already
-uses port 443, the panel refuses and tells you what holds it.
+Only x-ui's own names are claimed. An inbound already on port 443 with TLS or REALITY
+and a server name keeps port 443 in the panel and in its links: the core runs it on a
+loopback port and nginx routes its names there, with a PROXY header. Any other inbound
+on TCP 80 or 443 (no TLS name to route by), or another program on 443, makes the panel
+refuse and say what holds the port; UDP inbounds such as Hysteria keep 443 as they are.
 
 ## Generate a config
 

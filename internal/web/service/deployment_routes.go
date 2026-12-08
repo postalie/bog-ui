@@ -54,6 +54,11 @@ func routerNames(inbound *model.Inbound, frontPort int) []string {
 	if inbound.Port != frontPort && !slices.ContainsFunc(stream.ExternalProxy, func(proxy routerExternalProxy) bool { return proxy.Port == 443 }) {
 		return nil
 	}
+	return routerStreamNames(stream)
+}
+
+// routerStreamNames are the TLS names a TLS or REALITY stream answers, as nginx can route them.
+func routerStreamNames(stream routerStream) []string {
 	var names []string
 	switch stream.Security {
 	case "tls":
@@ -71,21 +76,25 @@ func routerNames(inbound *model.Inbound, frontPort int) []string {
 	return result
 }
 
-// nginxInboundRoutes lists the names of this server's enabled inbounds behind the router;
-// a name two inbounds claim goes to the one with the lower id.
+// nginxInboundRoutes lists the names of this server's enabled inbounds behind the router, those
+// set up for it and the public :443 ones it fronts; a name two inbounds claim goes to the lower id.
 func nginxInboundRoutes(frontPort int) ([]nginxInboundRoute, error) {
 	var inbounds []*model.Inbound
-	if err := database.GetDB().Where("enable = ? AND (node_id IS NULL OR node_id = 0) AND listen = ?", true, "127.0.0.1").Order("id").Find(&inbounds).Error; err != nil {
+	if err := database.GetDB().Where("enable = ? AND (node_id IS NULL OR node_id = 0) AND (listen = ? OR port = ?)", true, "127.0.0.1", 443).Order("id").Find(&inbounds).Error; err != nil {
 		return nil, err
 	}
 	var routes []nginxInboundRoute
 	for _, inbound := range inbounds {
-		for _, name := range routerNames(inbound, frontPort) {
+		names, port := routerNames(inbound, frontPort), inbound.Port
+		if fronted, ok := routerPort(inbound); ok {
+			names, port = routerFrontedNames(inbound), fronted
+		}
+		for _, name := range names {
 			if i := slices.IndexFunc(routes, func(route nginxInboundRoute) bool { return route.name == name }); i >= 0 {
 				logger.Warningf("nginx router: %s is claimed by inbounds %q and %q; %q keeps it", name, routes[i].tag, inbound.Tag, routes[i].tag)
 				continue
 			}
-			routes = append(routes, nginxInboundRoute{name: name, port: inbound.Port, tag: inbound.Tag})
+			routes = append(routes, nginxInboundRoute{name: name, port: port, tag: inbound.Tag})
 		}
 	}
 	return routes, nil

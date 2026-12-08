@@ -115,10 +115,17 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		return err
 	}
 	webroot := options.Nginx || previous[nginxSiteConfPath] != nil
-	nginxChanged := false
+	nginxChanged, fronting := false, false
 	defer func() {
 		if resultErr != nil && nginxChanged {
 			resultErr = errors.Join(resultErr, applyNginxFiles(context.Background(), previous))
+		}
+		// After nginx is back on its old config, so the core can take 443 again on failure.
+		if fronting {
+			routerDeploying.Store(false)
+			if resultErr != nil {
+				restartFrontedInbounds()
+			}
 		}
 	}()
 	panelPort, err := s.GetPort()
@@ -136,12 +143,18 @@ func (s *SettingService) ConfigureDeployment(ctx context.Context, options Deploy
 		return fmt.Errorf("nginx reserves ports 80/443; choose separate backend ports")
 	}
 	if options.Nginx {
-		var count int64
-		if err := database.GetDB().Model(&model.Inbound{}).Where("enable = ? AND (node_id IS NULL OR node_id = 0) AND port IN ?", true, []int{80, 443}).Count(&count).Error; err != nil {
+		conflicts, err := routerPortConflicts()
+		if err != nil {
 			return err
 		}
-		if count > 0 {
-			return fmt.Errorf("an inbound on this server uses port 80 or 443, which the nginx router needs: move it to 127.0.0.1 on the 443 front port or another port first")
+		if len(conflicts) > 0 {
+			return fmt.Errorf("inbounds %s hold TCP port 80 or 443, which nginx needs, and the router cannot route them by TLS name: give them TLS or REALITY with a server name, or move them to another port", strings.Join(conflicts, ", "))
+		}
+		// TLS and REALITY inbounds on 443 move to loopback ports first, so nginx can take 443.
+		if routerFrontsInbounds() {
+			fronting = true
+			routerDeploying.Store(true)
+			restartFrontedInbounds()
 		}
 	}
 	site := nginxSite{options: options, panelPort: panelPort, subPort: subPort, ipv6: hostHasIPv6()}

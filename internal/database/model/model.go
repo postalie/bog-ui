@@ -409,9 +409,21 @@ func StripInboundXhttpClientFields(streamSettings string) (string, bool) {
 	return string(out), true
 }
 
+// RouterPort is the loopback port a public :443 inbound runs on behind this box's nginx router,
+// which hands it its TLS names; ok is false for any other inbound. The service layer sets it.
+var RouterPort func(*Inbound) (port int, ok bool)
+
 // GenXrayInboundConfig generates an Xray inbound configuration from the Inbound model.
 func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 	listen := i.Listen
+	port := i.Port
+	streamSettings := i.StreamSettings
+	if RouterPort != nil {
+		if routed, ok := RouterPort(i); ok {
+			listen, port = "127.0.0.1", routed
+			streamSettings = acceptRouterProxyHeader(streamSettings)
+		}
+	}
 	if listen == "" {
 		listen = "0.0.0.0"
 	}
@@ -446,7 +458,6 @@ func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 			settings = converted
 		}
 	}
-	streamSettings := i.StreamSettings
 	if stripped, ok := StripInboundXhttpClientFields(streamSettings); ok {
 		streamSettings = stripped
 	}
@@ -457,13 +468,33 @@ func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 	}
 	return &xray.InboundConfig{
 		Listen:         json_util.RawMessage(listen),
-		Port:           i.Port,
+		Port:           port,
 		Protocol:       protocol,
 		Settings:       json_util.RawMessage(settings),
 		StreamSettings: json_util.RawMessage(streamSettings),
 		Tag:            i.Tag,
 		Sniffing:       json_util.RawMessage(i.Sniffing),
 	}
+}
+
+// acceptRouterProxyHeader makes the inbound read the PROXY header the nginx router sends ahead
+// of each connection, so Xray still sees the client's real address.
+func acceptRouterProxyHeader(streamSettings string) string {
+	stream := map[string]any{}
+	if strings.TrimSpace(streamSettings) != "" && json.Unmarshal([]byte(streamSettings), &stream) != nil {
+		return streamSettings
+	}
+	sockopt, _ := stream["sockopt"].(map[string]any)
+	if sockopt == nil {
+		sockopt = map[string]any{}
+	}
+	sockopt["acceptProxyProtocol"] = true
+	stream["sockopt"] = sockopt
+	out, err := json.Marshal(stream)
+	if err != nil {
+		return streamSettings
+	}
+	return string(out)
 }
 
 func StripVmessClientSecurity(settings string) (string, bool) {

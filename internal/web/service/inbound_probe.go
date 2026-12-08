@@ -345,7 +345,7 @@ func probeLeafCertificate(tls map[string]any) *x509.Certificate {
 // disableProxyProtocol drops PROXY-protocol expectations: the probe client dials the copy directly.
 func disableProxyProtocol(stream map[string]any) {
 	for key, value := range stream {
-		if settings, ok := value.(map[string]any); ok && strings.HasSuffix(key, "Settings") {
+		if settings, ok := value.(map[string]any); ok && (strings.HasSuffix(key, "Settings") || key == "sockopt") {
 			delete(settings, "acceptProxyProtocol")
 		}
 	}

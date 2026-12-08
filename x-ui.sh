@@ -125,13 +125,25 @@ confirm_restart() {
     fi
 }
 
+# run_deployment runs the CLI domain deployment. When the panel's core holds TCP 443 the panel stops
+# for it: nginx takes 443 and the core's TLS inbounds come back behind it on loopback ports.
+run_deployment() {
+    local stopped=0 status=0
+    if ss -Hltnp 'sport = :443' 2> /dev/null | grep -q xray && systemctl is-active --quiet x-ui; then
+        systemctl stop x-ui && stopped=1
+    fi
+    "${xui_folder}/x-ui" setting -deployment "$@" 2>&1 || status=$?
+    [[ "$stopped" == 1 ]] && systemctl start x-ui
+    return "$status"
+}
+
 # domain_setup points the panel at a domain (nginx SNI router on 443, Let's Encrypt) and prints a
 # one-time web setup link; it is the retry path when the installer could not finish this step.
 domain_setup() {
     local domain output
     domain=$(read_domain_arg "$1" "Panel domain (e.g. panel.example.com): ") || return 1
     install_domain_packages || return 1
-    output=$("${xui_folder}/x-ui" setting -deployment -webDomain "$domain" -subDomain "$domain" \
+    output=$(run_deployment -webDomain "$domain" -subDomain "$domain" \
         -inboundDomain "$domain" -nginx=true 2>&1)
     printf '%s\n' "$output"
     if ! grep -Fxq 'Deployment configured successfully' <<< "$output"; then
@@ -148,7 +160,7 @@ node_domain_setup() {
     local domain output
     domain=$(read_domain_arg "$1" "Node domain (e.g. de1.example.com): ") || return 1
     install_domain_packages || return 1
-    output=$("${xui_folder}/x-ui" setting -deployment -inboundDomain "$domain" -nginx=true 2>&1)
+    output=$(run_deployment -inboundDomain "$domain" -nginx=true)
     printf '%s\n' "$output"
     if ! grep -Fxq 'Deployment configured successfully' <<< "$output"; then
         LOGE "The domain could not be set up: check that its DNS A record points here and ports 80/443 are open."
