@@ -240,7 +240,7 @@ func (s *SubJsonService) buildJsonDocs(subId string, host string, slots slotTemp
 			continue
 		}
 		hiddenMember := false
-		if inbound.ExcludeFromSub {
+		if inbound.ExcludeFromSub || inbound.SquadBalancerOnly {
 			if countHiddenClients(clients, seenEmails) {
 				hasEnabledClient = true
 			}
@@ -752,7 +752,10 @@ func extractProxyOutbound(config json_util.RawMessage) map[string]any {
 // every fetch, so a config never repeats member tags another one or an earlier fetch used.
 func balancerMemberTag(n int, used map[string]bool) string {
 	for {
-		if tag := fmt.Sprintf("cand-%02d-%s", n, random.Seq(10)); !used[tag] {
+		tag := fmt.Sprintf("cand-%02d-%s", n, random.Seq(10))
+		if !slices.ContainsFunc(slices.Collect(maps.Keys(used)), func(other string) bool {
+			return strings.Contains(other, tag) || strings.Contains(tag, other)
+		}) {
 			return tag
 		}
 	}
@@ -778,12 +781,10 @@ func leastLoadCosts(balancer *subBalancer, members []balMember) []any {
 			value = weight
 			configured = true
 		}
-		// Anchored regexp: plain cost matching is substring-based in xray, so
-		// an unanchored tag could also match a longer one it is a prefix of.
+		// Xray matches a plain cost as a substring; balancerMemberTag keeps tags out of each other.
 		costs = append(costs, map[string]any{
-			"regexp": true,
-			"match":  "^" + m.tag + "$",
-			"value":  value,
+			"match": m.tag,
+			"value": value,
 		})
 	}
 	if !configured {

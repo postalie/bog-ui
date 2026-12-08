@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "バランサーとクライアントルートが常に先頭、その後にキーが並びます。グループ内でハンドルをドラッグして並べ替えてください。サブスクリプションはこの順序になります。",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "設定名",
       "errConfigName": "設定名は64文字以内です。",
       "config": "設定",
-      "configMissing": "この UUID ルートはインバウンドから削除されました。別の設定を選ぶか、キーを削除してください。"
+      "configMissing": "この UUID ルートはインバウンドから削除されました。別の設定を選ぶか、キーを削除してください。",
+      "balancerSquadKeys": "スクワッドのキー",
+      "balancerOtherConfigs": "その他の設定（このバランサー内のみ）"
     }
   },
   "tgbot": {

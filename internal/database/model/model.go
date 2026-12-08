@@ -100,6 +100,8 @@ type Inbound struct {
 	SquadHidesOwn bool `json:"-" gorm:"-"`
 	// SquadSlot is the SlotRef of the squad key this request's copy renders; "" outside a squad.
 	SquadSlot string `json:"-" gorm:"-"`
+	// SquadBalancerOnly marks a copy rendering a config only a squad balancer uses, never on its own.
+	SquadBalancerOnly bool `json:"-" gorm:"-"`
 
 	// OriginNodeGuid is the panelGuid of the node that physically hosts this
 	// inbound, propagated up across hops (#4983). Empty for an inbound that
@@ -1739,13 +1741,44 @@ func (item *SquadItem) NormalizeBalancerMembers() {
 
 // SlotInboundId is the inbound id of a key's SlotRef ("key:3" or "key:3:36937").
 func SlotInboundId(ref string) (int, bool) {
-	rest, ok := strings.CutPrefix(ref, "key:")
-	if !ok {
-		return 0, false
+	id, _, ok := ParseKeySlot(ref)
+	return id, ok
+}
+
+// ParseKeySlot splits a key's SlotRef into its inbound id and UUID route, 0 for the own config.
+func ParseKeySlot(ref string) (id, route int, ok bool) {
+	rest, found := strings.CutPrefix(ref, "key:")
+	if !found {
+		return 0, 0, false
 	}
-	id, _, _ := strings.Cut(rest, ":")
-	n, err := strconv.Atoi(id)
-	return n, err == nil
+	idText, routeText, hasRoute := strings.Cut(rest, ":")
+	id, err := strconv.Atoi(idText)
+	if err != nil {
+		return 0, 0, false
+	}
+	if hasRoute {
+		if route, err = strconv.Atoi(routeText); err != nil || route <= 0 {
+			return 0, 0, false
+		}
+	}
+	return id, route, true
+}
+
+// lineupGroup orders a squad's lineup: balancers, then client routes, then the keys.
+func lineupGroup(item SquadItem) int {
+	switch item.Type {
+	case SquadItemBalancer:
+		return 0
+	case SquadItemRoute:
+		return 1
+	}
+	return 2
+}
+
+// OrderLineup puts balancers and client routes ahead of the keys, keeping each group's order,
+// so a member's subscription opens with its balancers.
+func (s *Squad) OrderLineup() {
+	slices.SortStableFunc(s.Items, func(a, b SquadItem) int { return lineupGroup(a) - lineupGroup(b) })
 }
 
 // DropSlotRef forgets a config that left the squad. A route that applied to it alone goes
@@ -1770,12 +1803,23 @@ func (s *Squad) DropSlotRef(ref string) {
 	s.Items = items
 }
 
-// KeyIds is the inbounds of the squad's keys in subscription order, each once.
+// KeyIds is the inbounds a member needs credentials on, each once: its keys in subscription
+// order, then the inbounds whose configs only a balancer uses.
 func (s *Squad) KeyIds() []int {
 	ids := make([]int, 0, len(s.Items))
 	for _, item := range s.Items {
 		if item.Type == SquadItemInbound && !slices.Contains(ids, item.InboundId) {
 			ids = append(ids, item.InboundId)
+		}
+	}
+	for _, item := range s.Items {
+		if item.Type != SquadItemBalancer {
+			continue
+		}
+		for _, ref := range item.Members {
+			if id, ok := SlotInboundId(ref); ok && id > 0 && !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
 		}
 	}
 	return ids

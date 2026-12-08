@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "负载均衡器和客户端路由始终排在最前，其后是密钥。在各自组内拖动手柄调整顺序：订阅按此顺序输出。",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "配置名称",
       "errConfigName": "配置名称最多 64 个字符。",
       "config": "配置",
-      "configMissing": "该 UUID 路由已从入站中删除：请选择其他配置或删除此密钥。"
+      "configMissing": "该 UUID 路由已从入站中删除：请选择其他配置或删除此密钥。",
+      "balancerSquadKeys": "小队密钥",
+      "balancerOtherConfigs": "其他配置（仅在此负载均衡器中）"
     }
   },
   "tgbot": {

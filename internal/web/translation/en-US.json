@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "Balancers and client routes always come first, then the keys. Drag rows by the handle to order them within their group: the subscription follows this order.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "Config name",
       "errConfigName": "A config name is at most 64 characters.",
       "config": "Config",
-      "configMissing": "This UUID route was removed from the inbound: pick another config or delete the key."
+      "configMissing": "This UUID route was removed from the inbound: pick another config or delete the key.",
+      "balancerSquadKeys": "Squad keys",
+      "balancerOtherConfigs": "Other configs (only in this balancer)"
     }
   },
   "tgbot": {

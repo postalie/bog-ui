@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "Penyeimbang dan rute klien selalu di depan, lalu kunci. Seret baris lewat pegangan di dalam grupnya: langganan mengikuti urutan ini.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "Nama konfigurasi",
       "errConfigName": "Nama konfigurasi paling panjang 64 karakter.",
       "config": "Konfigurasi",
-      "configMissing": "Rute UUID ini sudah dihapus dari inbound: pilih konfigurasi lain atau hapus kuncinya."
+      "configMissing": "Rute UUID ini sudah dihapus dari inbound: pilih konfigurasi lain atau hapus kuncinya.",
+      "balancerSquadKeys": "Kunci squad",
+      "balancerOtherConfigs": "Konfigurasi lain (hanya di penyeimbang ini)"
     }
   },
   "tgbot": {

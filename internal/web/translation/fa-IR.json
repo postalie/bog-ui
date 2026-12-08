@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "بالانسرها و قوانین مسیریابی کلاینت همیشه اول می‌آیند، بعد کلیدها. ردیف‌ها را با دستگیره درون گروه خودشان جابه‌جا کنید: اشتراک همین ترتیب را دارد.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "نام کانفیگ",
       "errConfigName": "نام کانفیگ حداکثر ۶۴ نویسه است.",
       "config": "کانفیگ",
-      "configMissing": "این مسیر UUID از ورودی حذف شده است: کانفیگ دیگری انتخاب کنید یا کلید را حذف کنید."
+      "configMissing": "این مسیر UUID از ورودی حذف شده است: کانفیگ دیگری انتخاب کنید یا کلید را حذف کنید.",
+      "balancerSquadKeys": "کلیدهای اسکواد",
+      "balancerOtherConfigs": "کانفیگ‌های دیگر (فقط در این بالانسر)"
     }
   },
   "tgbot": {

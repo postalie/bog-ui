@@ -134,15 +134,8 @@ func (s *SquadService) validate(squad *model.Squad) error {
 		if _, dup := picked[item.SlotRef()]; dup {
 			return common.NewErrorf("inbound %d: the same config is listed twice", item.InboundId)
 		}
-		var inbound model.Inbound
-		if err := database.GetDB().Select("id", "protocol", "route_variants").First(&inbound, item.InboundId).Error; err != nil {
-			return common.NewErrorf("inbound %d not found", item.InboundId)
-		}
-		if _, ok := squadKeyProtocols[inbound.Protocol]; !ok {
-			return common.NewErrorf("inbound %d (%s) has no clients to hand out", item.InboundId, inbound.Protocol)
-		}
-		if item.Route != 0 && !slices.ContainsFunc(inbound.RouteVariantList(), func(v model.RouteVariant) bool { return v.Route == item.Route }) {
-			return common.NewErrorf("inbound %d has no UUID route %04x", item.InboundId, item.Route)
+		if err := checkSquadConfig(item.InboundId, item.Route); err != nil {
+			return err
 		}
 		remark, err := squadConfigName(item.Remark)
 		if err != nil {
@@ -211,6 +204,23 @@ func (s *SquadService) validate(squad *model.Squad) error {
 		default:
 			return common.NewErrorf("unknown squad item type %q", item.Type)
 		}
+	}
+	squad.OrderLineup()
+	return nil
+}
+
+// checkSquadConfig refuses a config a squad cannot hand out: a missing inbound, one without
+// clients, or a UUID route the inbound does not have.
+func checkSquadConfig(id, route int) error {
+	var inbound model.Inbound
+	if err := database.GetDB().Select("id", "protocol", "route_variants").First(&inbound, id).Error; err != nil {
+		return common.NewErrorf("inbound %d not found", id)
+	}
+	if _, ok := squadKeyProtocols[inbound.Protocol]; !ok {
+		return common.NewErrorf("inbound %d (%s) has no clients to hand out", id, inbound.Protocol)
+	}
+	if route != 0 && !slices.ContainsFunc(inbound.RouteVariantList(), func(v model.RouteVariant) bool { return v.Route == route }) {
+		return common.NewErrorf("inbound %d has no UUID route %04x", id, route)
 	}
 	return nil
 }
@@ -414,9 +424,17 @@ func validateSquadBalancer(item *model.SquadItem, keys map[string]struct{}) erro
 	if len(item.Members) == 0 {
 		return common.NewErrorf("balancer %q needs at least one key", item.Remark)
 	}
+	// A member may also be a config of any inbound: the balancer then carries it alone.
 	for _, ref := range item.Members {
-		if _, ok := keys[ref]; !ok {
+		if _, ok := keys[ref]; ok {
+			continue
+		}
+		id, route, ok := model.ParseKeySlot(ref)
+		if !ok || id <= 0 {
 			return common.NewErrorf("balancer %q uses %s, which is not a key of this squad", item.Remark, ref)
+		}
+		if err := checkSquadConfig(id, route); err != nil {
+			return common.NewErrorf("balancer %q: %v", item.Remark, err)
 		}
 	}
 	if item.Strategy != "leastLoad" {

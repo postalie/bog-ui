@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "Балансувальники й клієнтські правила завжди йдуть першими, за ними ключі. Перетягуйте рядки за ручку в межах своєї групи: у цьому порядку їх видає підписка.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "Назва конфігу",
       "errConfigName": "Назва конфігу — не довша за 64 символи.",
       "config": "Конфіг",
-      "configMissing": "Цього маршруту більше немає у вхідному: виберіть інший конфіг або видаліть ключ."
+      "configMissing": "Цього маршруту більше немає у вхідному: виберіть інший конфіг або видаліть ключ.",
+      "balancerSquadKeys": "Ключі скваду",
+      "balancerOtherConfigs": "Інші конфіги (лише в цьому балансувальнику)"
     }
   },
   "tgbot": {

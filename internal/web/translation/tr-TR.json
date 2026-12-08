@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "Dengeleyiciler ve istemci rotaları her zaman önce, ardından anahtarlar gelir. Satırları kendi grupları içinde tutamaçtan sürükleyin: abonelik bu sırayı izler.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "Yapılandırma adı",
       "errConfigName": "Yapılandırma adı en fazla 64 karakter olabilir.",
       "config": "Yapılandırma",
-      "configMissing": "Bu UUID rotası gelenden kaldırıldı: başka bir yapılandırma seçin veya anahtarı silin."
+      "configMissing": "Bu UUID rotası gelenden kaldırıldı: başka bir yapılandırma seçin veya anahtarı silin.",
+      "balancerSquadKeys": "Squad anahtarları",
+      "balancerOtherConfigs": "Diğer yapılandırmalar (yalnızca bu dengeleyicide)"
     }
   },
   "tgbot": {

@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "الموازنات وقواعد توجيه العميل تأتي أولًا دائمًا، ثم المفاتيح. اسحب الصفوف من المقبض داخل مجموعتها: يتبع الاشتراك هذا الترتيب.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "اسم الإعداد",
       "errConfigName": "اسم الإعداد 64 حرفًا على الأكثر.",
       "config": "الإعداد",
-      "configMissing": "حُذف مسار UUID هذا من الوارد: اختر إعدادًا آخر أو احذف المفتاح."
+      "configMissing": "حُذف مسار UUID هذا من الوارد: اختر إعدادًا آخر أو احذف المفتاح.",
+      "balancerSquadKeys": "مفاتيح الفريق",
+      "balancerOtherConfigs": "إعدادات أخرى (في هذا الموازن فقط)"
     }
   },
   "tgbot": {

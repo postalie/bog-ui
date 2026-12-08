@@ -57,3 +57,17 @@ export function dropSquadSlot(items: SquadItem[], ref: string): SquadItem[] {
     return scope.length === 0 ? [] : [{ ...item, scope }];
   });
 }
+
+// Mirrors model.Squad.OrderLineup: balancers, then client routes, then keys.
+export function lineupGroup(item: SquadItem): number {
+  if (item.type === 'balancer') return 0;
+  if (item.type === 'route') return 1;
+  return 2;
+}
+
+export function orderLineup(items: SquadItem[]): SquadItem[] {
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => lineupGroup(a.item) - lineupGroup(b.item) || a.index - b.index)
+    .map(({ item }) => item);
+}

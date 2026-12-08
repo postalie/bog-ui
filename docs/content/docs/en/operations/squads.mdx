@@ -21,12 +21,14 @@ is re-synced — keys that left are detached, new ones are attached.
    inbound's own config and each of its UUID routes. Next to a key, change the
    config or give it a name of your own (empty keeps the default).
 4. With JSON, **Add balancer** to build a client-side balancer from some of the keys,
-   UUID-route keys included:
+   UUID-route keys included. It can also take a config of any other inbound: such a
+   config is handed out only inside the balancer, never as a config of its own:
    - `leastPing` — the member with the lowest probe latency;
    - `leastLoad` — the least loaded member, with an optional **cost** per key
      (a higher cost is picked less often, empty means 1);
    - `random`, `roundRobin`.
-5. Drag rows by the handle: the subscription lists keys and balancers in this order.
+5. Balancers and client routes always come first, then the keys. Drag rows by the
+   handle within their group: the subscription lists them in this order.
 
 Then open a client and choose the squad in the **Squad** field. New clients start
 in the first squad.
@@ -100,6 +102,6 @@ are then managed by hand.
 - Balancer `members` name keys: `key:<inboundId>` for an own config, `key:<inboundId>:<route>`
   for a UUID route; the older `inboundIds` list is still accepted and saved as members.
 - Only inbounds that hand out clients can be keys (not `http`, `mixed`, `tunnel`).
-- A balancer may only use keys of its own squad.
+- A balancer uses keys of its own squad, external keys included, and configs of any inbound that hands out clients.
 - A squad with members cannot be deleted — move them first.
 - Deleting an inbound removes it from every squad and balancer.

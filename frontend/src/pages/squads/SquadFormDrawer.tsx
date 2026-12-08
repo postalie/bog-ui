@@ -45,6 +45,8 @@ import RouteRuleFocus from './RouteRuleFocus';
 import { keyConfigChoice, keyConfigChoices, squadKeyLabeler } from './squadKeyConfig';
 import {
   dropSquadSlot,
+  lineupGroup,
+  orderLineup,
   newSquadRef,
   squadSlotRef,
   squadSlots,
@@ -99,7 +101,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   const { create, update } = useSquadMutations();
   const [saving, setSaving] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
-  const [pendingFocus, setPendingFocus] = useState(false);
+  const [pendingFocus, setPendingFocus] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const methods = useForm<SquadFormValues>({
@@ -111,7 +113,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
     },
   });
   const { control, reset, getValues, setValue, setError } = methods;
-  const { fields, append, remove, move } = useFieldArray({
+  const { fields, append, insert, remove, move } = useFieldArray({
     control,
     name: 'items',
   });
@@ -121,10 +123,12 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
   const hasRoutes = items.some((item) => item.type === 'route');
   const focusedIndex = focused === null ? -1 : fields.findIndex((field) => field.id === focused);
   const focusedItem = focusedIndex >= 0 ? items[focusedIndex] : undefined;
-  if (pendingFocus && items[fields.length - 1]?.type === 'route') {
-    setPendingFocus(false);
-    setFocused(fields[fields.length - 1].id);
+  if (pendingFocus !== null && items[pendingFocus]?.type === 'route') {
+    setPendingFocus(null);
+    setFocused(fields[pendingFocus].id);
   }
+  // Where a new item of this group goes: after the last one of its group or of the groups above.
+  const groupEnd = (group: number) => items.filter((item) => lineupGroup(item) <= group).length;
 
   function close() {
     setFocused(null);
@@ -136,7 +140,7 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
       reset({
         name: squad?.name ?? '',
         subFormat: squad?.subFormat ?? 'links',
-        items: withSquadRefs(squad?.items ?? []),
+        items: orderLineup(withSquadRefs(squad?.items ?? [])),
         settings: squad?.settings ?? EMPTY_SQUAD_SETTINGS,
       });
     }
@@ -172,11 +176,30 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
           label: `${inboundTitle(option, option.id)} — ${choice.label} — ${inboundMeta(option)}`,
         })),
     );
-  // Any key can join a balancer, a UUID route included: members are named by slot ref.
-  const balancerMemberOptions = slots
-    .filter((slot) => slot.kind !== 'balancer')
-    .map((slot) => ({ value: slot.ref, label: slot.label }));
-  const slotLabel = (ref: string) => slots.find((slot) => slot.ref === ref)?.label ?? ref;
+  // A balancer takes the squad's keys and any other inbound config, which then lives only in it.
+  const keySlotRefs = slots.filter((slot) => slot.kind !== 'balancer').map((slot) => slot.ref);
+  const otherConfigs = inboundOptions
+    .filter((option) => SQUAD_KEY_PROTOCOLS.has(option.protocol ?? ''))
+    .flatMap((option) =>
+      keyConfigChoices(t, option, option.id).map((choice) => ({
+        value: choice.route ? `key:${option.id}:${choice.route}` : `key:${option.id}`,
+        label: choice.route ? choice.defaultName : `${choice.defaultName} · ${choice.label}`,
+      })),
+    )
+    .filter((option) => !keySlotRefs.includes(option.value));
+  const balancerMemberOptions = [
+    {
+      label: t('pages.squads.balancerSquadKeys'),
+      options: slots
+        .filter((slot) => slot.kind !== 'balancer')
+        .map((slot) => ({ value: slot.ref, label: slot.label })),
+    },
+    { label: t('pages.squads.balancerOtherConfigs'), options: otherConfigs },
+  ];
+  const slotLabel = (ref: string) =>
+    slots.find((slot) => slot.ref === ref)?.label ??
+    otherConfigs.find((option) => option.value === ref)?.label ??
+    ref;
   const memberOptions = memberIds.map((id) => ({
     value: id,
     label:
@@ -195,11 +218,15 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
       const index = Number(row.dataset.rowKey);
       return Number.isInteger(index) && index >= 0 && index < fields.length ? index : null;
     },
-    onDrop: ({ from, to }) => move(from, to),
+    onDrop: ({ from, to }) => {
+      const source = getValues(`items.${from}`);
+      const target = getValues(`items.${to}`);
+      if (source && target && lineupGroup(source) === lineupGroup(target)) move(from, to);
+    },
   });
 
-  // A removed key leaves every balancer too; a balancer left with no key goes with it, and
-  // routes scoped to a config that is gone drop that config, or the route if it targeted it.
+  // A removed inbound key stays in its balancers, now only there; an external key leaves them.
+  // Routes scoped to a config that is gone drop it, and a key route to its own config goes.
   function removeItem(index: number) {
     const removed = getValues(`items.${index}`);
     remove(index);
@@ -222,13 +249,16 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
           pruned.push(item);
           continue;
         }
-        const members = item.members.filter((ref) => ref !== removedRef);
+        const members: string[] =
+          removed.type === 'external'
+            ? item.members.filter((ref) => ref !== removedRef)
+            : item.members;
         if (members.length === 0) {
           droppedRefs.push(`bal:${item.ref}`);
           continue;
         }
         const costs = item.costs ? { ...item.costs } : undefined;
-        if (costs) delete costs[removedRef];
+        if (costs && !members.includes(removedRef)) delete costs[removedRef];
         pruned.push({ ...item, members, costs });
       }
       next = pruned;
@@ -243,18 +273,19 @@ export default function SquadFormDrawer({ open, squad, onClose }: SquadFormDrawe
 
   // A new rule opens straight in the editor: an empty one has nothing to show in the list.
   function addRoute() {
-    append({ type: 'route', domains: [], ips: [], target: 'direct', inboundId: 0, scope: [] });
-    setPendingFocus(true);
+    const at = groupEnd(1);
+    insert(at, { type: 'route', domains: [], ips: [], target: 'direct', inboundId: 0, scope: [] });
+    setPendingFocus(at);
   }
 
   function addBalancer() {
-    append({
+    insert(groupEnd(0), {
       type: 'balancer',
       ref: newSquadRef('b'),
       template: '',
       remark: t('pages.squads.balancerDefaultName'),
       strategy: 'leastPing',
-      members: balancerMemberOptions.map((option) => option.value),
+      members: keySlotRefs,
       costs: undefined,
     });
   }

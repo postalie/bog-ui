@@ -579,7 +579,7 @@ func (s *SubService) getSubs(subId string) ([]string, []string, int64, xray.Clie
 		if len(clients) == 0 {
 			continue
 		}
-		if inbound.ExcludeFromSub {
+		if inbound.ExcludeFromSub || inbound.SquadBalancerOnly {
 			if countHiddenClients(clients, seenEmails) {
 				hasEnabledClient = true
 			}
@@ -850,6 +850,7 @@ func (s *SubService) applySquad(subId string, inbounds []*model.Inbound) []*mode
 	if err := database.GetDB().First(&squad, squadId).Error; err != nil {
 		return inbounds
 	}
+	squad.OrderLineup()
 	s.squad = &squad
 	byID := make(map[int]*model.Inbound, len(inbounds))
 	for _, inbound := range inbounds {
@@ -866,6 +867,30 @@ func (s *SubService) applySquad(subId string, inbounds []*model.Inbound) []*mode
 		if config := squadKeyConfig(inbound, item); config != nil {
 			config.SubSortIndex = i + 1
 			lineup = append(lineup, config)
+		}
+	}
+	// Balancer members that are no key of the squad render only inside their balancers.
+	slots := make(map[string]bool, len(lineup))
+	for _, config := range lineup {
+		slots[config.SquadSlot] = true
+	}
+	for _, item := range squad.Items {
+		if item.Type != model.SquadItemBalancer {
+			continue
+		}
+		for _, ref := range item.Members {
+			id, route, ok := model.ParseKeySlot(ref)
+			inbound, found := byID[id]
+			if !ok || !found || slots[ref] {
+				continue
+			}
+			slots[ref] = true
+			keyed[id] = true
+			if config := squadKeyConfig(inbound, model.SquadItem{Type: model.SquadItemInbound, InboundId: id, Route: route}); config != nil {
+				config.SquadBalancerOnly = true
+				config.SubSortIndex = len(squad.Items) + 1
+				lineup = append(lineup, config)
+			}
 		}
 	}
 	for _, inbound := range inbounds {

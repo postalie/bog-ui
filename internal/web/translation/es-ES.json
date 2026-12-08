@@ -2587,7 +2587,7 @@
       "name": "Name",
       "namePlaceholder": "e.g. Premium",
       "lineup": "Subscription lineup",
-      "lineupHelp": "Drag rows by the handle: clients get keys and balancers in this order.",
+      "lineupHelp": "Los balanceadores y las rutas de cliente van siempre primero, luego las claves. Arrastre las filas por el asa dentro de su grupo: la suscripción sigue este orden.",
       "lineupEmpty": "Add a key to start",
       "addKey": "Add key",
       "noMoreKeys": "Every inbound is already in the squad",
@@ -2642,7 +2642,9 @@
       "configName": "Nombre de la configuración",
       "errConfigName": "El nombre de una configuración tiene como máximo 64 caracteres.",
       "config": "Configuración",
-      "configMissing": "Esta ruta UUID ya no existe en la entrada: elija otra configuración o elimine la clave."
+      "configMissing": "Esta ruta UUID ya no existe en la entrada: elija otra configuración o elimine la clave.",
+      "balancerSquadKeys": "Claves del squad",
+      "balancerOtherConfigs": "Otras configuraciones (solo en este balanceador)"
     }
   },
   "tgbot": {

@@ -66,7 +66,7 @@ func (s *SubClashService) getClash(subId string, host string, legacy bool) (stri
 		if len(clients) == 0 {
 			continue
 		}
-		if inbound.ExcludeFromSub {
+		if inbound.ExcludeFromSub || inbound.SquadBalancerOnly {
 			if countHiddenClients(clients, seenEmails) {
 				hasEnabledClient = true
 			}
