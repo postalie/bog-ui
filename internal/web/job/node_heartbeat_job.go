@@ -19,7 +19,7 @@ import (
 
 const (
 	nodeHeartbeatConcurrency    = 32
-	nodeHeartbeatRequestTimeout = 4 * time.Second
+	nodeHeartbeatRequestTimeout = 10 * time.Second
 	// Past this many same-direction transitions in one tick, one summary event goes out:
 	// per-node events overflow the notifier queues and every chat's rate limit.
 	nodeTransitionBurst      = 5
@@ -84,7 +84,23 @@ func (j *NodeHeartbeatJob) Run() {
 		})
 	}
 	wg.Wait()
-	publishNodeTransitions(j.healthTransitions(probes))
+	threshold := 3
+	if value, err := j.settingService.GetNodeDownThreshold(); err == nil && value > 0 {
+		threshold = value
+	}
+	previous := j.health
+	patches, events := j.evaluateProbes(probes, threshold)
+	if err := j.nodeService.UpdateHeartbeats(patches); err != nil {
+		j.health = previous
+		logger.Warning("node heartbeat: persist probes failed:", err)
+		return
+	}
+	for id, patch := range patches {
+		if patch.Status == "offline" {
+			j.nodeService.ClearDescendants(id)
+		}
+	}
+	publishNodeTransitions(events)
 
 	if !websocket.HasClients() {
 		return
@@ -106,29 +122,20 @@ func (j *NodeHeartbeatJob) probeOne(n *model.Node) service.HeartbeatPatch {
 	} else {
 		patch.Status = "online"
 	}
-	if updErr := j.nodeService.UpdateHeartbeat(n.Id, patch); updErr != nil {
-		logger.Warning("node heartbeat: update node", n.Id, "failed:", updErr)
-	}
-	// Learn the nodes this node manages so the panel can surface them as
-	// transitive sub-nodes (#4983). Fresh context — the probe budget above may
-	// be spent. Drop them when the node is unreachable.
+	// Refresh descendants separately; retain them until an outage is confirmed.
 	if patch.Status == "online" {
 		dctx, dcancel := context.WithTimeout(context.Background(), nodeHeartbeatRequestTimeout)
 		j.nodeService.RefreshDescendants(dctx, n)
 		dcancel()
-	} else {
-		j.nodeService.ClearDescendants(n.Id)
 	}
 	return patch
 }
 
-func (j *NodeHeartbeatJob) healthTransitions(probes []nodeProbe) []eventbus.Event {
-	threshold := 1
-	if v, err := j.settingService.GetNodeDownThreshold(); err == nil && v > 0 {
-		threshold = v
-	}
+func (j *NodeHeartbeatJob) evaluateProbes(probes []nodeProbe, threshold int) (map[int]service.HeartbeatPatch, []eventbus.Event) {
+	threshold = max(threshold, 1)
 	prev := j.health
 	j.health = make(map[int]nodeHealth, len(probes))
+	patches := make(map[int]service.HeartbeatPatch, len(probes))
 	var events []eventbus.Event
 	for _, p := range probes {
 		h, seen := prev[p.node.Id]
@@ -138,7 +145,6 @@ func (j *NodeHeartbeatJob) healthTransitions(probes []nodeProbe) []eventbus.Even
 		if p.patch.Status == "online" {
 			if h.notified {
 				events = append(events, nodeHealthEvent(eventbus.EventNodeUp, p.node, p.patch))
-				j.saveDownNotified(p.node.Id, false)
 			}
 			h = nodeHealth{}
 		} else {
@@ -146,18 +152,16 @@ func (j *NodeHeartbeatJob) healthTransitions(probes []nodeProbe) []eventbus.Even
 			if h.failStreak >= threshold && !h.notified {
 				events = append(events, nodeHealthEvent(eventbus.EventNodeDown, p.node, p.patch))
 				h.notified = true
-				j.saveDownNotified(p.node.Id, true)
 			}
 		}
 		j.health[p.node.Id] = h
+		if p.patch.Status == "online" || p.node.Status != "online" || h.failStreak >= threshold {
+			notified := h.notified
+			p.patch.DownNotified = &notified
+			patches[p.node.Id] = p.patch
+		}
 	}
-	return events
-}
-
-func (j *NodeHeartbeatJob) saveDownNotified(id int, notified bool) {
-	if err := j.nodeService.SetDownNotified(id, notified); err != nil {
-		logger.Warning("node heartbeat: save down-notified flag for node", id, "failed:", err)
-	}
+	return patches, events
 }
 
 func nodeHealthEvent(eventType eventbus.EventType, n *model.Node, patch service.HeartbeatPatch) eventbus.Event {

@@ -82,7 +82,7 @@ export class AllSetting {
   externalTrafficInformURI = '';
   restartXrayOnClientDisable = true;
   restartXrayOnClientDepleted = true;
-  nodeTrafficFetchTimeout = 4;
+  nodeTrafficFetchTimeout = 10;
   mcpEnable = false;
   subCertFile = '';
   subKeyFile = '';
@@ -196,7 +196,7 @@ export class AllSetting {
   smtpCpu = 80;
   smtpMemory = 80;
   outboundDownThreshold = 3;
-  nodeDownThreshold = 1;
+  nodeDownThreshold = 3;
   hasTgBotToken = false;
   hasTwoFactorToken = false;
   hasLdapPassword = false;
@@ -231,7 +231,7 @@ export class AllSetting {
     const nodeThreshold = Math.round(Number(this.nodeDownThreshold));
     this.nodeDownThreshold = Number.isFinite(nodeThreshold)
       ? Math.min(100, Math.max(1, nodeThreshold))
-      : 1;
+      : 3;
   }
 
   equals(other: AllSetting): boolean {

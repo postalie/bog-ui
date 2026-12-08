@@ -15,6 +15,12 @@ uptime, and traffic in one place.
 
 ### Add a node
 
+Heartbeat requests have a 10-second deadline. The node-down threshold (default:
+three consecutive failures) controls both the offline status and its notification.
+Transient failures retain the last successful status, metrics and descendants;
+a successful probe immediately restores online status. Set the threshold to one
+to report the first failure. Each heartbeat round is saved in one transaction.
+
 Provide the node's connection details:
 
 | Field             | Notes                                                                 |

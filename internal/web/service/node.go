@@ -33,6 +33,7 @@ import (
 )
 
 type HeartbeatPatch struct {
+	DownNotified       *bool
 	Status             string
 	LastHeartbeat      int64
 	LatencyMs          int
@@ -996,7 +997,34 @@ func (s *NodeService) GetWebCertFiles(id int) (*runtime.WebCertFiles, error) {
 // NodeUpdateResult reports the outcome of triggering a panel self-update on one
 
 func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
-	db := database.GetDB()
+	if err := s.writeHeartbeat(database.GetDB(), id, p); err != nil {
+		return err
+	}
+	s.recordHeartbeat(id, p)
+	return nil
+}
+
+func (s *NodeService) UpdateHeartbeats(patches map[int]HeartbeatPatch) error {
+	if len(patches) == 0 {
+		return nil
+	}
+	if err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		for id, patch := range patches {
+			if err := s.writeHeartbeat(tx, id, patch); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for id, patch := range patches {
+		s.recordHeartbeat(id, patch)
+	}
+	return nil
+}
+
+func (s *NodeService) writeHeartbeat(db *gorm.DB, id int, p HeartbeatPatch) error {
 	// Map updates bypass GORM field serializers. Encode the availability list
 	// explicitly so it survives list requests and panel restarts.
 	unavailable, err := json.Marshal(p.UnavailableMetrics)
@@ -1022,11 +1050,16 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		"cert_not_before":     p.CertNotBefore,
 		"cert_not_after":      p.CertNotAfter,
 	}
+	if p.Status != "online" {
+		updates = map[string]any{"status": p.Status, "last_error": p.LastError}
+	}
+	if p.DownNotified != nil {
+		updates["down_notified"] = *p.DownNotified
+	}
 	// Only learn the GUID; never clear a known one if an old-build node (or a
 	// failed probe) reports none, so the stable identity survives blips.
 	if p.Guid != "" {
 		updates["guid"] = p.Guid
-		s.warnOnDuplicateGuid(id, p.Guid)
 	}
 	// An unreachable node keeps its last known answer; a reachable old build resets it to unknown.
 	if p.Status == "online" {
@@ -1041,8 +1074,12 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		}
 		updates["nginx_router"] = nginxRouter
 	}
-	if err := db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
-		return err
+	return db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error
+}
+
+func (s *NodeService) recordHeartbeat(id int, p HeartbeatPatch) {
+	if p.Guid != "" {
+		s.warnOnDuplicateGuid(id, p.Guid)
 	}
 	if p.Status == "online" {
 		now := time.Unix(p.LastHeartbeat, 0)
@@ -1057,7 +1094,6 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 			nodeMetrics.append(nodeMetricKey(id, "netDown"), now, float64(p.NetDown))
 		}
 	}
-	return nil
 }
 
 // warnedDupGuid remembers the (nodeID -> guid) pairs already warned about so a

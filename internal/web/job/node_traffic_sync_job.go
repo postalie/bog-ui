@@ -19,7 +19,7 @@ const (
 	// The heartbeat's bound: at 8, 300 nodes 80ms away took 25-30s per 5s tick on SQLite
 	// and 6-9s at 32; neither SQLite nor Postgres raised lock or pool errors.
 	nodeTrafficSyncConcurrency    = 32
-	nodeTrafficSyncRequestTimeout = 4 * time.Second
+	nodeTrafficSyncRequestTimeout = 10 * time.Second
 	nodeReconcileTimeout          = 30 * time.Second
 	nodeClientIpSyncInterval      = 10 * time.Second
 	nodeClientIpSyncTimeout       = 6 * time.Second

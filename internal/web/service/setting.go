@@ -239,7 +239,7 @@ var defaultValueMap = map[string]string{
 	"restartXrayOnClientDisable": "true",
 
 	restartOnDepletedKey: "",
-	nodeFetchTimeoutKey:  "4",
+	nodeFetchTimeoutKey:  "10",
 
 	"xrayOutboundTestUrl": "https://www.google.com/generate_204",
 	"panelOutbound":       "",
@@ -276,7 +276,7 @@ var defaultValueMap = map[string]string{
 	// Consecutive failed observatory probes before an outbound.down event fires
 	"outboundDownThreshold": "3",
 
-	"nodeDownThreshold": "1",
+	"nodeDownThreshold": "3",
 
 	// Email (SMTP) notifications
 	"smtpEnable":         "false",
