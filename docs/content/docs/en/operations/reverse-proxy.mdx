@@ -28,6 +28,17 @@ loopback port and nginx routes its names there, with a PROXY header. Any other i
 on TCP 80 or 443 (no TLS name to route by), or another program on 443, makes the panel
 refuse and say what holds the port; UDP inbounds such as Hysteria keep 443 as they are.
 
+To serve another program's sites (a bot, a second web app) on the same port 443,
+route them by name: let that program's nginx server listen on a loopback port with
+`ssl proxy_protocol`, and list its domains in a file under `/etc/nginx/x-ui-sni.d/`:
+
+```nginx title="/etc/nginx/x-ui-sni.d/mybot.conf"
+bot.example.com 127.0.0.1:18443;
+```
+
+Reload nginx afterwards. The panel never rewrites that directory, and a name the
+panel routes itself stays with the panel.
+
 ## Generate a config
 
 <ReverseProxyGenerator />
