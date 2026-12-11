@@ -226,8 +226,9 @@ diag() {
         systemctl is-active --quiet nginx && echo -e "nginx service: $ok" || echo -e "nginx service: $bad"
         ss -ltnp 'sport = :443' 2> /dev/null | grep -q nginx && echo -e "nginx on :443: $ok" || echo -e "nginx on :443: $bad"
         sed -n '/^map /,/^}/p' "$map"
+        cat /etc/nginx/x-ui-sni.d/*.conf 2> /dev/null
         echo -e "${blue}== certificates as a client sees them (via 127.0.0.1:443)${plain}"
-        for name in $(sed -n '/^map /,/^}/p' "$map" | awk 'NF == 2 && $1 != "hostnames;" && $1 != "default" {print $1}'); do
+        for name in $({ sed -n '/^map /,/^}/p' "$map"; cat /etc/nginx/x-ui-sni.d/*.conf 2> /dev/null; } | awk 'NF == 2 && $1 != "hostnames;" && $1 != "default" && $1 != "include" {print $1}' | sort -u); do
             result=$(echo | timeout 6 openssl s_client -servername "$name" -verify_hostname "$name" -connect 127.0.0.1:443 2>&1)
             if grep -q "^subject=" <<< "$result" && grep -q "Verify return code: 0 (ok)" <<< "$result"; then
                 echo -e "$name: $ok ($(openssl x509 -noout -enddate 2> /dev/null <<< "$result" | sed 's/notAfter=/valid until /'))"

@@ -22,6 +22,7 @@ import (
 const (
 	nginxSiteConfPath   = "/etc/nginx/conf.d/x-ui.conf"
 	nginxStreamConfPath = "/etc/nginx/x-ui-stream.conf"
+	nginxSiteRoutesDir  = "/etc/nginx/x-ui-sni.d"
 	nginxMainConfPath   = "/etc/nginx/nginx.conf"
 	nginxRouterBegin    = "# BEGIN x-ui SNI router (managed by x-ui, do not edit)"
 	nginxRouterEnd      = "# END x-ui SNI router"
@@ -125,8 +126,8 @@ func (site nginxSite) renderHTTP() string {
 	return result.String()
 }
 
-// renderStream is the body of the stream{} block: panel/sub names go to the internal TLS
-// server, everything else (inbound domain, REALITY SNIs, no SNI) to the 443 front inbound.
+// renderStream is the body of the stream{} block: panel/sub names go to the internal TLS server,
+// names other programs route in nginxSiteRoutesDir to theirs, the rest to the 443 front inbound.
 func (site nginxSite) renderStream() string {
 	var result strings.Builder
 	result.WriteString("map $ssl_preread_server_name $x_ui_sni_upstream {\n hostnames;\n")
@@ -152,6 +153,8 @@ func (site nginxSite) renderStream() string {
 			route(name, site.sitesPort)
 		}
 	}
+	// A second map lets other programs add names without conflicting with x-ui's: x-ui's win.
+	fmt.Fprintf(&result, " default $x_ui_sni_site;\n}\nmap $ssl_preread_server_name $x_ui_sni_site {\n hostnames;\n include %s/*.conf;\n", nginxSiteRoutesDir)
 	fmt.Fprintf(&result, " default 127.0.0.1:%d;\n}\nserver {\n listen 443;\n", site.frontPort)
 	if site.ipv6 {
 		result.WriteString(" listen [::]:443;\n")

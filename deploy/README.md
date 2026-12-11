@@ -61,6 +61,12 @@ deployment refuses when another nginx server, another program or a local inbound
 already uses port 443 (or a non-nginx program holds port 80) and names it.
 Turning nginx mode off removes the router again.
 
+Another program that serves its own sites on this server (a bot, a second web app)
+shares port 443 by name instead of fighting over it: it listens on a loopback port
+with `ssl proxy_protocol` and drops a file into `/etc/nginx/x-ui-sni.d/*.conf` with
+one `name 127.0.0.1:<port>;` line per domain, then reloads nginx. x-ui never
+rewrites that directory, and a name x-ui itself routes keeps going to x-ui.
+
 Installs from the previous nginx mode (nginx terminating TLS on :443 in an http
 server) keep working unchanged after an upgrade; apply the domains once more in
 Settings → Domains (or rerun `x-ui setting -deployment ... -nginx=true`) to switch
